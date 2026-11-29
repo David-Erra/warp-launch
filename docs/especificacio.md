@@ -67,6 +67,7 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
 | 10/11/2026 | **L'autor no fa més rondes de Sparkle (10/11/2026, de nit, durant la C).** La C es queda en part (sense C7 ni C10), i la D, la E i la F no es fan: es passa a activar. Per tant, la decisió 11 de Sparkle ja no pot passar (la B va sortir neta i la E no es fa), ni la 12 (el repo de la ronda F). Resultat de la C: `docs/fets-verificats.md`, «Sparkle», secció 17; `docs/disseny.md`, secció 11 <br>**11/11/2026 (l'autor):** la regla «qualsevol canvi de Sparkle passa per les rondes A i C» del disseny deixa de demanar rondes: `publica.sh` en fa un avís només informatiu |
 | 09/11/2026 | **Els dos menús, amb els mateixos noms (en David, 09/11/2026, 0.32.6).** «Fes que en el menu de l'app i en el menu contextual la mateixa funcio es digui igual.» «Torna a llegir Warp» passa a dir-se «Actualitza l'estat de Warp», i és també al menú Arxiu i al full d'importació. «Obre la finestra a Warp…» passa a «Obre a Warp…». El menú de la icona i la pantalla del permís diuen «Sobre l’app Warp Launch» i «Surt de l’app Warp Launch», els textos que macOS posa al menú de l'app. «Torna a importar-ho tot de Warp…» no canvia: és una altra funció, substitueix la configuració. |
 | 03/11/2026 | **Elements gràfics:** la icona de l'app es genera amb nano-banana (API de Gemini), amb la skill `app-icon` de BAMA adaptada al repo (`.claude/skills/app-icon/`). La icona de la barra de menú i els botons de l'editor són SF Symbols. **06/11/2026:** la icona de l'app es dibuixa amb codi (`scripts/icona-dibuixa.swift`) |
+| 29/11/2026 | **«Actualitza l'estat de Warp» posa al dia la configuració (l'autor, 29/11/2026; 1.0.5).** «Implementa que quan facis actualitza l'estat de warp es faci això que em proposes fer en manual. I s'actualitzi només les finestres que estan obertes. Les que estan tancades queden igual a warp launch. I vull que es conservi el nom de les finestres.» El que es feia a mà: afegir a la finestra de la configuració les pestanyes noves de la seva finestra de Warp i després «Lliga amb Warp…». El codi les cita com «decisió N» de la 1.0.5. <br>1. **Una pestanya tancada d'una finestra oberta, «la treu»:** la finestra queda igual que a Warp, amb les mateixes pestanyes i en el mateix ordre. ⌘Z o la còpia la recuperen. <br>2. **Una finestra de Warp sense cap pestanya de la configuració, «l'afegeix al final»,** amb el nom de la carpeta comuna com a la importació, únic. Una finestra només amb pestanyes a la carpeta d'inici i sense Claude, com la que Warp obre en arrencar, no. <br>3. **«S'apliquen sols»:** l'app canvia la configuració, la desa amb còpia d'abans i diu en una línia què ha canviat. ⌘Z ho desfà. <br>4. **El permís de macOS:** quan macOS no deixa llegir Warp, l'app diu també que, si l'interruptor ja és encès, cal treure Warp Launch de la llista d'Arxius i carpetes amb «−», tornar-ho a provar i tornar-lo a activar (`docs/fets-verificats.md`, «Com es dona el permís»: l'autor ho ha vist el 29/11/2026 amb la 1.0.4; que el «−» ho arregli encara no està confirmat). Disseny i casos límit: `docs/disseny.md`, secció 7, «Posar al dia amb Warp (1.0.5)». |
 
 ## Propostes tècniques (acceptades i fetes; es conserven com a referència)
 
@@ -125,6 +126,32 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
   recordi el d'abans no arriba. L'opció ja existeix a la configuració (`nom`, que la importació només omple si la sessió venia de `-n`), i al Mac
   de prova cap pestanya no la fa servir. Recomanació: sí, amb el nom de la carpeta, però després de provar-ho en una pestanya.
   Fins ara, els missatges que fallen per un nom o un socket d'una arrencada anterior són pocs (`fets-verificats.md`).
+- **D21. «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5): les tries que no són a les quatre decisions del
+  29/11/2026.** Les ha fet l'agent; el codi de la 1.0.5 fa la que diu «ara». `docs/disseny.md`, secció 7, «Posar al dia amb Warp».
+  - **a. Una pestanya d'una finestra tancada que segur que és en una altra finestra de Warp** (l'has arrossegada a una altra finestra
+    de Warp i després n'has tancat la seva). Se sap segur per la marca del seu Claude, el pane o el shell
+    d'`estat.json`. 1, ara: **passa a la finestra oberta**, i la tancada la perd; si era l'única, la tancada queda buida, amb el seu
+    nom. 2: la tancada queda igual i la pestanya de Warp entra com a nova a la finestra oberta; la mateixa carpeta queda dues
+    vegades a la configuració, i «Obre-ho tot», després d'un reinici, l'obriria dues vegades. **Recomanació: la 1**, perquè la
+    configuració diu on és cada pestanya i cap no surt dues vegades; ⌘Z o la còpia la tornen. Ja fet, en tots dos casos: la
+    conversa recordada sola (un `claude --continue` fet a mà en una pestanya nova) no treu res d'una finestra tancada.
+  - **b. Els criteris febles (només el títol o només la carpeta), dins de la seva finestra:** ara la pestanya es queda, amb les
+    seves opcions de Claude, com fa «Lliga amb Warp…» si no la desmarques; fora de la seva finestra, no valen. L'alternativa és
+    donar-la per tancada i fer-ne una de nova amb les opcions de la importació. **Recomanació: com ara.**
+  - **c. El botó «Actualitza l'estat de Warp» del peu del full d'importar** només refresca la previsualització, i no posa al dia
+    la configuració (amb el full obert, el menú tampoc no la canvia). Es diu igual que l'ordre dels menús (regla de la 0.32.6) però
+    no fa el mateix. 1, ara: es queda així. 2: un altre nom al botó («Torna a llegir Warp»). **Recomanació: la 1**: dins del full,
+    llegir Warp és el que esperes, i el nom és el de la mateixa lectura.
+  - **d. Una finestra de la configuració partida en dues a Warp** (per exemple, «Obre a Warp…» d'una finestra oberta en part, que
+    obre les que falten en una finestra nova de Warp, amb l'avís «la finestra quedarà partida»). 1, ara: la finestra de Warp de
+    més s'afegeix com a finestra nova, amb un nom posat per l'app («x»), i s'hi emporta aquelles pestanyes; després d'un reinici,
+    la finestra s'obre partida. 2: si totes les pestanyes de la configuració d'aquella finestra de Warp són d'una mateixa finestra
+    que ja té la seva, hi tornen al final; la finestra queda sencera, però no exactament com a Warp. **Recomanació: la 2.**
+  - **e. Una finestra que has esborrat de la configuració torna a cada «Actualitza»** mentre és oberta a Warp (decisió 2: una
+    finestra de Warp que no és de cap s'afegeix al final), i «Obre-ho tot» la tornaria a obrir. 1, ara: és així. 2: no afegir una
+    finestra de Warp de la qual `estat.json` recorda totes les pestanyes com a esborrades de la configuració (`foraDesDe`, els 30
+    dies que les guarda). 3: una opció per deixar fora una finestra. **Recomanació: la 2**: no demana res nou, i amb 30 dies n'hi
+    ha prou perquè la tanquis a Warp.
 - **D9. Més control per pestanya.** Splits i panes, `--remote-control <nom>`, comandes prèvies, color.
 - **D10. Com fem servir «el CLI de Warp»** (R8). Cap CLI de Warp no llista ni obre pestanyes: `oz` no ho fa,
   i `warpctrl` només és a les versions internes de Warp i no executa comandes (vegeu `fets-verificats.md`).

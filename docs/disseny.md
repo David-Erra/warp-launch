@@ -135,7 +135,7 @@ Una sola finestra d'editor (`Window` amb id `editor`): `NavigationSplitView` amb
 | Duplica la pestanya / les pestanyes / la finestra (sense nom fix) | Fitxer | ⌘D | menú contextual |
 | Canvia el nom | Fitxer | cap al menú; Retorn a la llista i a la barra lateral | menú contextual |
 | Importa de Warp… / Torna a importar-ho tot de Warp… | Fitxer | — | estat buit; desactivada mentre s'obre res a Warp o s'aplica una actualització, i amb un full d'obrir o de lligar a la vista (0.32.8): el full activa uns segons la restauració (D19). Amb el full d'importar obert, no es pot començar cap obertura |
-| Actualitza l'estat de Warp (0.32.6; abans, «Torna a llegir Warp») | Fitxer | — | menú de la icona i peu del full d'importació; desactivada sense el permís, mentre ja es llegeix i mentre s'obre res a Warp o s'aplica una actualització (0.32.7) |
+| Actualitza l'estat de Warp (0.32.6; abans, «Torna a llegir Warp») | Fitxer | — | menú de la icona i peu del full d'importació; desactivada sense el permís, mentre ja es llegeix i mentre s'obre res a Warp o s'aplica una actualització (0.32.7). Des de la 1.0.5, la del menú Arxiu i la del menú de la icona també posen al dia la configuració; la del peu del full, no (secció 7, «Posar al dia amb Warp») |
 | Mostra el fitxer al Finder (el fitxer, o la carpeta si encara no n'hi ha) | Fitxer | — | Configuració |
 | Obre a Warp… | Fitxer | **cap** | desactivat fins a la fase 3, sempre amb confirmació |
 | Tanca / Tanca-ho tot | Fitxer | ⌘W / ⌥⌘W | les del sistema |
@@ -169,7 +169,10 @@ Una sola finestra d'editor (`Window` amb id `editor`): `NavigationSplitView` amb
 1. «Mostra l'editor».
 2. «Finestres»: una línia per finestra («empresa — 12 pestanyes, 8 amb Claude»). Obre l'editor amb aquella
    finestra seleccionada. **Lloc de R12:** a la fase 3, cada finestra serà un submenú amb «Obre a Warp…».
-3. Què hi ha obert a Warp, i «Actualitza l'estat de Warp» (0.32.6; desactivada mentre ja es llegeix).
+3. Què hi ha obert a Warp, i «Actualitza l'estat de Warp» (0.32.6; desactivada mentre ja es llegeix). Des de la 1.0.5, a sota, una
+   línia curta del que ha fet amb la configuració, que obre l'editor, on el bàner en diu el detall (secció 7, «Posar al dia amb
+   Warp»); sense el permís d'Arxius i carpetes, què fer si l'interruptor ja és encès (decisió 4 de la 1.0.5), també fins a
+   «D'acord» del bàner.
 4. Si cal, els avisos: «La configuració té errors», «El fitxer ha canviat fora de l'app» o «No s'ha pogut desar».
    Cada un és un botó que obre l'editor, que diu què passa i com arreglar-ho. Les pestanyes amb avisos no hi surten
    (decisió d'en David, 04/11/2026). També «Configuració de prova: …» o «Sense configuració: …».
@@ -1103,6 +1106,80 @@ on ja és oberta (`LligamWarp`). Només desa amb «Lliga» al full; no canvia la
   les pestanyes es lliguen, unes tres quartes parts pel títol i la carpeta i la resta només pel títol (a Warp, la carpeta
   d'inici o la d'abans d'arreglar-la); cada finestra de `prova2` cau sencera en una sola de Warp.
 
+### Posar al dia amb Warp (1.0.5)
+
+Quatre decisions de l'autor del 29/11/2026 (`docs/especificacio.md`): «Actualitza l'estat de Warp» fa sol el que abans es feia a
+mà (afegir a cada finestra les pestanyes noves de la seva finestra de Warp, i «Lliga amb Warp…»). Només les finestres obertes
+canvien; les tancades queden igual; el nom de les finestres es conserva. Les tries que no són a les quatre decisions són de
+l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
+
+- **On:** només l'ordre del menú Arxiu i del menú de la icona (`OrdreActualitzaWarp.executa`, amb l'obertura de l'app, que porta
+  l'editor i `estat.json`). No el peu del full d'importar (només refresca la previsualització; D21 c), ni la lectura de cada minut,
+  ni importar o lligar.
+- **Quan no es toca res** (el bàner diu per què): amb una carpeta de prova (sense el refresc de la foto, D19, encara que Warp
+  desés les finestres); si la lectura no té les finestres (`MotiuSenseFinestres`, amb el seu text); amb Warp tancat (la foto és
+  l'última que va desar); amb una foto que pot ser antiga (`avisFoto`; si hi ha més terminals vius que panes, el text diu que, si
+  s'acaba de tancar una pestanya o una finestra, cal esperar 1 minut: Warp en manté el shell per poder-la recuperar); si el refresc
+  no ha pogut demanar a Warp que desés (`LecturaWarp.fotoSenseRefrescar`: `settings.toml` acabava de canviar, l'ajust no s'ha pogut
+  activar o l'app sortia; la foto quadraria amb els terminals, però l'ordre i la finestra de cada pestanya podrien ser vells); amb
+  un full obert (importar, lligar, obrir o la carpeta d'una pestanya nova); amb un desat que ha fallat o el fitxer canviat fora amb
+  canvis sense desar; si `estat.json` no es pot fer servir (les noves no quedarien lligades i «Obre a Warp…» les tornaria a obrir).
+  Si la lectura falla, també el bàner (i, si és el permís de macOS, la línia de la decisió 4, que el menú manté fins a «D'acord»:
+  la lectura de cada minut no llegeix la base i no falla). Sense configuració, ni el bàner.
+- **Salvaguarda:** un Claude dins de Warp o un terminal que en diu el pane, i que no surt a la foto, para tot: no es canvia res, i es
+  diu quina pestanya de la configuració hi falta si se sap (la seva marca, o el pane d'`estat.json`). També si la foto no quadra amb
+  els terminals vius (`finestresQuadrenAmbTerminals`), i si una pestanya amb el shell viu d'`estat.json` (el mateix pid i la mateixa
+  hora d'inici, com `OnOberta.shellViu`) no es reconeix a la foto: un shell sense fills no en diu el pane, i una foto antiga pot
+  quadrar pel nombre de terminals. No es treu cap pestanya que l'app sap oberta pels processos.
+- **Quina pestanya és cada una** (`PosadaAlDiaWarp`, Core, pura): primer el que és segur, per aquest ordre: un Claude viu amb la
+  marca de la pestanya, dins de Warp, o un terminal amb la marca, **si és a la carpeta de la pestanya o en una pestanya de Warp amb
+  el seu títol** (una línia de llançament tornada a executar des de l'historial, D16 desmentit, porta la marca d'una altra pestanya;
+  llavors tampoc no val el pane ni la conversa que `ActualitzaEstat.amb` n'ha donat a la de la marca); el pane d'`estat.json`; el
+  shell viu d'`estat.json`, pel pane del seu terminal o, sense, pel pane de la foto que cap terminal no diu a la carpeta del shell,
+  si només n'hi ha un i el shell és l'únic sense pane d'aquella carpeta. Després, `LligamWarp.proposa`, amb les ja trobades com a
+  lligades: la conversa recordada; el títol i la carpeta; el títol sol o la carpeta sola. Amb el shell viu, qualsevol d'aquestes
+  coincidències és segura.
+- **Els criteris febles (proposta, pendent de l'autor: D21 b):** s'accepten, perquè «Lliga amb Warp…» també els lliga si no es
+  desmarquen, i perquè rebutjar-los canviaria una pestanya configurada (les seves opcions de Claude) per una de nova; però **només
+  dins de la seva finestra**. Fora, una pestanya d'una finestra tancada que coincideix per casualitat amb una de nova d'una finestra
+  oberta (el mateix nom de carpeta) se n'aniria. La conversa i el títol amb la carpeta poden moure una pestanya entre dues finestres
+  obertes, però no en treuen cap d'una tancada: d'una finestra tancada, només en surt una pestanya amb una prova segura.
+- **Quina finestra de Warp és cada finestra** (proposta): la que en té més pestanyes, comptant les segures, la conversa i el títol amb
+  la carpeta **si la pestanya de Warp té títol propi** (`tabs.custom_title`: el que l'app hi posa en obrir-la; una pestanya feta a
+  mà no en té, i llavors el títol que s'hi compara és el nom de la carpeta, fets-verificats, «Primera lectura real»). Sense cap
+  segura, n'hi ha d'haver més de la meitat de les de la configuració: una pestanya feta a mà a la mateixa carpeta, o la finestra que
+  Warp obre en arrencar amb un `cd`, no canvien una finestra tancada. Cada finestra, com a molt una; més pestanyes primer i, amb un
+  empat, més de segures, l'ordre de la configuració i el de Warp. No es demana també més de la meitat de les de la finestra de
+  Warp, ni dues coincidències com a mínim: una finestra de l'app amb pestanyes afegides a mà, o d'una sola pestanya sense lligam,
+  sortiria com a nova.
+- **Una finestra oberta** passa a tenir les pestanyes de Warp, en l'ordre de Warp. Les que són de la configuració, tal com són (id,
+  títol, carpeta i opcions), també si venen d'una altra finestra; les noves, com a la importació (`Importador.pestanya`: el pane
+  principal, el títol, la carpeta, Claude amb les opcions de la seva ordre si hi corre, i si no, només terminal amb la plantilla);
+  les que no hi són, fora (decisió 1). El nom i l'id de la finestra no canvien.
+- **Una finestra tancada** queda igual, excepte les pestanyes que segur que són en una altra finestra de Warp, que hi passen
+  (proposta, pendent de l'autor: D21 a). Si es queda sense cap, es queda buida, amb el seu nom: `Validacio` no avisa d'una finestra
+  buida (com la de «Nova finestra»), i esborrar-la en perdria el nom.
+- **Una finestra de Warp que no és de cap de la configuració** s'afegeix al final (decisió 2), amb el nom de la carpeta comuna o
+  «Finestra N», únic entre totes. No la que només té pestanyes a la carpeta d'inici sense cap Claude (ni un que arrenca), com la que
+  Warp obre en arrencar, ni la que no té cap pestanya de terminal. Si té pestanyes de la configuració (una finestra partida en dues
+  a Warp), s'afegeix sempre, amb aquestes pestanyes tal com són: cap pestanya oberta no es perd (proposta: D21 d). Una finestra que
+  s'ha esborrat de la configuració hi torna mentre és oberta a Warp (D21 e).
+- **S'aplica sol** (decisió 3): un pas de Desfés («Actualitza des de Warp»), i abans de desar, la còpia `importacio`, com en tornar
+  a importar (no un motiu nou: les versions d'abans no reconeixerien el nom de la còpia). Si no canvia res, ni Desfés ni còpia ni
+  escriptura. Un nom a mig escriure es desa abans, en el seu pas. Desa a `estat.json` (`ActualitzaEstat.lliga`, sense canvi de
+  format) els lligams de les noves i de les reconegudes pel títol, la carpeta, el terminal o el shell, també si la configuració no
+  canvia; ⌘Z no els desfà (com en importar): una pestanya que torna a ser fora en perd el lligam en 30 dies. Si no es poden desar,
+  la configuració sí que ha canviat, però el bàner no surt com a bo.
+- **El text:** al bàner de l'editor, amb «D'acord»: «Configuració posada al dia amb Warp: «Principal» (3 pestanyes noves i 1
+  pestanya tancada); «liquats-OT» (1 pestanya nova); 1 finestra nova, «GitHub-Personal 2».» Per finestra: les noves, les tancades, les
+  vingudes d'una altra i les passades a una altra; si ha canviat l'ordre, a part, al final («…; ordre canviat»). Si no ha canviat
+  res, «La configuració ja és igual que Warp.»: l'ordre s'ha demanat, i sense resposta no se sabria si ha mirat la configuració. A
+  sota, plegades, les notes de les pestanyes noves, com al full d'importar (una pestanya dividida que en perd un Claude, `--resume`
+  que passa a continuar, el primer missatge, la carpeta de Claude). Al menú de la icona, una línia curta («…: 3 finestres canviades»)
+  que obre l'editor: un ítem de menú no es parteix. Desfer o refer el pas, o tornar a carregar la configuració, treu el bàner.
+- **Límit:** una pestanya d'una finestra oberta que no es reconeix (canviada de títol i de carpeta a Warp, sense lligam) surt com a
+  tancada i com a nova: perd les seves opcions de Claude (⌘Z la torna).
+
 ### Conversa de les que s'obren (D7)
 
 **Decisió d'en David del 05/11/2026: sempre la més recent de la carpeta** (0.22.1). Abans, cada pestanya reprenia només la
@@ -1360,6 +1437,7 @@ finestra**, totes marcades.
 - **Sortir:** `atura()`: desactiva i, mentre una alerta pot aturar la sortida, cap cicle torna a activar. Si es cancel·la, `repren()`.
 - **Riscos que queden:** si l'app mor a mig refresc o Warp es reinicia molt de pressa dins d'un refresc (de 5 a 30 s), Warp arrencaria amb l'ajust activat i restauraria les finestres. No s'ha mesurat quan llegeix l'ajust en arrencar: cal revisar-ho a la fase 3.3.
 - **La foto és la base de Warp:** es manté encara que Warp es reiniciï amb l'ajust desactivat (05/11/2026: encara hi havia les finestres i les pestanyes d'abans). No hi ha cap fitxer nou.
+- **Des de la 1.0.5, «Actualitza l'estat de Warp» posa al dia la configuració amb la foto** (secció 7, «Posar al dia amb Warp»), només si és fresca: amb Warp obert i sense `avisFoto`.
 
 ### Sense la base de Warp (0.22.0)
 

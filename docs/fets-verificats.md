@@ -481,6 +481,15 @@ obert 0 finestres de Warp i 0 sessions de Claude.
   - Resultat: l'app mostra «Warp: N finestres · N pestanyes · N sessions de Claude», amb les mateixes xifres que
     `warp-launch llegeix` en aquell moment.
   - Que el permís duri en recompilar (identitat del certificat) està per verificar a la propera versió.
+- **De «Warp Launch Dev» a Developer ID, l'interruptor surt encès i no val (29/11/2026, la 1.0.4; ho ha vist l'autor):** a les
+  9:31:07 va activar l'interruptor de Warp Launch a Arxius i carpetes, i l'app continuava sense poder llegir les dades de Warp
+  («macOS no deixa que Warp Launch llegeixi les dades de Warp»). Quadra amb el fet del 04/11/2026 (deducció, no mirada al log
+  de `tccd`): l'entrada seria de la identitat de la primera còpia que la va crear (la 0.33.0 o la 0.99.0, signades amb «Warp
+  Launch Dev»), i la 1.0.x és d'una altra (Developer ID). **Que treure-la amb «−», tornar-ho a provar i tornar-la a activar ho arregli aquí encara no està
+  confirmat** (sí que ho va arreglar el 04/11/2026, de l'ad hoc a «Warp Launch Dev»). Des de la 1.0.5, l'app ho diu sota
+  l'error, al menú de la icona, al bàner de l'editor, als fulls d'importar i de lligar i al diagnòstic (decisió 4 de l'autor,
+  29/11/2026). Pot passar a qualsevol còpia d'abans de la 1.0.0 (totes signades amb «Warp Launch Dev», o ad hoc si es van
+  compilar), no només a la 0.33.0 i la 0.99.0.
 
 ## Prova L1: obrir una finestra a Warp (05/11/2026, 0.20.2)
 

@@ -38,6 +38,12 @@ You need a Mac with Apple silicon (M1 or later) and macOS 26 or later, an admini
      (“Data Access Blocked”, with a “Manage” button). Turn it on in System Settings › Privacy & Security › Files & Folders ›
      Warp Launch.app › “Data shared by Warp and affiliated apps”, and open the app again. Since 0.36.0, **Open System Settings**,
      in the menu bar icon's menu or in the import sheet, takes you straight to that page.
+     **If the switch is already on and the app still can't read Warp's data:** remove Warp Launch from the Files & Folders list
+     with “−”, try again (**Refresh Warp Status**) and turn it back on. macOS ties the permission to the signature of the first
+     copy that asked for it, so after moving from a version before 1.0.0 (signed with “Warp Launch Dev”, or ad hoc if you built
+     it) to 1.0.x (Developer ID) the switch can show as on and not work. Since 1.0.5, the app says so under the error, and so does
+     the diagnostics report. Seen with 1.0.4 on 2026-11-29; that “−” fixes it in this case isn't confirmed yet (it did when the
+     signature changed on 2026-11-04).
 3. **Create the configuration:** in the editor, **Import from Warp…** with the windows you want already open in Warp.
    It's saved to `~/.config/warp-launch/`. The tabs where Claude was running keep the command it was opened with. The others
    stay terminal only (since 0.29.1; before, it opened `claude` in them): to open Claude in them, check “Open Claude Code in
@@ -184,6 +190,14 @@ windows when it starts, turn the setting back on in Warp's settings.
   first; until then, Warp uses the default session restore, turned on, and the icon menu says so.
 - **Nothing opens without your click.** Opening one window or all of them always goes through a sheet that says how many tabs
   and Claude sessions will open.
+- **Since 1.0.5, “Refresh Warp Status” also updates the configuration** (in the File menu and the icon menu; the button in the
+  import sheet only refreshes its preview). Only the configuration's windows that are open in Warp change: the new tabs you
+  opened there come in (as when importing), the ones you closed there go out, and they follow Warp's order. A Warp window that
+  isn't any of the configuration's is added at the end, named after its folder, unless it only has tabs in your home folder
+  without Claude (the one Warp opens when it starts). Window names are kept, and closed windows stay the same (a tab of theirs
+  that the app knows for sure is now in another Warp window moves there). It doesn't change anything with Warp closed, if
+  Warp's snapshot may be old, with a sheet open or with a test configuration: the editor says why. Undo it with ⌘Z, or with
+  the copy it makes before saving (in `~/.config/warp-launch/copies/`).
 - **Claude's background jobs:** quitting Warp can leave them half done, and reopening the tabs doesn't resume them.
 - **Default Claude command:** in new configurations, Claude opens without skipping permissions (`claude`, continuing the
   conversation). “Skip permissions”, the effort and “Ultracode” are chosen in Settings (⌘,) › “New Tabs”, or per tab in the

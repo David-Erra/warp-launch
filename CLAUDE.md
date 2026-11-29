@@ -221,6 +221,24 @@ Els requisits són a `docs/especificacio.md`.
   **1.0.4 (revisió, sense provar a l'app):** una pestanya de l'app a `~` fa dubtar també si la seva finestra ha fallat; marge
   d'arrencada de 5 s (abans, 10); sense cap finestra oberta, el resultat no parla de la de Warp; la guarda, més crides de Darwin
   que acaben processos i cap referència amagada a la funció.
+- **1.0.5 (29/11/2026, al codi; sense provar a l'app): «Actualitza l'estat de Warp» posa al dia la configuració** (quatre decisions de
+  l'autor del 29/11/2026, a `docs/especificacio.md`; disseny i casos límit a `docs/disseny.md`, secció 7, «Posar al dia amb Warp»). Només
+  l'ordre del menú Arxiu i del de la icona, no el peu del full d'importar. Cada finestra oberta passa a tenir les pestanyes de la seva
+  finestra de Warp, en el seu ordre (les tancades, fora: decisió 1); les finestres de Warp que no són de cap s'afegeixen al final amb el
+  nom de la carpeta, excepte la que només té pestanyes a `~` sense Claude (decisió 2); el nom i l'id de les finestres no canvien. **Les
+  finestres tancades queden igual, amb una excepció:** una pestanya seva que segur que és en una altra finestra de Warp (la marca del seu
+  Claude, el pane o el shell d'`estat.json`; no la conversa) hi passa, i la tancada pot quedar buida, amb el seu nom. És proposta de
+  l'agent, pendent de l'autor, com les altres tries de D21 (`docs/especificacio.md`, «Decisions obertes»). S'aplica sol, amb un pas de
+  Desfés i la còpia `importacio`; el bàner de l'editor diu què ha canviat, amb les notes de les pestanyes noves, i el menú de la icona,
+  una línia curta que obre l'editor (decisió 3). Desa els lligams a `estat.json` com «Lliga amb Warp…». Nucli pur a `PosadaAlDiaWarp`
+  (Core). No toca res amb una carpeta de prova, Warp tancat, una foto vella, sense refrescar (`LecturaWarp.fotoSenseRefrescar`) o
+  incompleta (salvaguarda, també pels shells vius d'`estat.json`), un full obert, un desat que ha fallat o el fitxer canviat fora amb
+  canvis sense desar; si la lectura falla, el bàner també ho diu. Decisió 4: sense el permís de macOS, el menú, el bàner, els fulls
+  d'importar i de lligar i el diagnòstic diuen que, si l'interruptor ja és encès, cal treure Warp Launch de la llista d'Arxius i carpetes
+  amb «−», fer «Actualitza l'estat de Warp» i tornar-lo a activar (`docs/fets-verificats.md`; que ho arregli, pendent de confirmar).
+  **Revisió (mateix dia, sense provar a l'app):** les pestanyes només de terminal amb el shell viu i sense pane ja no es dupliquen; una
+  marca només val a la carpeta de la pestanya o amb el seu títol (una línia de l'historial no mou res); una carpeta comuna sense títol
+  propi no tria la finestra de Warp d'una de tancada; i, si s'acaba de tancar una pestanya, el text diu que cal esperar 1 minut.
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a

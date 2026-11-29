@@ -36,6 +36,12 @@ Cal un Mac amb Apple Silicon (M1 o posterior) i macOS 26 o posterior, un compte 
      («Accés a les dades bloquejat», amb el botó «Gestiona»). Activa-ho a Configuració del Sistema › Privacitat i seguretat ›
      Arxius i carpetes › Warp Launch.app › «Dades compartides per l'app Warp i les apps afiliades», i torna a obrir l'app. Des de la
      0.36.0, **Obre la configuració del sistema**, al menú de la icona o al full d'importar, et porta directament a aquesta pàgina.
+     **Si l'interruptor ja és encès i l'app continua sense poder llegir les dades de Warp:** treu Warp Launch de la llista
+     d'Arxius i carpetes amb «−», torna-ho a provar (**Actualitza l'estat de Warp**) i torna'l a activar. macOS lliga el permís a
+     la signatura de la primera còpia que el va demanar, i en passar d'una versió anterior a la 1.0.0 (signada amb «Warp Launch
+     Dev», o ad hoc si la vas compilar) a la 1.0.x (Developer ID), l'interruptor pot sortir encès i no valer. Des de la 1.0.5,
+     l'app ho diu sota l'error, i també el diagnòstic. Vist amb la 1.0.4 el 29/11/2026; que el «−» ho arregli en aquest cas
+     encara no està confirmat (sí quan va canviar la signatura el 04/11/2026).
 3. **Crea la configuració:** a l'editor, **Importa de Warp…** amb les finestres que vulguis ja obertes a Warp.
    Es desa a `~/.config/warp-launch/`. Les pestanyes on corria Claude conserven l'ordre amb què es va obrir. Les altres
    queden només terminal (des de la 0.29.1; abans hi obria `claude`): per obrir-hi Claude, marca «Obre Claude Code en aquesta
@@ -172,6 +178,14 @@ Warp torni a obrir les seves finestres en arrencar, torna a activar l'ajust a la
   servir la restauració de sèrie, activada, i el menú de la icona ho diu.
 - **Res no s'obre sense el teu clic.** Obrir una finestra o totes passa sempre per un full que diu quantes
   pestanyes i sessions de Claude s'obriran.
+- **Des de la 1.0.5, «Actualitza l'estat de Warp» també posa al dia la configuració** (al menú Arxiu i al de la icona; el botó
+  del full d'importar només en refresca la previsualització). Només canvien les finestres de la configuració que són obertes a
+  Warp: hi entren les pestanyes noves que hi has obert (com en importar), en surten les que hi has tancat, i queden en l'ordre
+  de Warp. Una finestra de Warp que no és de cap de la configuració s'afegeix al final, amb el nom de la carpeta, excepte si
+  només té pestanyes a la carpeta d'inici sense Claude (la que Warp obre en arrencar). Els noms de les finestres es
+  conserven, i les tancades queden igual (una pestanya seva que l'app sap segur que ara és en una altra finestra de Warp hi
+  passa). No toca res amb Warp tancat, si la foto de Warp pot ser antiga, amb un full obert o amb una configuració de prova:
+  l'editor diu per què. Es desfà amb ⌘Z, o amb la còpia que fa abans de desar (a `~/.config/warp-launch/copies/`).
 - **Les feines en segon pla de Claude:** tancar Warp pot deixar-les a mitges, i reobrir les pestanyes no les fa continuar.
 - **Ordre de Claude per defecte:** a les configuracions noves, Claude s'obre sense saltar els permisos (`claude`, continuant
   la conversa). «Salta els permisos», l'esforç i «Ultracode» es trien a la Configuració (⌘,) › «Pestanyes noves», o per
