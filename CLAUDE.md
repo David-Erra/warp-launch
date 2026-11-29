@@ -228,7 +228,7 @@ Els requisits són a `docs/especificacio.md`.
   nom de la carpeta, excepte la que només té pestanyes a `~` sense Claude (decisió 2); el nom i l'id de les finestres no canvien. **Les
   finestres tancades queden igual, amb una excepció:** una pestanya seva que segur que és en una altra finestra de Warp (la marca del seu
   Claude, el pane o el shell d'`estat.json`; no la conversa) hi passa, i la tancada pot quedar buida, amb el seu nom. És proposta de
-  l'agent, pendent de l'autor, com les altres tries de D21 (`docs/especificacio.md`, «Decisions obertes»). S'aplica sol, amb un pas de
+  l'agent, pendent de l'autor, com les tries b i c de D21 (`docs/especificacio.md`, «Decisions obertes»); la d i la e, l'autor les deixa com ara (29/11/2026). S'aplica sol, amb un pas de
   Desfés i la còpia `importacio`; el bàner de l'editor diu què ha canviat, amb les notes de les pestanyes noves, i el menú de la icona,
   una línia curta que obre l'editor (decisió 3). Desa els lligams a `estat.json` com «Lliga amb Warp…». Nucli pur a `PosadaAlDiaWarp`
   (Core). No toca res amb una carpeta de prova, Warp tancat, una foto vella, sense refrescar (`LecturaWarp.fotoSenseRefrescar`) o

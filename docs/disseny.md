@@ -1162,8 +1162,8 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
 - **Una finestra de Warp que no és de cap de la configuració** s'afegeix al final (decisió 2), amb el nom de la carpeta comuna o
   «Finestra N», únic entre totes. No la que només té pestanyes a la carpeta d'inici sense cap Claude (ni un que arrenca), com la que
   Warp obre en arrencar, ni la que no té cap pestanya de terminal. Si té pestanyes de la configuració (una finestra partida en dues
-  a Warp), s'afegeix sempre, amb aquestes pestanyes tal com són: cap pestanya oberta no es perd (proposta: D21 d). Una finestra que
-  s'ha esborrat de la configuració hi torna mentre és oberta a Warp (D21 e).
+  a Warp), s'afegeix sempre, amb aquestes pestanyes tal com són: cap pestanya oberta no es perd (D21 d: l'autor, 29/11/2026, la 1). Una finestra que
+  s'ha esborrat de la configuració hi torna mentre és oberta a Warp (D21 e: l'autor, 29/11/2026, la 1).
 - **S'aplica sol** (decisió 3): un pas de Desfés («Actualitza des de Warp»), i abans de desar, la còpia `importacio`, com en tornar
   a importar (no un motiu nou: les versions d'abans no reconeixerien el nom de la còpia). Si no canvia res, ni Desfés ni còpia ni
   escriptura. Un nom a mig escriure es desa abans, en el seu pas. Desa a `estat.json` (`ActualitzaEstat.lliga`, sense canvi de
