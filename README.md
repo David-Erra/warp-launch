@@ -42,8 +42,8 @@ You need a Mac with Apple silicon (M1 or later) and macOS 26 or later, an admini
      with “−”, try again (**Refresh Warp Status**) and turn it back on. macOS ties the permission to the signature of the first
      copy that asked for it, so after moving from a version before 1.0.0 (signed with “Warp Launch Dev”, or ad hoc if you built
      it) to 1.0.x (Developer ID) the switch can show as on and not work. Since 1.0.5, the app says so under the error, and so does
-     the diagnostics report. Seen with 1.0.4 on 2026-11-29; that “−” fixes it in this case isn't confirmed yet (it did when the
-     signature changed on 2026-11-04).
+     the diagnostics report. Seen with 1.0.4 on 2026-11-29, and fixed with “−” the same day with 1.0.5, without restarting
+     the app.
 3. **Create the configuration:** in the editor, **Import from Warp…** with the windows you want already open in Warp.
    It's saved to `~/.config/warp-launch/`. The tabs where Claude was running keep the command it was opened with. The others
    stay terminal only (since 0.29.1; before, it opened `claude` in them): to open Claude in them, check “Open Claude Code in

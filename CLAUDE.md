@@ -235,7 +235,7 @@ Els requisits són a `docs/especificacio.md`.
   incompleta (salvaguarda, també pels shells vius d'`estat.json`), un full obert, un desat que ha fallat o el fitxer canviat fora amb
   canvis sense desar; si la lectura falla, el bàner també ho diu. Decisió 4: sense el permís de macOS, el menú, el bàner, els fulls
   d'importar i de lligar i el diagnòstic diuen que, si l'interruptor ja és encès, cal treure Warp Launch de la llista d'Arxius i carpetes
-  amb «−», fer «Actualitza l'estat de Warp» i tornar-lo a activar (`docs/fets-verificats.md`; que ho arregli, pendent de confirmar).
+  amb «−», fer «Actualitza l'estat de Warp» i tornar-lo a activar (`docs/fets-verificats.md`; l'autor ho ha arreglat així el 29/11/2026 amb la 1.0.5).
   **Revisió (mateix dia, sense provar a l'app):** les pestanyes només de terminal amb el shell viu i sense pane ja no es dupliquen; una
   marca només val a la carpeta de la pestanya o amb el seu títol (una línia de l'historial no mou res); una carpeta comuna sense títol
   propi no tria la finestra de Warp d'una de tancada; i, si s'acaba de tancar una pestanya, el text diu que cal esperar 1 minut.

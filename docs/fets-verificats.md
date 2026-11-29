@@ -485,8 +485,10 @@ obert 0 finestres de Warp i 0 sessions de Claude.
   9:31:07 va activar l'interruptor de Warp Launch a Arxius i carpetes, i l'app continuava sense poder llegir les dades de Warp
   («macOS no deixa que Warp Launch llegeixi les dades de Warp»). Quadra amb el fet del 04/11/2026 (deducció, no mirada al log
   de `tccd`): l'entrada seria de la identitat de la primera còpia que la va crear (la 0.33.0 o la 0.99.0, signades amb «Warp
-  Launch Dev»), i la 1.0.x és d'una altra (Developer ID). **Que treure-la amb «−», tornar-ho a provar i tornar-la a activar ho arregli aquí encara no està
-  confirmat** (sí que ho va arreglar el 04/11/2026, de l'ad hoc a «Warp Launch Dev»). Des de la 1.0.5, l'app ho diu sota
+  Launch Dev»), i la 1.0.x és d'una altra (Developer ID). **Treure-la amb «−», tornar-ho a provar i tornar-la a activar ho arregla (29/11/2026,
+  la 1.0.5, l'autor; registre de l'app):** a les 15:31:10 el primer «Actualitza l'estat de Warp» no pot obrir `warp.sqlite` (l'entrada ja
+  treta; «no es toca la configuració: no s'ha pogut llegir Warp»), i a les 15:31:51, amb l'interruptor tornat a activar, el segon llegeix
+  i posa al dia 3 finestres, sense reiniciar l'app (com el 04/11/2026, de l'ad hoc a «Warp Launch Dev»). Des de la 1.0.5, l'app ho diu sota
   l'error, al menú de la icona, al bàner de l'editor, als fulls d'importar i de lligar i al diagnòstic (decisió 4 de l'autor,
   29/11/2026). Pot passar a qualsevol còpia d'abans de la 1.0.0 (totes signades amb «Warp Launch Dev», o ad hoc si es van
   compilar), no només a la 0.33.0 i la 0.99.0.

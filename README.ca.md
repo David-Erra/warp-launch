@@ -40,8 +40,8 @@ Cal un Mac amb Apple Silicon (M1 o posterior) i macOS 26 o posterior, un compte 
      d'Arxius i carpetes amb «−», torna-ho a provar (**Actualitza l'estat de Warp**) i torna'l a activar. macOS lliga el permís a
      la signatura de la primera còpia que el va demanar, i en passar d'una versió anterior a la 1.0.0 (signada amb «Warp Launch
      Dev», o ad hoc si la vas compilar) a la 1.0.x (Developer ID), l'interruptor pot sortir encès i no valer. Des de la 1.0.5,
-     l'app ho diu sota l'error, i també el diagnòstic. Vist amb la 1.0.4 el 29/11/2026; que el «−» ho arregli en aquest cas
-     encara no està confirmat (sí quan va canviar la signatura el 04/11/2026).
+     l'app ho diu sota l'error, i també el diagnòstic. Vist amb la 1.0.4 el 29/11/2026, i arreglat amb el «−» el mateix dia amb la
+     1.0.5, sense reiniciar l'app.
 3. **Crea la configuració:** a l'editor, **Importa de Warp…** amb les finestres que vulguis ja obertes a Warp.
    Es desa a `~/.config/warp-launch/`. Les pestanyes on corria Claude conserven l'ordre amb què es va obrir. Les altres
    queden només terminal (des de la 0.29.1; abans hi obria `claude`): per obrir-hi Claude, marca «Obre Claude Code en aquesta
