@@ -137,6 +137,24 @@ private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletin
             ("Avis, opcions", { Avis(.opcionsDUnSolUs(["-1", "-2"])).description }, []),
             ("WarpPreview", { WarpPreview.obert.text }, []),
             ("LecturaWarp.senseFinestres", { LecturaWarp.senseFinestres }, []),
+            ("PosadaAlDiaWarp", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", noves: 3, tancades: 1),
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "34", arribades: 1, sortides: 2, reordenada: true),
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "56", nova: true, noves: 2),
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "78", nova: true, noves: 1),
+            ], origens: [:], notes: []).descripcio }, []),
+            ("PosadaAlDiaWarp, igual", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [], origens: [:],
+                                                                  notes: []).descripcio }, []),
+            ("PosadaAlDiaWarp.Motiu", { PosadaAlDiaWarp.Motiu.fotoIncompleta(lloc: lloc).description }, []),
+            ("PosadaAlDiaWarp.Motiu, sense lloc", { PosadaAlDiaWarp.Motiu.fotoIncompleta(lloc: nil).description }, []),
+            ("PosadaAlDiaWarp.Motiu, sense finestres", { PosadaAlDiaWarp.Motiu.senseFinestres.description }, []),
+            ("PosadaAlDiaWarp.Motiu, tancada fa poc", { PosadaAlDiaWarp.Motiu.fotoVella(tancadaFaPoc: true).description }, []),
+            ("PosadaAlDiaWarp.Motiu, sense refrescar", { PosadaAlDiaWarp.Motiu.senseRefrescar.description }, []),
+            ("PosadaAlDiaWarp, només l'ordre", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", reordenada: true)], origens: [:], notes: []).descripcio }, []),
+            ("PosadaAlDiaWarp.resum", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", noves: 3)], origens: [:], notes: []).resum }, []),
+            ("ErrorLectura.siElPermisJaHiEsActivat", { ErrorLectura.siElPermisJaHiEsActivat }, []),
         ]
         var problemes: [String] = []
         Self.enPseudo(textos) {

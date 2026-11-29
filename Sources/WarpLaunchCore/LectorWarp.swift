@@ -39,6 +39,16 @@ public enum ErrorLectura: Error, Equatable, CustomStringConvertible {
         }
     }
 
+    /// Què fer si el permís ja surt activat i macOS continua sense deixar llegir (decisió 4 de l'autor, 29/11/2026, 1.0.5): el
+    /// permís queda lligat a la signatura de la primera còpia que el va demanar (docs/fets-verificats.md, «Com es dona el
+    /// permís»), i en passar d'una versió anterior a la 1.0.0 (signada amb «Warp Launch Dev», o ad hoc si es va compilar) a la
+    /// 1.0.x (Developer ID), l'interruptor pot sortir encès però no valer. Diu de quina llista (Privacitat i seguretat en té
+    /// diverses amb «−») i amb quina ordre es torna a provar. Els fulls d'importar i de lligar, el bàner de l'editor i el menú de
+    /// la icona ho diuen sota l'error.
+    public static var siElPermisJaHiEsActivat: String {
+        t("Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «\(WarpLaunch.ordreActualitzaEstat)» i torna'l a activar.")
+    }
+
     /// L'error d'un codi de SQLite.
     static func de(codi: Int32, missatge: String) -> ErrorLectura {
         codi & 0xff == SQLITE_AUTH ? .macOSNoDeixaLlegir : .sqlite(missatge)

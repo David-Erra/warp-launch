@@ -139,6 +139,10 @@ private struct Disposicio: View {
                         if let obertura = editor.obertura, let resultat = obertura.resultat {
                             BanerObertura(resultat: resultat) { obertura.descartaResultat() }
                         }
+                        // «Actualitza l'estat de Warp» (1.0.5): què ha canviat a la configuració, o per què no.
+                        if let resultat = editor.resultatWarp {
+                            BanerPosadaAlDia(resultat: resultat) { editor.descartaResultatWarp() }
+                        }
                         if let error = editor.errorDesat {
                             BanerDesat(error: error, editor: editor)
                         }
@@ -751,5 +755,40 @@ private struct BanerFormat: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background(.orange.opacity(0.12))
+    }
+}
+
+/// El bàner d'«Actualitza l'estat de Warp» (1.0.5): què ha canviat a la configuració, o per què no; i, plegades, les notes de
+/// les pestanyes noves, com al full d'importar (una pestanya dividida, una conversa concreta que passa a continuar…).
+private struct BanerPosadaAlDia: View {
+    let resultat: Editor.ResultatWarp
+    let descarta: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(resultat.text, systemImage: resultat.correcte ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .symbolRenderingMode(.multicolor)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !resultat.notes.isEmpty {
+                    DisclosureGroup(t("\(resultat.notes.count) notes")) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(Array(resultat.notes.enumerated()), id: \.offset) { _, nota in
+                                Text(nota)
+                                    .foregroundStyle(.secondary)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer()
+            Button(t("D'acord"), action: descarta)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(resultat.correcte ? Color.green.opacity(0.10) : Color.orange.opacity(0.12))
     }
 }

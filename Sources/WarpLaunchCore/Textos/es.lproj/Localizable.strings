@@ -764,3 +764,27 @@
 "Amb una configuració de prova (--config), l'app no toca aquest ajust i no pot demanar a Warp que les desi. Amb la configuració de debò, sí: l'activa uns segons perquè Warp les desi, i el torna a desactivar." = "Con una configuración de prueba (--config), la app no toca este ajuste y no puede pedir a Warp que las guarde. Con la configuración real, sí: lo activa unos segundos para que Warp las guarde, y lo vuelve a desactivar.";
 "«estat.json» no es pot fer servir: %@" = "“estat.json” no se puede usar: %@";
 "«estat.json» encara no s'ha llegit" = "“estat.json” aún no se ha leído";
+
+/* PosadaAlDiaWarp i Editor: «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5); i el permís d'Arxius i carpetes que ja és activat */
+"La configuració no s'ha canviat." = "La configuración no ha cambiado.";
+"Warp és tancat: la configuració no s'ha canviat." = "Warp está cerrado: la configuración no ha cambiado.";
+"Warp no ha desat les finestres a temps: la configuració no s'ha canviat." = "Warp no ha guardado las ventanas a tiempo: la configuración no ha cambiado.";
+"La foto de Warp no inclou «%@», que és oberta: la configuració no s'ha canviat." = "La instantánea de Warp no incluye “%@”, que está abierta: la configuración no ha cambiado.";
+"La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat." = "La instantánea de Warp no cuadra con lo que hay abierto: la configuración no ha cambiado.";
+"La configuració ja és igual que Warp." = "La configuración ya es igual que Warp.";
+"%@; %@" = "%@; %@";
+"Configuració posada al dia amb Warp: %@." = "Configuración actualizada con Warp: %@.";
+"Actualitza des de Warp" = "Actualizar desde Warp";
+"Amb una configuració de prova (--config), «%@» no canvia la configuració." = "Con una configuración de prueba (--config), “%@” no cambia la configuración.";
+"Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar." = "Con un cuadro de diálogo abierto en el editor, la configuración no se cambia: ciérralo y vuelve a intentarlo.";
+"La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin." = "La configuración tiene cambios que no se han podido guardar: no se cambia hasta que se guarden.";
+"La configuració no s'ha canviat (%@)." = "La configuración no ha cambiado (%@).";
+"Els lligams no s'han desat (%@)." = "Los vínculos no se han guardado (%@).";
+"Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Si el permiso ya está activado, quita Warp Launch de la lista de Archivos y carpetas con “−”, elige “%@” y actívalo de nuevo.";
+"Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Ahora no se ha podido pedir a Warp que guarde las ventanas: la configuración no ha cambiado. Vuelve a intentarlo dentro de unos segundos.";
+"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Si acabas de cerrar alguna pestaña o ventana en Warp, espera 1 minuto y vuelve a intentarlo: Warp la mantiene ese tiempo por si quieres recuperarla.";
+"ordre canviat" = "orden cambiado";
+"La configuració no s'ha canviat: l'editor diu per què." = "La configuración no ha cambiado: el editor dice por qué.";
+"Els lligams amb Warp no s'han desat: l'editor diu per què." = "Los vínculos con Warp no se han guardado: el editor dice por qué.";
+"No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "No se ha podido leer Warp (%@): la configuración no ha cambiado.";
+"La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "La configuración no ha cambiado: no se ha podido leer Warp.";

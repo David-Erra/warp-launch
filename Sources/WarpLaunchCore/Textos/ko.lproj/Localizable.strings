@@ -764,3 +764,27 @@
 "Amb una configuració de prova (--config), l'app no toca aquest ajust i no pot demanar a Warp que les desi. Amb la configuració de debò, sí: l'activa uns segons perquè Warp les desi, i el torna a desactivar." = "테스트 구성(--config)에서는 앱이 이 설정을 변경하지 않으며 Warp에 윈도우를 저장하도록 요청할 수 없습니다. 실제 구성에서는 가능합니다: Warp가 윈도우를 저장하도록 몇 초 동안 설정을 켰다가 다시 끕니다.";
 "«estat.json» no es pot fer servir: %@" = "‘estat.json’을 사용할 수 없습니다: %@";
 "«estat.json» encara no s'ha llegit" = "‘estat.json’을 아직 읽지 않았습니다";
+
+/* PosadaAlDiaWarp i Editor: «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5); i el permís d'Arxius i carpetes que ja és activat */
+"La configuració no s'ha canviat." = "구성이 변경되지 않았습니다.";
+"Warp és tancat: la configuració no s'ha canviat." = "Warp가 닫혀 있습니다: 구성이 변경되지 않았습니다.";
+"Warp no ha desat les finestres a temps: la configuració no s'ha canviat." = "Warp가 제때 윈도우를 저장하지 않았습니다: 구성이 변경되지 않았습니다.";
+"La foto de Warp no inclou «%@», que és oberta: la configuració no s'ha canviat." = "Warp의 스냅샷에 열려 있는 ‘%@’이(가) 없습니다: 구성이 변경되지 않았습니다.";
+"La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat." = "Warp의 스냅샷이 열려 있는 것과 맞지 않습니다: 구성이 변경되지 않았습니다.";
+"La configuració ja és igual que Warp." = "구성이 이미 Warp와 같습니다.";
+"%@; %@" = "%@; %@";
+"Configuració posada al dia amb Warp: %@." = "Warp에 맞춰 구성을 업데이트했습니다: %@.";
+"Actualitza des de Warp" = "Warp에서 업데이트";
+"Amb una configuració de prova (--config), «%@» no canvia la configuració." = "테스트 구성(--config)에서는 ‘%@’이(가) 구성을 변경하지 않습니다.";
+"Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar." = "편집기에 시트가 열려 있으면 구성이 변경되지 않습니다: 시트를 닫고 다시 시도하십시오.";
+"La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin." = "구성에 저장하지 못한 변경 사항이 있습니다: 저장될 때까지 구성이 변경되지 않습니다.";
+"La configuració no s'ha canviat (%@)." = "구성이 변경되지 않았습니다(%@).";
+"Els lligams no s'han desat (%@)." = "연결이 저장되지 않았습니다(%@).";
+"Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "권한이 이미 켜져 있다면 ‘−’로 ‘파일 및 폴더’ 목록에서 Warp Launch를 제거하고, ‘%@’을(를) 선택한 다음 다시 켜십시오.";
+"Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "지금은 Warp에 윈도우 저장을 요청할 수 없었습니다: 구성이 변경되지 않았습니다. 몇 초 후에 다시 시도하십시오.";
+"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Warp에서 탭이나 윈도우를 방금 닫았다면 1분 기다린 후 다시 시도하십시오: Warp는 되돌릴 수 있도록 그동안 보관합니다.";
+"ordre canviat" = "순서 변경";
+"La configuració no s'ha canviat: l'editor diu per què." = "구성이 변경되지 않았습니다: 이유는 편집기에 표시됩니다.";
+"Els lligams amb Warp no s'han desat: l'editor diu per què." = "Warp와의 연결이 저장되지 않았습니다: 이유는 편집기에 표시됩니다.";
+"No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Warp를 읽을 수 없습니다(%@): 구성이 변경되지 않았습니다.";
+"La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "구성이 변경되지 않았습니다: Warp를 읽을 수 없습니다.";

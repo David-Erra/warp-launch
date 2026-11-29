@@ -291,19 +291,19 @@ public final class RefrescWarp {
         guard lecturaAbans.warpSenseBase != true else { return inicial }
         // `tanca` o `retira` poden haver arribat durant la lectura, i Warp pot haver-se tancat.
         guard !aturat, !retirat, !Task.isCancelled, entorn.warpObert() else {
-            return avisant(inicial, warpTancat: !entorn.warpObert())
+            return senseRefrescar(avisant(inicial, warpTancat: !entorn.warpObert()))
         }
         let abans = lecturaAbans.fotoFinestres
         do {
             // `settings.toml` acaba de canviar: no s'activa, i no és cap error. La lectura d'ara diu si és antiga.
             guard try entorn.posa(true) != .mesTard else {
                 Registre.refresc.notice("settings.toml acaba de canviar: aquest refresc no activa l'ajust")
-                return avisant(inicial, warpTancat: false)
+                return senseRefrescar(avisant(inicial, warpTancat: false))
             }
         } catch {
             avis = t("No es pot activar la restauració de sessió de Warp: \(String(describing: error))")
             Registre.refresc.error("\(String(describing: error), privacy: .public)")
-            return avisant(inicial, warpTancat: false)
+            return senseRefrescar(avisant(inicial, warpTancat: false))
         }
         for segon in 1...Self.segonsMaxim {
             do { try await entorn.espera(.seconds(1)) } catch { break }
@@ -315,6 +315,15 @@ public final class RefrescWarp {
         // Si `settings.toml` acabava de canviar, d'aquí a un segon i no d'aquí a un minut: com menys estona activat, millor.
         await acabaDeDesactivar()
         return avisant(await base(), warpTancat: !entorn.warpObert())
+    }
+
+    /// Amb Warp obert, l'app no ha pogut demanar a Warp que desés les finestres: la foto és la d'abans
+    /// (`LecturaWarp.fotoSenseRefrescar`). Importar i lligar continuen com abans (ho diu `avisFoto` si no quadra); «Actualitza
+    /// l'estat de Warp» no hi posa al dia la configuració (1.0.5), perquè l'ordre i les finestres de cada pestanya poden ser vells.
+    private func senseRefrescar(_ resultat: Resultat) -> Resultat {
+        guard case var .success(lectura) = resultat, entorn.warpObert() else { return resultat }
+        lectura.fotoSenseRefrescar = true
+        return .success(lectura)
     }
 
     /// Una foto que pot no ser el que hi ha obert ho ha de dir: a importar i a lligar, i al menú. Sense la base (cap Warp, o

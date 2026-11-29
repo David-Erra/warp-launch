@@ -3330,6 +3330,27 @@ extension GuardaTests {
             .contains("Lligam(editor: editor, sessions: sessions, inici: inici, llegeix: { await warp.llegeixAmbFinestres() },"))
     }
 
+    /// 1.0.5 (decisions de l'autor del 29/11/2026): la configuració només es posa al dia amb Warp des de l'ordre «Actualitza
+    /// l'estat de Warp» del menú Arxiu i del de la icona (`OrdreActualitzaWarp.executa`). No des del peu del full d'importar, que
+    /// només refresca la previsualització, ni des de la lectura de cada minut, d'importar o de lligar. I el càlcul, només a l'editor.
+    @Test func nomesLOrdrePosaAlDiaLaConfiguracio() throws {
+        let codi = try fitxers("Sources")
+        let liniesDeCodi = codi.flatMap { f in
+            f.text.split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.map { (ruta: f.ruta, text: String($0)) }
+        }
+        #expect(liniesDeCodi.filter { $0.text.contains("posaAlDiaAmbWarp(") }.map(\.ruta).sorted()
+            == ["Sources/WarpLaunchUI/Editor.swift", "Sources/WarpLaunchUI/EditorOrdres.swift"])
+        #expect(liniesDeCodi.filter { $0.text.contains("PosadaAlDiaWarp.calcula(") }.map(\.ruta) == ["Sources/WarpLaunchUI/Editor.swift"])
+        // Si la lectura falla, el bàner ho diu, també només des de l'ordre.
+        #expect(liniesDeCodi.filter { $0.text.contains("lecturaWarpHaFallat(") }.map(\.ruta).sorted()
+            == ["Sources/WarpLaunchUI/Editor.swift", "Sources/WarpLaunchUI/EditorOrdres.swift"])
+        let ordres = try #require(codi.first { $0.ruta == "Sources/WarpLaunchUI/EditorOrdres.swift" }?.text)
+        let executa = try #require(ordres.range(of: "public func executa() async {"))
+        let final = try #require(ordres.range(of: "\n    }\n", range: executa.upperBound..<ordres.endIndex))
+        let cos = ordres[executa.upperBound..<final.lowerBound]
+        #expect(cos.contains("warp.llegeixAmbFinestres()") && cos.contains("posaAlDiaAmbWarp("), "a l'ordre, després de la lectura")
+    }
+
     /// Substituir el grup `.saveItem` treu «Tanca» (⌘W) i «Tanca-ho tot» (⌥⌘W) del menú Fitxer.
     @Test func tancaTeLaSevaDrecera() throws {
         let ordres = try String(contentsOf: arrel.appending(path: "Sources/WarpLaunchUI/Ordres.swift"), encoding: .utf8)

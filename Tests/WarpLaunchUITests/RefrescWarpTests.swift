@@ -354,6 +354,7 @@ private actor Porta {
         let lectura = try await r.refresca().get()
         #expect(lectura.finestres.count == 1)
         #expect(lectura.avisFoto == lectura.avisFinestresAntigues, "encara que no es pugui refrescar, ha de dir que és antiga")
+        #expect(lectura.fotoSenseRefrescar == true, "«Actualitza l'estat de Warp» no hi posa al dia la configuració (1.0.5)")
         #expect(mon.esperes == 0 && !mon.ajust)
         #expect(r.avis?.contains("No es pot activar") == true)
     }
@@ -439,7 +440,8 @@ private actor Porta {
     }
 
     /// Un refresc no activa l'ajust si el fitxer acaba de canviar: sense avís de l'ajust, sense esperar, i la lectura diu
-    /// que la foto pot ser antiga.
+    /// que la foto pot ser antiga. Encara que quadri amb els terminals, diu que no s'ha refrescat (1.0.5): l'ordre i la finestra
+    /// de cada pestanya poden ser vells, i «Actualitza l'estat de Warp» no hi posa al dia la configuració.
     @Test func siEnActivarAcabaDeCanviarNoActivaNiAvisa() async throws {
         let mon = Mon()
         mon.mesTard = 1
@@ -447,7 +449,12 @@ private actor Porta {
         let r = RefrescWarp(entorn: mon.entorn)
         let lectura = try await r.refresca().get()
         #expect(lectura.avisFoto == lectura.avisFinestresAntigues)
+        #expect(lectura.fotoSenseRefrescar == true)
         #expect(mon.canvis.isEmpty && mon.esperes == 0 && mon.posats == 1 && r.avis == nil)
+        mon.mesTard = 1
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa"]) }
+        let quadra = try await r.refresca().get()
+        #expect(quadra.avisFoto == nil && quadra.fotoSenseRefrescar == true)
     }
 
     /// Al final d'un refresc, si el fitxer acaba de canviar, es torna a provar de desactivar-lo cada segon, i no d'aquí a un
@@ -457,7 +464,8 @@ private actor Porta {
         mon.mesTardDesactivar = 2
         mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa"]) }
         let r = RefrescWarp(entorn: mon.entorn)
-        _ = try await r.refresca().get()
+        let lectura = try await r.refresca().get()
+        #expect(lectura.fotoSenseRefrescar == nil, "s'ha refrescat")
         #expect(mon.canvis == [true, false] && !mon.ajust)
         #expect(mon.esperes == RefrescWarp.segonsMinim + 2)
         #expect(r.avis == nil && !r.desactivacioPendent)

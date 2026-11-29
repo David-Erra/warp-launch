@@ -22,6 +22,9 @@ public final class Lligam {
     public private(set) var avisLectura: String?
     /// Les parelles que en David ha desmarcat al full: no es lliguen.
     public var desmarcades: Set<UUID> = []
+    /// La lectura ha fallat perquè macOS no deixa llegir les dades de Warp (`EstatWarp.ErrorLectura.calPermis`): el full diu què
+    /// fer si el permís ja surt activat (decisió 4, 1.0.5).
+    public private(set) var calPermis = false
     @ObservationIgnored private let editor: Editor
     @ObservationIgnored private let sessions: EstatSessions
     @ObservationIgnored private let llegeix: @MainActor () async -> Result<LecturaWarp, EstatWarp.ErrorLectura>
@@ -60,6 +63,7 @@ public final class Lligam {
         let aquesta = peticio
         desmarcades = []
         avisLectura = nil
+        calPermis = false
         estat = .llegint
         let resultat = await llegeix()
         guard estat == .llegint, peticio == aquesta else { return }
@@ -83,6 +87,7 @@ public final class Lligam {
                 comprovar), \(proposta.senseParella.count) sense, \(proposta.jaLligades) ja lligades
                 """)
         case let .failure(error):
+            calPermis = error.calPermis
             estat = .error(error.description)
         }
     }

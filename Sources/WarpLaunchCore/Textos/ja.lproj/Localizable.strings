@@ -764,3 +764,27 @@
 "Amb una configuració de prova (--config), l'app no toca aquest ajust i no pot demanar a Warp que les desi. Amb la configuració de debò, sí: l'activa uns segons perquè Warp les desi, i el torna a desactivar." = "テスト用の構成（--config）では、アプリはこの設定に触れず、Warpにウインドウを保存させることもできません。実際の構成なら可能です：数秒間この設定をオンにしてWarpに保存させ、またオフに戻します。";
 "«estat.json» no es pot fer servir: %@" = "“estat.json”を使用できません：%@";
 "«estat.json» encara no s'ha llegit" = "“estat.json”はまだ読み取っていません";
+
+/* PosadaAlDiaWarp i Editor: «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5); i el permís d'Arxius i carpetes que ja és activat */
+"La configuració no s'ha canviat." = "構成は変更されていません。";
+"Warp és tancat: la configuració no s'ha canviat." = "Warpは閉じています：構成は変更されていません。";
+"Warp no ha desat les finestres a temps: la configuració no s'ha canviat." = "Warpが時間内にウインドウを保存しませんでした：構成は変更されていません。";
+"La foto de Warp no inclou «%@», que és oberta: la configuració no s'ha canviat." = "Warpのスナップショットに、開いている“%@”が含まれていません：構成は変更されていません。";
+"La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat." = "Warpのスナップショットが開いているものと一致しません：構成は変更されていません。";
+"La configuració ja és igual que Warp." = "構成はすでにWarpと同じです。";
+"%@; %@" = "%@；%@";
+"Configuració posada al dia amb Warp: %@." = "Warpに合わせて構成を更新しました：%@。";
+"Actualitza des de Warp" = "Warpから更新";
+"Amb una configuració de prova (--config), «%@» no canvia la configuració." = "テスト用の構成（--config）では、“%@”は構成を変更しません。";
+"Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar." = "エディタでシートが開いている間は、構成は変更されません：閉じてからもう一度試してください。";
+"La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin." = "構成に保存できなかった変更があります：保存されるまで構成は変更されません。";
+"La configuració no s'ha canviat (%@)." = "構成は変更されていません（%@）。";
+"Els lligams no s'han desat (%@)." = "リンクは保存されませんでした（%@）。";
+"Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "許可がすでにオンの場合は、“−”で“ファイルとフォルダ”のリストからWarp Launchを削除し、“%@”を選んでから、再びオンにしてください。";
+"Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "今はWarpにウインドウの保存を依頼できませんでした：構成は変更されていません。数秒後にもう一度試してください。";
+"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Warpでタブやウインドウを閉じたばかりの場合は、1分待ってからもう一度試してください：Warpは元に戻せるように、その間それを保持します。";
+"ordre canviat" = "順序を変更";
+"La configuració no s'ha canviat: l'editor diu per què." = "構成は変更されていません：理由はエディタに表示されます。";
+"Els lligams amb Warp no s'han desat: l'editor diu per què." = "Warpとのリンクは保存されませんでした：理由はエディタに表示されます。";
+"No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Warpを読み取れませんでした（%@）：構成は変更されていません。";
+"La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "構成は変更されていません：Warpを読み取れませんでした。";

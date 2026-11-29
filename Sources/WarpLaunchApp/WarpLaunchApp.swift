@@ -499,7 +499,19 @@ private struct MenuIcona: View {
             if aplicacio.warp.potObrirPermis {
                 Button(t("Obre la configuració del sistema")) { aplicacio.warp.obrePermis() }
             }
+            // Decisió 4 (1.0.5): l'interruptor pot sortir encès i no valer, si és d'una signatura d'abans. També després
+            // d'«Actualitza l'estat de Warp», fins a «D'acord»: la lectura de cada minut no llegeix la base, i no falla.
+            if aplicacio.warp.calPermis || editor.resultatWarp?.calPermis == true {
+                Label(ErrorLectura.siElPermisJaHiEsActivat, systemImage: "info.circle")
+            }
             ItemActualitzaWarp(ordre: aplicacio.actualitzaWarp)
+            // 1.0.5: què ha fet amb la configuració, també amb l'editor amagat, en una línia curta (un ítem de menú no es
+            // parteix); un clic obre l'editor, on el bàner diu el detall.
+            if let resultat = editor.resultatWarp {
+                Button { mostraEditor() } label: {
+                    Label(resultat.curt, systemImage: resultat.correcte ? "checkmark.circle" : "exclamationmark.triangle")
+                }
+            }
             if let avis = aplicacio.warp.avisFoto {
                 Label(avis, systemImage: "exclamationmark.triangle")
             }

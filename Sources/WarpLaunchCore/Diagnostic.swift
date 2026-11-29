@@ -595,6 +595,13 @@ public enum Diagnostic {
 
     // MARK: - e) warp.sqlite
 
+    /// Si macOS no deixa llegir la base, què fer si l'interruptor d'Arxius i carpetes ja és encès (decisió 4 de la 1.0.5, com
+    /// `ErrorLectura.siElPermisJaHiEsActivat`, en anglès com tot el diagnòstic): en passar d'una còpia signada amb «Warp Launch
+    /// Dev» (o ad hoc) a la 1.0.x, l'interruptor pot sortir encès i no valer. Amb «take … off», i no amb el verb
+    /// anglès d'esborrar: la guarda del diagnòstic (`elDiagnosticNomesLlegeix`) el llegiria com la crida de C.
+    static let siElPermisJaHiEsActivat = "If it's already on (for example, after updating from a copy signed with “Warp Launch "
+        + "Dev”), take Warp Launch off the Files and Folders list with “−”, try again and turn it back on."
+
     static func base(_ e: EntornDiagnostic, consentiment: ConsentimentLlegit, _ anon: Anonimitzador) -> Comprovacio {
         // Només si la restauració desa la base: la de Warp, o la de l'app quan fa la foto (D19, amb el consentiment).
         let desaFinestres = e.rutaAjustos.map { LectorAjustosWarp(ruta: $0).desaFinestres() }
@@ -612,7 +619,8 @@ public enum Diagnostic {
                 + "them somewhere else. \(efecte)")
         } catch ErrorLectura.macOSNoDeixaLlegir {
             return Comprovacio(.baseWarp, .error, "macOS doesn't let this process read \(ruta): allow it in System Settings "
-                + "› Privacy & Security › Files and Folders (Warp Launch), or Full Disk Access (a terminal). \(efecte)")
+                + "› Privacy & Security › Files and Folders (Warp Launch), or Full Disk Access (a terminal). "
+                + "\(Self.siElPermisJaHiEsActivat) \(efecte)")
         } catch let ErrorLectura.sqlite(missatge) {
             return Comprovacio(.baseWarp, .error, "\(ruta) can't be read (SQLite: \(missatge)). \(efecte)")
         } catch {

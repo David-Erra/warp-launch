@@ -54,6 +54,9 @@ public final class Editor {
     }
     /// L'últim desat ha fallat. L'editor ho diu amb un bàner, i el menú de la icona també.
     public private(set) var errorDesat: ErrorMagatzem?
+    /// Què ha fet amb la configuració l'última «Actualitza l'estat de Warp» (1.0.5, `posaAlDiaAmbWarp`): un bàner a dalt de la
+    /// llista, i una línia al menú de la icona, fins a «D'acord» o fins a la següent.
+    public private(set) var resultatWarp: ResultatWarp?
     public private(set) var canvisSenseDesar = false
     /// Quan s'ha fet l'últim canvi a les finestres o a la plantilla: un Desfés recent no es pot perdre reiniciant l'app
     /// (`PoliticaActualitzacions`, `desfesRecent`).
@@ -356,6 +359,8 @@ public final class Editor {
         desferPlantilla.removeAllActions()
         canvisSenseDesar = false
         errorDesat = nil
+        // Una configuració tornada a carregar no és la que diu el bàner d'«Actualitza l'estat de Warp».
+        resultatWarp = nil
         nomEnEdicio = nil
         abansDObrir = nil
         finestresImportades = []
@@ -470,6 +475,123 @@ public final class Editor {
             actualitzaAvisos()
         }
         ajustaSeleccio()
+    }
+
+    // MARK: - Posar al dia amb Warp (1.0.5)
+
+    /// El que diu el bàner (i el menú de la icona) després d'«Actualitza l'estat de Warp».
+    public struct ResultatWarp: Equatable, Sendable {
+        /// S'ha posat al dia, o ja era igual, i els lligams s'han desat. `false`: no s'ha tocat res (o els lligams no s'han
+        /// desat), i per què.
+        public var correcte: Bool
+        /// El text sencer, al bàner de l'editor.
+        public var text: String
+        /// Una línia curta per al menú de la icona, que obre l'editor: un ítem de menú no es parteix.
+        public var curt: String
+        /// Les notes de les pestanyes noves (com al full d'importar: una pestanya dividida, una conversa concreta que passa a
+        /// continuar…), al bàner.
+        public var notes: [String]
+        /// La lectura ha fallat perquè macOS no deixa llegir Warp: el menú de la icona hi deixa què fer si el permís ja és
+        /// activat (decisió 4) fins a «D'acord», encara que la lectura de cada minut, que no llegeix la base, vagi bé.
+        public var calPermis: Bool
+
+        public init(correcte: Bool, text: String, curt: String? = nil, notes: [String] = [], calPermis: Bool = false) {
+            self.correcte = correcte
+            self.text = text
+            self.curt = curt ?? text
+            self.notes = notes
+            self.calPermis = calPermis
+        }
+    }
+
+    /// El nom del pas de Desfés d'«Actualitza l'estat de Warp»: desfer-lo o refer-lo treu el bàner, que ja no diria la veritat.
+    static var nomPosadaAlDia: String { t("Actualitza des de Warp") }
+
+    /// «Actualitza l'estat de Warp» posa al dia la configuració amb la foto de Warp (decisions de l'autor del 29/11/2026;
+    /// `PosadaAlDiaWarp`): les finestres obertes passen a tenir les pestanyes de Warp, les tancades queden igual, i les finestres
+    /// noves de Warp s'afegeixen al final. S'aplica sol, en un sol pas de Desfés, i abans de desar es fa còpia (`importacio`, com
+    /// en tornar a importar). Si no canvia res, ni Desfés ni còpia. Desa a `estat.json` els lligams de les pestanyes noves i de
+    /// les que s'han reconegut, com «Lliga amb Warp…».
+    ///
+    /// No es toca res amb una carpeta de prova (sense el refresc de la foto, D19), si la lectura no té les finestres, amb Warp
+    /// tancat, amb una foto que pot ser antiga o incompleta, amb un full obert, amb un desat que ha fallat o el fitxer canviat
+    /// fora amb canvis sense desar, o si `estat.json` no es pot fer servir: el bàner diu per què. Sense configuració, no diu res.
+    public func posaAlDiaAmbWarp(_ lectura: LecturaWarp, sessions: EstatSessions, ambRefresc: Bool) {
+        guard estat == .oberta else {
+            resultatWarp = nil
+            return
+        }
+        func noEsToca(_ text: String) {
+            resultatWarp = ResultatWarp(correcte: false, text: text, curt: t("La configuració no s'ha canviat: l'editor diu per què."))
+            Registre.posadaAlDia.notice("no es toca la configuració")
+        }
+        guard ambRefresc else {
+            return noEsToca(t("Amb una configuració de prova (--config), «\(WarpLaunch.ordreActualitzaEstat)» no canvia la configuració."))
+        }
+        if let motiu = MotiuSenseFinestres(lectura, ambRefresc: true) {
+            return noEsToca(Idioma.frases(motiu.text, t("La configuració no s'ha canviat.")))
+        }
+        guard !demanaImportacio, !demanaNovaPestanya, obertura?.mostraFull != true, lligam?.mostraFull != true else {
+            return noEsToca(t("Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar."))
+        }
+        // El fitxer pot haver canviat fora: sense canvis per desar, es torna a carregar; si n'hi ha, no es toca.
+        comprovaCanviExtern()
+        guard estat == .oberta else {
+            resultatWarp = nil
+            return
+        }
+        guard errorDesat == nil else {
+            return noEsToca(t("La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin."))
+        }
+        // Sense `estat.json`, les pestanyes noves no quedarien lligades, i «Obre a Warp…» les tornaria a obrir.
+        if let motiu = sessions.motiuNoEsPotObrir { return noEsToca(t("La configuració no s'ha canviat (\(motiu)).")) }
+        // Un nom a mig escriure, abans: és un altre pas de Desfés.
+        acabaNom(desant: true)
+        acabaAgrupacio()
+
+        switch PosadaAlDiaWarp.calcula(configuracio, lectura: lectura, estat: sessions.estat, inici: inici, nouId: nouId) {
+        case let .noEsToca(motiu):
+            noEsToca(motiu.description)
+        case let .posada(resultat):
+            if !resultat.esIgual {
+                canvia(Self.nomPosadaAlDia) { $0.finestres = resultat.configuracio.finestres }
+                // La còpia d'abans de desar, com en tornar a importar (`motiuDeCopia`).
+                finestresImportades = Set(configuracio.finestres.map(\.id))
+                ajustaSeleccio()
+            }
+            let notes = resultat.notes.map(\.description)
+            if let error = sessions.lligaAmbWarp(resultat.vincles) {
+                // La configuració sí que ha canviat, però «Obre a Warp…» tornaria a obrir les pestanyes noves.
+                resultatWarp = ResultatWarp(correcte: false,
+                                            text: Idioma.frases(resultat.descripcio, t("Els lligams no s'han desat (\(error)).")),
+                                            curt: t("Els lligams amb Warp no s'han desat: l'editor diu per què."), notes: notes)
+            } else {
+                resultatWarp = ResultatWarp(correcte: true, text: resultat.descripcio, curt: resultat.resum, notes: notes)
+            }
+            actualitzaAvisos()
+            Registre.posadaAlDia.notice("""
+                \(resultat.canvis.count) finestres canviades (\(resultat.canvis.filter(\.nova).count) noves), \
+                \(resultat.vincles.count) lligams, \(resultat.notes.count) notes
+                """)
+        }
+    }
+
+    /// «Actualitza l'estat de Warp» no ha pogut llegir Warp: el bàner ho diu, també què fer si el permís ja és activat (decisió
+    /// 4), fins a «D'acord» o fins a la següent; el menú de la icona ho diu en una línia. Sense configuració, no diu res.
+    public func lecturaWarpHaFallat(_ error: EstatWarp.ErrorLectura) {
+        guard estat == .oberta else {
+            resultatWarp = nil
+            return
+        }
+        let text = t("No s'ha pogut llegir Warp (\(error.description)): la configuració no s'ha canviat.")
+        resultatWarp = ResultatWarp(correcte: false, text: error.calPermis ? Idioma.frases(text, ErrorLectura.siElPermisJaHiEsActivat) : text,
+                                    curt: t("La configuració no s'ha canviat: no s'ha pogut llegir Warp."), calPermis: error.calPermis)
+        Registre.posadaAlDia.notice("no es toca la configuració: no s'ha pogut llegir Warp")
+    }
+
+    /// «D'acord» del bàner, i abans de cada «Actualitza l'estat de Warp».
+    public func descartaResultatWarp() {
+        resultatWarp = nil
     }
 
     // MARK: - Finestres
@@ -1045,6 +1167,8 @@ public final class Editor {
         undoManager.registerUndo(withTarget: self) { editor in
             MainActor.assumeIsolated {
                 let ara = editor.instantania
+                // Desfer o refer «Actualitza des de Warp»: el bàner ja no diria la veritat.
+                if nom == Editor.nomPosadaAlDia { editor.resultatWarp = nil }
                 editor.clauAgrupada = nil
                 editor.abansDObrir = nil
                 editor.configuracio.finestres = anterior.finestres

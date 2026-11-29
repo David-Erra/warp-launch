@@ -31,6 +31,11 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
     /// obert ho diuen els processos, com amb la configuració de debò. `nil`: la base hi és, no s'ha mirat o no hi ha cap Warp
     /// Stable (ho diu `warpPreview`).
     public var warpSenseBase: Bool? = nil
+    /// El refresc (`RefrescWarp`) no ha pogut demanar a Warp que desés les finestres (`settings.toml` acabava de canviar,
+    /// l'ajust no s'ha pogut activar o l'app sortia): és la foto d'abans, que pot no dir l'ordre ni la finestra d'ara de cada
+    /// pestanya encara que quadri amb els terminals vius. «Actualitza l'estat de Warp» no hi posa al dia la configuració
+    /// (1.0.5, `PosadaAlDiaWarp`). `nil`: s'ha refrescat, o no hi ha hagut cap refresc (el CLI, una carpeta de prova).
+    public var fotoSenseRefrescar: Bool? = nil
 
     /// Per què no es pot importar ni lligar res amb la restauració de sessió desactivada.
     public static var senseFinestres: String {

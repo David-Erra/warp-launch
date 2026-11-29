@@ -22,74 +22,13 @@ public enum Importador {
             var notesFinestra: [(pestanya: Int, nota: (Lloc) -> NotaImportacio)] = []
 
             for (p, pestanyaWarp) in llegida.pestanyes.enumerated() {
-                guard let principal = pestanyaWarp.panes.first(where: { $0.claude != nil }) ?? pestanyaWarp.panes.first
+                guard let importada = pestanya(pestanyaWarp, numero: p + 1, inici: inici, perPestanya: perPestanya, nouId: nouId)
                 else { continue }
-                var carpeta = principal.carpeta
-                let claude: ClaudePestanya
-                let origen: OrigenClaude
                 let n = pestanyes.count
-
-                if let sessio = principal.claude {
-                    // Warp a `~` i Claude en una carpeta que no existeix (decisió del 09/11/2026): no hi ha cap
-                    // carpeta bona, i Claude s'engegaria a `~`. Es queda a `~` sense Claude, com les altres de `~`, però amb
-                    // les opcions de la seva ordre.
-                    let senseCarpetaBona = principal.carpeta == inici && sessio.carpeta != inici && !principal.carpetaClaudeExisteix
-                    var c = ClaudePestanya(sessio.opcions)
-                    c.continua = true  // R4: les sessions vives es tornen a obrir continuant
-                    c.activat = !senseCarpetaBona
-                    claude = c
-                    origen = senseCarpetaBona ? .carpetaInici : .sessio
-                    // Si Warp i Claude no coincideixen, mana la de Claude, excepte si és `~` o no existeix (decisió d'en
-                    // David del 09/11/2026): els `cd` que Claude fa amb l'eina Bash no mouen el `cwd` de la sessió
-                    // (docs/fets-verificats.md), i és la carpeta de la conversa viva. Es diu, i queda un avís
-                    // (`Validacio.avisCarpetaDeClaude`).
-                    if senseCarpetaBona {
-                        notesFinestra.append((n, { .claudeSenseCarpeta($0, pestanya: principal.carpeta, sessio: sessio.carpeta) }))
-                    } else if sessio.carpeta != principal.carpeta {
-                        let sessioAInici = sessio.carpeta == inici
-                        if sessioAInici || !principal.carpetaClaudeExisteix {
-                            notesFinestra.append((n, { .carpetaDeClaudeNoServeix($0, pestanya: principal.carpeta, sessio: sessio.carpeta,
-                                                                                 sessioAInici: sessioAInici) }))
-                        } else {
-                            carpeta = sessio.carpeta
-                            notesFinestra.append((n, principal.carpeta == inici
-                                ? { .carpetaDeLaSessio($0, pestanya: principal.carpeta, sessio: sessio.carpeta) }
-                                : { .carpetesDiferents($0, pestanya: principal.carpeta, sessio: sessio.carpeta) }))
-                        }
-                    }
-                    if !sessio.opcions.prompt.isEmpty {
-                        let missatge = sessio.opcions.prompt.joined(separator: " ")
-                        notesFinestra.append((n, { .primerMissatgeDescartat($0, missatge: missatge) }))
-                    }
-                    if let repren = sessio.opcions.repren, !repren.isEmpty {
-                        notesFinestra.append((n, { .sessioConcreta($0, opcio: "--resume") }))
-                    } else if sessio.opcions.idSessio != nil {
-                        notesFinestra.append((n, { .sessioConcreta($0, opcio: "--session-id") }))
-                    }
-                } else if carpeta == inici {
-                    claude = desactivada(perPestanya)
-                    origen = .carpetaInici
-                } else if !principal.carpetaExisteix {
-                    claude = desactivada(perPestanya)
-                    origen = .carpetaNoExisteix
-                } else {
-                    claude = desactivada(perPestanya)
-                    origen = .nomesTerminal
-                }
-
-                if pestanyaWarp.panes.count > 1 {
-                    let ambClaude = pestanyaWarp.panes.filter { $0.claude != nil }.count
-                    let perduts = ambClaude - (principal.claude == nil ? 0 : 1)
-                    notesFinestra.append((n, { .panesDescartats($0, panes: pestanyaWarp.panes.count, sessions: perduts) }))
-                }
-
-                let id = nouId()
-                origens[id] = origen
-                vincles[id] = VincleImportat(pane: principal.uuid, sessio: principal.claude?.sessionId,
-                                             carpetaSessio: principal.claude?.carpeta,
-                                             carpetaWarp: Self.carpetaWarpDiferent(principal, inici: inici))
-                pestanyes.append(Pestanya(id: id, titol: titol(pestanyaWarp.titol, carpeta: carpeta, inici: inici, numero: p + 1),
-                                          carpeta: carpeta, claude: claude))
+                notesFinestra += importada.notes.map { (n, $0) }
+                origens[importada.pestanya.id] = importada.origen
+                vincles[importada.pestanya.id] = importada.vincle
+                pestanyes.append(importada.pestanya)
             }
 
             // Una finestra només amb pestanyes que no són de terminal (Settings…) no té res per tornar a obrir.
@@ -118,6 +57,92 @@ public enum Importador {
         let ids = Set(finestres.flatMap(\.pestanyes).map(\.id))
         return Importacio(configuracio: Configuracio(plantilla: plantilla, finestres: finestres), origens: origens,
                           notes: notes, vincles: vincles.filter { ids.contains($0.key) })
+    }
+
+    /// Una pestanya de Warp, importada: la de la configuració (amb un id nou), d'on surt el seu Claude, el lligam per a
+    /// `estat.json` i les notes, que esperen el lloc («finestra › pestanya»).
+    struct PestanyaImportada {
+        var pestanya: Pestanya
+        var origen: OrigenClaude
+        var vincle: VincleImportat
+        var notes: [(Lloc) -> NotaImportacio]
+    }
+
+    /// Com s'importa una pestanya de Warp (la fan servir `importa` i «Actualitza l'estat de Warp», `PosadaAlDiaWarp`): el pane
+    /// principal (el primer amb Claude, o el primer), la seva carpeta i el seu Claude, o només terminal. `numero`: la posició a
+    /// la finestra de Warp, des d'1 («Pestanya N» si no té títol ni carpeta). `perPestanya`: la plantilla per a una pestanya nova
+    /// (`perAPestanyaNova`). `nil` sense cap pane, i llavors no es demana cap id.
+    static func pestanya(_ pestanyaWarp: PestanyaLlegida, numero: Int, inici: String, perPestanya: ClaudePestanya,
+                         nouId: () -> UUID) -> PestanyaImportada? {
+        guard let principal = pestanyaWarp.panes.first(where: { $0.claude != nil }) ?? pestanyaWarp.panes.first
+        else { return nil }
+        var carpeta = principal.carpeta
+        let claude: ClaudePestanya
+        let origen: OrigenClaude
+        var notes: [(Lloc) -> NotaImportacio] = []
+
+        if let sessio = principal.claude {
+            // Warp a `~` i Claude en una carpeta que no existeix (decisió del 09/11/2026): no hi ha cap
+            // carpeta bona, i Claude s'engegaria a `~`. Es queda a `~` sense Claude, com les altres de `~`, però amb
+            // les opcions de la seva ordre.
+            let senseCarpetaBona = principal.carpeta == inici && sessio.carpeta != inici && !principal.carpetaClaudeExisteix
+            var c = ClaudePestanya(sessio.opcions)
+            c.continua = true  // R4: les sessions vives es tornen a obrir continuant
+            c.activat = !senseCarpetaBona
+            claude = c
+            origen = senseCarpetaBona ? .carpetaInici : .sessio
+            // Si Warp i Claude no coincideixen, mana la de Claude, excepte si és `~` o no existeix (decisió d'en
+            // David del 09/11/2026): els `cd` que Claude fa amb l'eina Bash no mouen el `cwd` de la sessió
+            // (docs/fets-verificats.md), i és la carpeta de la conversa viva. Es diu, i queda un avís
+            // (`Validacio.avisCarpetaDeClaude`).
+            if senseCarpetaBona {
+                notes.append { .claudeSenseCarpeta($0, pestanya: principal.carpeta, sessio: sessio.carpeta) }
+            } else if sessio.carpeta != principal.carpeta {
+                let sessioAInici = sessio.carpeta == inici
+                if sessioAInici || !principal.carpetaClaudeExisteix {
+                    notes.append { .carpetaDeClaudeNoServeix($0, pestanya: principal.carpeta, sessio: sessio.carpeta,
+                                                              sessioAInici: sessioAInici) }
+                } else {
+                    carpeta = sessio.carpeta
+                    notes.append(principal.carpeta == inici
+                        ? { .carpetaDeLaSessio($0, pestanya: principal.carpeta, sessio: sessio.carpeta) }
+                        : { .carpetesDiferents($0, pestanya: principal.carpeta, sessio: sessio.carpeta) })
+                }
+            }
+            if !sessio.opcions.prompt.isEmpty {
+                let missatge = sessio.opcions.prompt.joined(separator: " ")
+                notes.append { .primerMissatgeDescartat($0, missatge: missatge) }
+            }
+            if let repren = sessio.opcions.repren, !repren.isEmpty {
+                notes.append { .sessioConcreta($0, opcio: "--resume") }
+            } else if sessio.opcions.idSessio != nil {
+                notes.append { .sessioConcreta($0, opcio: "--session-id") }
+            }
+        } else if carpeta == inici {
+            claude = desactivada(perPestanya)
+            origen = .carpetaInici
+        } else if !principal.carpetaExisteix {
+            claude = desactivada(perPestanya)
+            origen = .carpetaNoExisteix
+        } else {
+            claude = desactivada(perPestanya)
+            origen = .nomesTerminal
+        }
+
+        if pestanyaWarp.panes.count > 1 {
+            let ambClaude = pestanyaWarp.panes.filter { $0.claude != nil }.count
+            let perduts = ambClaude - (principal.claude == nil ? 0 : 1)
+            notes.append { .panesDescartats($0, panes: pestanyaWarp.panes.count, sessions: perduts) }
+        }
+
+        let id = nouId()
+        let vincle = VincleImportat(pane: principal.uuid, sessio: principal.claude?.sessionId,
+                                    carpetaSessio: principal.claude?.carpeta,
+                                    carpetaWarp: Self.carpetaWarpDiferent(principal, inici: inici))
+        return PestanyaImportada(pestanya: Pestanya(id: id, titol: titol(pestanyaWarp.titol, carpeta: carpeta, inici: inici,
+                                                                         numero: numero),
+                                                    carpeta: carpeta, claude: claude),
+                                 origen: origen, vincle: vincle, notes: notes)
     }
 
     /// La carpeta de Warp, si no coincideix amb la del Claude viu del pane i no és `~` (si és `~`, Warp l'ha perduda, i la nota
@@ -157,7 +182,7 @@ public enum Importador {
     }
 
     /// `nom`, o `nom 2`, `nom 3`… si ja s'ha fet servir (sense distingir majúscules, com la validació).
-    private static func unic(_ nom: String, usats: inout Set<String>) -> String {
+    static func unic(_ nom: String, usats: inout Set<String>) -> String {
         var candidat = nom
         var n = 2
         while usats.contains(Validacio.clauDeNom(candidat)) {

@@ -17,9 +17,13 @@ extension Editor {
 }
 
 /// «Actualitza l'estat de Warp» (`WarpLaunch.ordreActualitzaEstat`): la mateixa ordre al menú Arxiu i al de la icona, amb una
-/// sola vista (`ItemActualitzaWarp`). No obre ni canvia res de la configuració, però amb Warp obert activa uns segons la
-/// restauració perquè Warp desi les finestres (D19): per això, només amb el permís (D-P4), i mai mentre s'obre res a Warp ni
-/// mentre s'aplica una actualització (`Obertura.impedeixRefresc`). Sense el refresc (una carpeta de prova), només llegeix.
+/// sola vista (`ItemActualitzaWarp`). No obre res, però amb Warp obert activa uns segons la restauració perquè Warp desi les
+/// finestres (D19): per això, només amb el permís (D-P4), i mai mentre s'obre res a Warp ni mentre s'aplica una actualització
+/// (`Obertura.impedeixRefresc`). Sense el refresc (una carpeta de prova), només llegeix.
+///
+/// **Des de la 1.0.5, posa al dia la configuració amb la foto** (`Editor.posaAlDiaAmbWarp`, decisions de l'autor del
+/// 29/11/2026): només des d'aquesta ordre, i no des del full d'importar, que només refresca la previsualització, ni des de la
+/// lectura de cada minut, d'importar o de lligar. Amb l'obertura de l'app, que porta l'editor i `estat.json`.
 @MainActor
 public struct OrdreActualitzaWarp {
     private let warp: EstatWarp
@@ -39,7 +43,16 @@ public struct OrdreActualitzaWarp {
 
     public func executa() async {
         guard potExecutar else { return }
-        await warp.llegeixAmbFinestres()
+        obertura?.editor.descartaResultatWarp()
+        let resultat = await warp.llegeixAmbFinestres()
+        guard let obertura else { return }
+        switch resultat {
+        case let .success(lectura):
+            obertura.editor.posaAlDiaAmbWarp(lectura, sessions: obertura.sessions, ambRefresc: warp.refresc != nil)
+        case let .failure(error):
+            // També al bàner: el menú ho diu només fins a la lectura de cada minut, que no llegeix la base.
+            obertura.editor.lecturaWarpHaFallat(error)
+        }
     }
 }
 

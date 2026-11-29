@@ -1324,5 +1324,132 @@
 			<string>restera %lld</string>
 		</dict>
 	</dict>
+	<!-- PosadaAlDiaWarp: el resum d'«Actualitza l'estat de Warp» (1.0.5) -->
+	<key>%lld pestanyes noves</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld nouvel onglet</string>
+			<key>many</key>
+			<string>%lld de nouveaux onglets</string>
+			<key>other</key>
+			<string>%lld nouveaux onglets</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes tancades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet fermé</string>
+			<key>many</key>
+			<string>%lld d’onglets fermés</string>
+			<key>other</key>
+			<string>%lld onglets fermés</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes vingudes d'una altra finestra</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet venu d’une autre fenêtre</string>
+			<key>many</key>
+			<string>%lld d’onglets venus d’une autre fenêtre</string>
+			<key>other</key>
+			<string>%lld onglets venus d’une autre fenêtre</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes passades a una altra finestra</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet passé dans une autre fenêtre</string>
+			<key>many</key>
+			<string>%lld d’onglets passés dans une autre fenêtre</string>
+			<key>other</key>
+			<string>%lld onglets passés dans une autre fenêtre</string>
+		</dict>
+	</dict>
+	<key>%lld finestres noves, %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@, %@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld nouvelle fenêtre</string>
+			<key>many</key>
+			<string>%lld de nouvelles fenêtres</string>
+			<key>other</key>
+			<string>%lld nouvelles fenêtres</string>
+		</dict>
+	</dict>
+	<key>Configuració posada al dia amb Warp: %lld finestres canviades.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Configuration mise à jour avec Warp : %#@n@.</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld fenêtre modifiée</string>
+			<key>many</key>
+			<string>%lld de fenêtres modifiées</string>
+			<key>other</key>
+			<string>%lld fenêtres modifiées</string>
+		</dict>
+	</dict>
+	<key>%lld notes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld note</string>
+			<key>many</key>
+			<string>%lld de notes</string>
+			<key>other</key>
+			<string>%lld notes</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

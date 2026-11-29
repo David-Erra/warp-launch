@@ -47,6 +47,12 @@ struct FullLligam: View {
                 Label(motiu, systemImage: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
                     .textSelection(.enabled)
+                // Decisió 4 (1.0.5): l'interruptor pot sortir encès i no valer, si és d'una signatura d'abans.
+                if lligam.calPermis {
+                    Text(ErrorLectura.siElPermisJaHiEsActivat)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(t("No s'ha desat res."))
                     .foregroundStyle(.secondary)
             }

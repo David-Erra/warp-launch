@@ -1,0 +1,361 @@
+import Foundation
+import Testing
+@testable import WarpLaunchCore
+@testable import WarpLaunchUI
+
+// «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5, decisió 3: «s'apliquen sols»): l'editor, el Desfés, la
+// còpia, `estat.json` i el text. Lectures inventades i carpetes temporals: cap Warp ni Claude de debò.
+
+private func id(_ n: Int) -> UUID { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))! }
+private let t0 = Date(timeIntervalSince1970: 1_793_750_400)
+private let inici = "/Users/prova"
+private func pane(_ lletra: Character) -> String { String(repeating: lletra, count: 32) }
+
+/// «W»: A i B, totes dues lligades al seu pane; i «Tancada», sense finestra a Warp.
+private let configuracio = Configuracio(plantilla: .perOmissio, finestres: [
+    Finestra(id: id(100), nom: "W", pestanyes: [
+        Pestanya(id: id(1), titol: "A", carpeta: "/x/a", claude: .habituals),
+        Pestanya(id: id(2), titol: "B", carpeta: "/x/b", claude: .habituals),
+    ]),
+    Finestra(id: id(200), nom: "Tancada", pestanyes: [Pestanya(id: id(3), titol: "C", carpeta: "/x/c", claude: .habituals)]),
+])
+
+private let lligams = EstatApp(pestanyes: [id(1): VincleEstat(pane: pane("a"), origen: .importacio, vista: t0),
+                                           id(2): VincleEstat(pane: pane("b"), origen: .importacio, vista: t0)])
+
+/// Warp obert i la foto fresca: un terminal viu per pane.
+private func lectura(_ pestanyes: [(titol: String?, carpeta: String, pane: String)]) -> LecturaWarp {
+    var l = LecturaWarp(finestres: [FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: pestanyes.enumerated().map { n, p in
+        PestanyaLlegida(posicio: n, titol: p.titol, color: nil, panes: [
+            PaneLlegit(uuid: p.pane, carpeta: p.carpeta, origenCarpeta: .pane, carpetaExisteix: true),
+        ])
+    })], sessionsSensePestanya: [], avisos: [])
+    l.warpObert = true
+    l.warpDesaFinestres = true
+    l.terminals = pestanyes.enumerated().map { n, p in TerminalViu(pid: Int32(500 + n), carpeta: p.carpeta, pane: p.pane) }
+    return l
+}
+
+/// A Warp, A i una de nova; B s'ha tancat.
+private let ambUnaNova = lectura([("A", "/x/a", pane("a")), (nil, "/x/nova", pane("n"))])
+/// Com la configuració.
+private let igual = lectura([("A", "/x/a", pane("a")), ("B", "/x/b", pane("b"))])
+
+/// Els id nous: 900, 901…
+private final class Ids: @unchecked Sendable {
+    var seguent = 900
+    func nou() -> UUID {
+        defer { seguent += 1 }
+        return id(seguent)
+    }
+}
+
+@MainActor
+private final class Banc {
+    let carpeta: URL
+    let magatzem: MagatzemConfiguracio
+    let editor: Editor
+    let sessions: EstatSessions
+    let ids = Ids()
+    /// La configuració tal com l'ha llegida l'editor (amb el generador del fitxer).
+    let original: Configuracio
+
+    /// - Parameter estatEnBrut: el contingut d'`estat.json`, en lloc d'`estat` (per exemple, d'una versió més nova).
+    init(estat: EstatApp = lligams, estatEnBrut: Data? = nil) throws {
+        carpeta = FileManager.default.temporaryDirectory.appending(path: "warp-launch-posada-\(UUID().uuidString)")
+        magatzem = MagatzemConfiguracio(carpeta: carpeta, inici: inici)
+        try magatzem.desa(configuracio, sobre: nil)
+        if let estatEnBrut {
+            try estatEnBrut.write(to: MagatzemEstat(carpeta: carpeta).fitxer)
+        } else {
+            try MagatzemEstat(carpeta: carpeta).desa(estat)
+        }
+        editor = Editor(magatzem: magatzem, retardDesat: nil, carpetaExisteix: { _ in true }, nouId: ids.nou)
+        editor.carrega()
+        original = editor.configuracio
+        sessions = EstatSessions(magatzem: MagatzemEstat(carpeta: carpeta), rellotge: { t0 })
+        sessions.carrega()
+    }
+
+    deinit { try? FileManager.default.removeItem(at: carpeta) }
+
+    var estatAlDisc: EstatApp { (try? MagatzemEstat(carpeta: carpeta).carrega()) ?? EstatApp() }
+    var copies: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: magatzem.copies.path)) ?? []).sorted() }
+    var titols: [[String]] { editor.configuracio.finestres.map { $0.pestanyes.map(\.titol) } }
+}
+
+@MainActor
+@Suite struct PosadaAlDiaTests {
+    /// Decisió 3: s'aplica sola, en un pas de Desfés amb el seu nom, amb còpia abans de desar, i el bàner diu què ha canviat. Les
+    /// noves queden lligades a `estat.json`; el nom de la finestra i la finestra tancada, igual. ⌘Z ho torna.
+    @Test func sApliquenSolsAmbDesfesICopia() throws {
+        let b = try Banc()
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.titols == [["A", "nova"], ["C"]])
+        #expect(b.editor.configuracio.finestres.map(\.nom) == ["W", "Tancada"])
+        #expect(b.editor.undoManager.canUndo && b.editor.undoManager.undoActionName == "Actualitza des de Warp")
+        #expect(b.editor.resultatWarp == Editor.ResultatWarp(
+            correcte: true, text: "Configuració posada al dia amb Warp: «W» (1 pestanya nova i 1 pestanya tancada).",
+            curt: "Configuració posada al dia amb Warp: 1 finestra canviada."))
+        #expect(b.estatAlDisc.pestanyes[id(900)] == VincleEstat(pane: pane("n"), origen: .importacio, vista: t0))
+
+        #expect(b.editor.desaSiCal())
+        #expect(b.copies.count == 1 && b.copies[0].hasSuffix("-importacio.json"), "\(b.copies)")
+        #expect(try b.magatzem.carrega()?.configuracio.finestres[0].pestanyes.map(\.titol) == ["A", "nova"])
+
+        // ⌘Z ho torna, i el bàner, que ja no diria la veritat, se'n va.
+        b.editor.undoManager.undo()
+        #expect(b.editor.configuracio == b.original)
+        #expect(b.editor.resultatWarp == nil)
+    }
+
+    /// El bàner se'n va amb «D'acord», i també si la configuració es torna a carregar (un canvi fet fora, per exemple): ja no
+    /// seria la que diu. Un altre pas de Desfés no el treu.
+    @Test func elBanerSeNVa() throws {
+        let b = try Banc()
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        b.editor.reanomenaFinestra(id(200), a: "Canviada")
+        b.editor.undoManager.undo()
+        #expect(b.editor.resultatWarp != nil)
+        b.editor.descartaResultatWarp()
+        #expect(b.editor.resultatWarp == nil)
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.resultatWarp != nil)
+        b.editor.carrega()
+        #expect(b.editor.resultatWarp == nil)
+    }
+
+    /// Les notes de les pestanyes noves (com al full d'importar) surten al bàner: una pestanya dividida en dos panes amb Claude
+    /// en perd un, i ho ha de dir.
+    @Test func lesNotesSurtenAlBaner() throws {
+        let b = try Banc()
+        var l = igual
+        let segon = PaneLlegit(uuid: pane("t"), carpeta: "/x/nova", origenCarpeta: .pane, carpetaExisteix: true,
+                               claude: SessioClaude(pid: 7, sessionId: "s-t", carpeta: "/x/nova", iniciada: t0, ordre: ["claude"],
+                                                    opcions: OpcionsClaude(), paneUUID: pane("t"), dinsDeWarp: true))
+        var primer = segon
+        primer.uuid = pane("n")
+        primer.claude?.sessionId = "s-n"
+        primer.claude?.paneUUID = pane("n")
+        l.finestres[0].pestanyes.append(PestanyaLlegida(posicio: 2, titol: nil, color: nil, panes: [primer, segon]))
+        l.terminals += [TerminalViu(pid: 600, carpeta: "/x/nova", pane: pane("n"), claude: true),
+                        TerminalViu(pid: 601, carpeta: "/x/nova", pane: pane("t"), claude: true)]
+        b.editor.posaAlDiaAmbWarp(l, sessions: b.sessions, ambRefresc: true)
+        #expect(b.titols == [["A", "B", "nova"], ["C"]])
+        let notes = try #require(b.editor.resultatWarp?.notes)
+        #expect(notes.count == 1 && notes[0].hasPrefix("W › nova: pestanya dividida en 2 panes; només s'importa el principal, i es perd 1 "), "\(notes)")
+    }
+
+    /// Si no ha canviat res, ni Desfés ni còpia ni cap escriptura; el bàner ho diu.
+    @Test func senseCanvisNiDesfesNiCopia() throws {
+        let b = try Banc()
+        b.editor.posaAlDiaAmbWarp(igual, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original)
+        #expect(!b.editor.undoManager.canUndo && !b.editor.canvisSenseDesar)
+        #expect(b.editor.resultatWarp == Editor.ResultatWarp(correcte: true, text: "La configuració ja és igual que Warp."))
+        #expect(b.editor.desaSiCal())
+        #expect(b.copies.isEmpty && b.editor.escriptures == 0)
+    }
+
+    /// Sense lligams, es lliguen les que es reconeixen pel títol i la carpeta: el que abans feia «Lliga amb Warp…».
+    @Test func lliguenLesQueReconeix() throws {
+        let b = try Banc(estat: EstatApp())
+        b.editor.posaAlDiaAmbWarp(igual, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo)
+        #expect(b.estatAlDisc.pestanyes.mapValues(\.pane) == [id(1): pane("a"), id(2): pane("b")])
+    }
+
+    /// Amb una carpeta de prova no hi ha refresc (D19), amb Warp tancat la foto és l'última que va desar, i amb la foto antiga
+    /// no se sap què hi ha obert: no es toca res, i es diu per què.
+    @Test func quanNoEsTocaRes() throws {
+        var tancat = ambUnaNova
+        tancat.warpObert = false
+        var vella = ambUnaNova
+        vella.avisFoto = vella.avisFinestresAntigues
+        var senseFinestres = ambUnaNova
+        senseFinestres.finestres = []
+        senseFinestres.warpDesaFinestres = false
+        let casos: [(LecturaWarp, Bool, String)] = [
+            (ambUnaNova, false, "Amb una configuració de prova (--config), «Actualitza l'estat de Warp» no canvia la configuració."),
+            (tancat, true, "Warp és tancat: la configuració no s'ha canviat."),
+            (vella, true, "Warp no ha desat les finestres a temps: la configuració no s'ha canviat."),
+            (senseFinestres, true, LecturaWarp.senseFinestres + " La configuració no s'ha canviat."),
+        ]
+        for (lectura, ambRefresc, text) in casos {
+            let b = try Banc()
+            b.editor.posaAlDiaAmbWarp(lectura, sessions: b.sessions, ambRefresc: ambRefresc)
+            #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo)
+            #expect(b.editor.resultatWarp == Editor.ResultatWarp(correcte: false, text: text,
+                                                                 curt: "La configuració no s'ha canviat: l'editor diu per què."))
+            #expect(b.estatAlDisc == lligams)
+        }
+    }
+
+    /// Sense poder fer servir `estat.json` (d'una versió més nova), les pestanyes noves no quedarien lligades i «Obre a Warp…»
+    /// les tornaria a obrir: no es toca res, i es diu per què.
+    @Test func ambEstatJsonBloquejatNoEsTocaRes() throws {
+        let b = try Banc(estatEnBrut: Data(#"{"versio": 9}"#.utf8))
+        #expect(b.sessions.motiuNoEsPotObrir != nil)
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo)
+        #expect(b.editor.resultatWarp?.correcte == false)
+        #expect(b.editor.resultatWarp?.text.hasPrefix("La configuració no s'ha canviat («estat.json» no es pot fer servir: ") == true)
+    }
+
+    /// Si els lligams no es poden desar, la configuració ha canviat igualment (⌘Z la torna), però el bàner no surt com a bo: «Obre
+    /// a Warp…» tornaria a obrir les pestanyes noves.
+    @Test func siElsLligamsNoEsDesenNoSurtComABo() throws {
+        let b = try Banc()
+        // La carpeta, només de lectura: `estat.json` no s'hi pot escriure.
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: b.carpeta.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: b.carpeta.path) }
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.titols == [["A", "nova"], ["C"]])
+        let resultat = try #require(b.editor.resultatWarp)
+        #expect(!resultat.correcte)
+        #expect(resultat.text.hasPrefix("Configuració posada al dia amb Warp: «W» (1 pestanya nova i 1 pestanya tancada). Els lligams no s'han desat ("))
+        #expect(resultat.curt == "Els lligams amb Warp no s'han desat: l'editor diu per què.")
+    }
+
+    /// Amb un full obert (importar, o la carpeta d'una pestanya nova), o amb canvis que el fitxer no ha pogut rebre perquè ha
+    /// canviat fora, no es canvia res.
+    @Test func ambUnFullObertOUnConflicteNoEsTocaRes() throws {
+        let b = try Banc()
+        b.editor.demanaImportacio = true
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original)
+        #expect(b.editor.resultatWarp?.text == "Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar.")
+        b.editor.demanaImportacio = false
+        // El diàleg de la carpeta d'una pestanya nova.
+        b.editor.demanaNovaPestanya = true
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original && b.editor.resultatWarp?.correcte == false)
+        b.editor.demanaNovaPestanya = false
+
+        b.editor.reanomenaFinestra(id(200), a: "Canviada")
+        var fora = configuracio
+        fora.finestres[0].nom = "Editada a mà"
+        try MagatzemConfiguracio(carpeta: b.carpeta, inici: inici).desa(fora, sobre: try b.magatzem.bytesActuals())
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.titols == [["A", "B"], ["C"]])
+        #expect(b.editor.resultatWarp?.text == "La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin.")
+    }
+
+    /// Amb el full d'obrir o el de lligar a la vista, tampoc: canviarien la configuració per sota.
+    @Test func ambElFullDObrirODeLligarNoEsTocaRes() async throws {
+        let b = try Banc()
+        let obertura = Obertura(editor: b.editor, sessions: b.sessions,
+                                consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                entorn: Obertura.Entorn(
+                                    llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
+                                    fitxers: FitxersLaunchWarp(carpeta: b.carpeta.appending(path: "warp")),
+                                    transcripcions: LectorTranscripcions(carpeta: b.carpeta.appending(path: "projects")),
+                                    confianca: LectorConfianca(ruta: b.carpeta.appending(path: "claude.json")),
+                                    versioWarp: { nil }, inici: inici))
+        b.editor.obertura = obertura
+        await obertura.demana(id(200))
+        #expect(obertura.mostraFull)
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original)
+        #expect(b.editor.resultatWarp?.text == "Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar.")
+        obertura.cancela()
+
+        let lligam = Lligam(editor: b.editor, sessions: b.sessions, inici: inici, llegeix: { .success(igual) }, ambRefresc: { true })
+        b.editor.lligam = lligam
+        await lligam.demana()
+        #expect(lligam.mostraFull)
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio == b.original)
+        #expect(b.editor.resultatWarp?.text == "Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar.")
+    }
+
+    /// Un nom a mig escriure es desa abans, en un altre pas de Desfés.
+    @Test func unNomAMigEscriureEsDesaAbans() throws {
+        let b = try Banc()
+        b.editor.comencaNom(.finestra(id(100)))
+        b.editor.textDelNom = "Principal"
+        b.editor.posaAlDiaAmbWarp(ambUnaNova, sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio.finestres[0].nom == "Principal" && b.titols[0] == ["A", "nova"])
+        b.editor.undoManager.undo()
+        #expect(b.editor.configuracio.finestres[0].nom == "Principal" && b.titols[0] == ["A", "B"])
+        b.editor.undoManager.undo()
+        #expect(b.editor.configuracio == b.original)
+    }
+
+    // MARK: - L'ordre
+
+    /// L'ordre de l'app ho fa tot: refresca la foto, posa al dia la configuració i ho diu. Abans, treu el resultat d'abans. Si
+    /// la lectura falla, el bàner també ho diu, i si és el permís de macOS, què fer si ja és activat (decisió 4): el menú ho diu
+    /// només fins a la lectura de cada minut, que no llegeix la base.
+    @Test func lOrdreDeLAppPosaAlDia() async throws {
+        let b = try Banc()
+        let obertura = Obertura(editor: b.editor, sessions: b.sessions,
+                                consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                entorn: Obertura.Entorn(
+                                    llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
+                                    fitxers: FitxersLaunchWarp(carpeta: b.carpeta.appending(path: "warp")),
+                                    transcripcions: LectorTranscripcions(carpeta: b.carpeta.appending(path: "projects")),
+                                    confianca: LectorConfianca(ruta: b.carpeta.appending(path: "claude.json")),
+                                    versioWarp: { nil }, inici: inici))
+        b.editor.obertura = obertura
+        let falla = Bandera(false)
+        let warp = EstatWarp(lector: { ambUnaNova })
+        warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
+            ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true },
+            llegeixBase: {
+                if falla.valor { throw ErrorLectura.macOSNoDeixaLlegir }
+                return ambUnaNova
+            },
+            espera: { _ in }, segonsDespert: { 0 }))
+        // Com l'app: cada lectura posa al dia els lligams.
+        let editor = b.editor, sessions = b.sessions
+        warp.enLlegir = { sessions.actualitza(amb: $0, configuracio: editor.configuracio) }
+        let ordre = OrdreActualitzaWarp(warp: warp, consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                        obertura: obertura)
+
+        await ordre.executa()
+        #expect(b.titols == [["A", "nova"], ["C"]])
+        #expect(b.editor.resultatWarp?.correcte == true)
+
+        falla.valor = true
+        await ordre.executa()
+        let resultat = try #require(b.editor.resultatWarp)
+        #expect(!resultat.correcte && resultat.calPermis)
+        #expect(resultat.text == "No s'ha pogut llegir Warp (\(ErrorLectura.macOSNoDeixaLlegir.description)): la configuració no "
+            + "s'ha canviat. \(ErrorLectura.siElPermisJaHiEsActivat)")
+        #expect(resultat.curt == "La configuració no s'ha canviat: no s'ha pogut llegir Warp.")
+        #expect(warp.calPermis)
+        #expect(b.titols == [["A", "nova"], ["C"]])
+        // La lectura de cada minut (sense la base) va bé: el bàner es queda fins a «D'acord».
+        await warp.llegeix()
+        #expect(!warp.calPermis && b.editor.resultatWarp?.calPermis == true)
+    }
+
+    /// El peu del full d'importar refresca només la previsualització: no toca la configuració.
+    @Test func elFullDImportarNoPosaAlDia() async throws {
+        let b = try Banc()
+        let warp = EstatWarp(lector: { ambUnaNova })
+        let full = try #require(FullImportacio(editor: b.editor, warp: warp))
+        await full.llegeix()
+        guard case .llest = full.estat else {
+            Issue.record("\(full.estat)")
+            return
+        }
+        #expect(b.editor.configuracio == b.original && b.editor.resultatWarp == nil)
+    }
+
+    /// Decisió 4: quan macOS no deixa llegir Warp, el full de lligar ho sap (i diu què fer si el permís ja és activat).
+    @Test func elFullDeLligarSapQueEsElPermis() async throws {
+        let b = try Banc()
+        let lligam = Lligam(editor: b.editor, sessions: b.sessions, inici: inici,
+                            llegeix: { .failure(EstatWarp.ErrorLectura(ErrorLectura.macOSNoDeixaLlegir)) }, ambRefresc: { true })
+        b.editor.lligam = lligam
+        await lligam.demana()
+        #expect(lligam.calPermis)
+        #expect(lligam.estat == .error(ErrorLectura.macOSNoDeixaLlegir.description))
+        lligam.cancela()
+        let bo = Lligam(editor: b.editor, sessions: b.sessions, inici: inici, llegeix: { .success(igual) }, ambRefresc: { true })
+        await bo.demana()
+        #expect(!bo.calPermis)
+    }
+}

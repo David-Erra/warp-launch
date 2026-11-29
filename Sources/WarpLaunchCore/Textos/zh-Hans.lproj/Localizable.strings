@@ -764,3 +764,27 @@
 "Amb una configuració de prova (--config), l'app no toca aquest ajust i no pot demanar a Warp que les desi. Amb la configuració de debò, sí: l'activa uns segons perquè Warp les desi, i el torna a desactivar." = "使用测试配置（--config）时，App不会改动此设置，也无法让Warp保存窗口。使用真正的配置则可以：它会将该设置启用几秒钟让Warp保存，然后再停用。";
 "«estat.json» no es pot fer servir: %@" = "“estat.json”无法使用：%@";
 "«estat.json» encara no s'ha llegit" = "“estat.json”尚未读取";
+
+/* PosadaAlDiaWarp i Editor: «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5); i el permís d'Arxius i carpetes que ja és activat */
+"La configuració no s'ha canviat." = "配置未更改。";
+"Warp és tancat: la configuració no s'ha canviat." = "Warp已关闭：配置未更改。";
+"Warp no ha desat les finestres a temps: la configuració no s'ha canviat." = "Warp未能及时保存窗口：配置未更改。";
+"La foto de Warp no inclou «%@», que és oberta: la configuració no s'ha canviat." = "Warp的快照不包含已打开的“%@”：配置未更改。";
+"La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat." = "Warp的快照与已打开的内容不符：配置未更改。";
+"La configuració ja és igual que Warp." = "配置已与Warp一致。";
+"%@; %@" = "%@；%@";
+"Configuració posada al dia amb Warp: %@." = "已根据Warp更新配置：%@。";
+"Actualitza des de Warp" = "从Warp更新";
+"Amb una configuració de prova (--config), «%@» no canvia la configuració." = "使用测试配置（--config）时，“%@”不会更改配置。";
+"Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar." = "编辑器中有打开的表单时，不会更改配置：请将其关闭后再试一次。";
+"La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin." = "配置有无法保存的更改：在保存之前不会更改配置。";
+"La configuració no s'ha canviat (%@)." = "配置未更改（%@）。";
+"Els lligams no s'han desat (%@)." = "关联未保存（%@）。";
+"Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "如果权限已打开，请用“−”将Warp Launch从“文件与文件夹”列表中移除，选择“%@”，然后重新打开。";
+"Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "目前无法请求Warp保存窗口：配置未更改。请过几秒再试一次。";
+"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "如果你刚在Warp中关闭了标签页或窗口，请等1分钟再试一次：Warp会在这段时间内保留它，以便你恢复。";
+"ordre canviat" = "顺序已更改";
+"La configuració no s'ha canviat: l'editor diu per què." = "配置未更改：原因见编辑器。";
+"Els lligams amb Warp no s'han desat: l'editor diu per què." = "与Warp的关联未保存：原因见编辑器。";
+"No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "无法读取Warp（%@）：配置未更改。";
+"La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "配置未更改：无法读取Warp。";

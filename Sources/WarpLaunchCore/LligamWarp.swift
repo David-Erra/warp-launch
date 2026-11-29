@@ -315,8 +315,8 @@ public enum LligamWarp {
     }
 
     /// El títol per comparar: sense espais als extrems i en minúscules. A la configuració, si és buit, el nom de la
-    /// carpeta (el que l'app posa al fitxer de Warp, `PestanyaYAML.titolAWarp`).
-    private static func clauTitol(_ pestanya: Pestanya) -> String? {
+    /// carpeta (el que l'app posa al fitxer de Warp, `PestanyaYAML.titolAWarp`). També la fa servir `PosadaAlDiaWarp`.
+    static func clauTitol(_ pestanya: Pestanya) -> String? {
         let titol = pestanya.titol.trimmingCharacters(in: .whitespaces)
         let valor = titol.isEmpty ? URL(filePath: pestanya.carpeta).lastPathComponent : titol
         return valor.isEmpty ? nil : valor.lowercased()

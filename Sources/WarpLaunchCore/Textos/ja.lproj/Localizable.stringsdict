@@ -1012,5 +1012,104 @@
 			<string>%lld個が残ります</string>
 		</dict>
 	</dict>
+	<!-- PosadaAlDiaWarp: el resum d'«Actualitza l'estat de Warp» (1.0.5) -->
+	<key>%lld pestanyes noves</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>新しいタブ%lld個</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes tancades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>閉じたタブ%lld個</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes vingudes d'una altra finestra</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>別のウインドウから来たタブ%lld個</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes passades a una altra finestra</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>別のウインドウへ移ったタブ%lld個</string>
+		</dict>
+	</dict>
+	<key>%lld finestres noves, %@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@：%@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>新しいウインドウ%lld個</string>
+		</dict>
+	</dict>
+	<key>Configuració posada al dia amb Warp: %lld finestres canviades.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Warpに合わせて構成を更新しました：%#@n@。</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>変更したウインドウ%lld個</string>
+		</dict>
+	</dict>
+	<key>%lld notes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>メモ%lld件</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

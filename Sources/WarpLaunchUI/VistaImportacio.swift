@@ -63,6 +63,12 @@ struct VistaImportacio: View {
                 Label(t("No s'ha pogut llegir Warp: \(motiu)"), systemImage: "exclamationmark.triangle.fill")
                     .symbolRenderingMode(.multicolor)
                     .textSelection(.enabled)
+                // Decisió 4 (1.0.5): l'interruptor pot sortir encès i no valer, si és d'una signatura d'abans.
+                if full.calPermis {
+                    Text(ErrorLectura.siElPermisJaHiEsActivat)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 // Decisió 8: la pàgina del permís a Configuració del Sistema, i res més (`ServeiPermis`).
                 if full.potObrirPermis {
                     Button(t("Obre la configuració del sistema")) { full.obrePermis() }
