@@ -27,6 +27,12 @@ public struct VistaEditor: View {
     static let inspectorMinim: CGFloat = 320
     static let inspectorIdeal: CGFloat = 320
     static let inspectorMaxim: CGFloat = 460
+    /// La llista, com a mínim (revisió de la 1.0.6): la que queda a la finestra més estreta amb la barra lateral a l'amplada ideal i
+    /// l'inspector obert (140 pt). Sense, eixamplar la barra lateral la deixava en 40 pt, i els botons dels bàners hi sortien
+    /// escurçats («…»). Amb, la barra lateral no s'hi pot eixamplar més (`DisposicioEditorTests`).
+    static let llistaMinima: CGFloat = ampladaMinima - barraLateralIdeal - inspectorMinim
+    /// La de la llista a la finestra per defecte, amb l'inspector (360 pt).
+    static let llistaIdeal: CGFloat = ampladaPerDefecte - barraLateralIdeal - inspectorIdeal
 
     /// El primer ús (0.36.0): l'enllaç de l'estat buit a Configuració › General. Sense, no hi és.
     let primerUs: PrimerUs?
@@ -169,6 +175,7 @@ private struct Disposicio: View {
                 .frame(minHeight: 0, maxHeight: .infinity)
                 // L'alçada de la columna, per als bàners. Després del marc: no depèn del que hi ha a dins.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alcadaColumna.wrappedValue = $0 }
+                .navigationSplitViewColumnWidth(min: VistaEditor.llistaMinima, ideal: VistaEditor.llistaIdeal)
                 // Cada botó sobre la columna on actua (mac-design, «Toolbar that follows the columns»): «+» sobre la
                 // llista, i el de l'inspector, a la barra de l'inspector.
                 .toolbar {

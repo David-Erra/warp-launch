@@ -8,12 +8,13 @@ import Testing
 // La disposició de l'editor amb cada bàner (1.0.6; docs/disseny.md, «Disposició», «Bàners»). Amb la 1.0.5, el bàner
 // d'«Actualitza l'estat de Warp» feia les columnes de milers de punts d'alt, i la finestra de l'editor quedava en blanc
 // (docs/fets-verificats.md). Aquí es dibuixa `VistaEditor` (dins de `PortaConsentiment`, com l'escena de l'app) en una finestra
-// de debò, però fora de la pantalla, i es mesura el que s'hi veu: l'alçada de les `NSSplitView`, les files de les llistes que no
-// tapa cap bàner i on són els botons dels bàners.
+// de debò, però fora de la pantalla, i es mesura el que s'hi veu: la mida de les `NSSplitView`, les files de les llistes que no
+// tapa cap bàner, i de cada bàner, l'alçada, el text i els botons.
 //
 // És l'única prova que fa servir una finestra (`GuardaTests.lesProvesNoLlegeixenLEstatReal` i `laFinestraDeLaProvaNoEsVeu`): a
-// -20000, -20000, que `constrainFrameRect` no deixa moure, sense ser mai la principal ni la clau, sense activar l'app i sense
-// canviar-ne la política (amb `swift test`, cap: ni Dock ni menú). Dades fictícies i carpetes temporals: cap Warp ni Claude de debò.
+// -20000, -20000, que `constrainFrameRect` no deixa moure, sense posar-la mai a la pantalla (per dibuixar-la i mesurar-la, no
+// cal), sense ser mai la principal ni la clau, sense activar l'app i sense canviar-ne la política (amb `swift test`, cap: ni Dock
+// ni menú). Dades fictícies i carpetes temporals: cap Warp ni Claude de debò.
 // Amb `DISPOSICIO_IMATGES=<carpeta>`, hi desa una captura de cada pas (mai al repo).
 
 private func uid(_ n: Int) -> UUID { UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))! }
@@ -29,29 +30,60 @@ private final class FinestraForaDeLaPantalla: NSWindow {
     override var canBecomeMain: Bool { false }
 }
 
+/// Un bàner, a la finestra: el seu text (el `ScrollView`) i els seus botons.
+private struct BanerMesurat {
+    var text: CGRect
+    var botons: [CGRect]
+
+    /// Els botons, al costat del text (si no, a sota).
+    var botonsAlCostat: Bool { botons.contains { $0.minY < text.maxY - 0.5 && $0.maxY > text.minY + 0.5 } }
+    /// L'alçada dels botons, junts.
+    var alcadaBotons: CGFloat { (botons.map(\.maxY).max() ?? 0) - (botons.map(\.minY).min() ?? 0) }
+    /// L'alçada del bàner: el text i els botons, i les vores.
+    var alcada: CGFloat {
+        let tot = botons.reduce(text) { $0.union($1) }
+        return tot.height + 2 * AlcadaBaners.vora
+    }
+    /// El mínim (`AlcadaBaners`): una línia de text, els botons i les vores.
+    var minim: CGFloat {
+        2 * AlcadaBaners.vora + (botonsAlCostat ? max(AlcadaBaners.textMinim, alcadaBotons)
+            : AlcadaBaners.textMinim + AlcadaBaners.separacioBotons + alcadaBotons)
+    }
+}
+
 /// El que es veu a la finestra.
 private struct Mesura: CustomStringConvertible {
     var etiqueta: String
     var finestra: CGSize
     var splits: [CGSize]
+    /// Les amplades dels elements de cada `NSSplitView`.
+    var elements: [[CGFloat]]
     /// Per llista (la barra lateral i la de pestanyes): les files senceres que no tapa res, i les que hi ha.
     var files: [(visibles: Int, total: Int)]
     /// Els controls dels bàners (els botons i el triangle de les notes) i la part de la columna de la llista que es veu, a la
     /// finestra.
     var controls: [CGRect]
     var columna: CGRect
-    /// La part de dalt de la llista que tapen la barra d'eines i els bàners.
+    /// La part de dalt de la llista que tapen la barra d'eines i els bàners, i la de la barra d'eines sola.
     var tapat: CGFloat
+    var barraDEines: CGFloat
+    /// Els bàners, de dalt a baix.
+    var baners: [BanerMesurat]
 
     var splitMesAlta: CGFloat { splits.map(\.height).max() ?? 0 }
+    var splitMesAmple: CGFloat { splits.map(\.width).max() ?? 0 }
     var controlsForaDeLaColumna: [CGRect] { controls.filter { !columna.insetBy(dx: -0.5, dy: -0.5).contains($0) } }
 
     var description: String {
-        let s = splits.map { "\(Int($0.width))×\(Int($0.height))" }.joined(separator: ", ")
+        let s = zip(splits, elements).map { "\(Int($0.width))×\(Int($0.height)) [\($1.map { "\(Int($0))" }.joined(separator: "|"))]" }
+            .joined(separator: ", ")
         let f = files.map { "\($0.visibles)/\($0.total)" }.joined(separator: ", ")
         let c = controls.map { "(\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))×\(Int($0.height)))" }.joined(separator: " ")
+        let b = baners.map { "\(Int($0.alcada)) (text \(Int($0.text.minX))…\(Int($0.text.maxX))×\(Int($0.text.height))"
+            + "\($0.botonsAlCostat ? "" : ", botons a sota"))" }.joined(separator: " ")
         return "[\(etiqueta)] finestra \(Int(finestra.width))×\(Int(finestra.height)) · NSSplitView \(s) · files \(f) · "
-            + "tapat \(Int(tapat)) · columna \(Int(columna.minX))…\(Int(columna.maxX)) · controls \(c)"
+            + "tapat \(Int(tapat)) · columna \(Int(columna.minX))…\(Int(columna.maxX))×\(Int(columna.height)) · controls \(c) · "
+            + "bàners \(b)"
     }
 }
 
@@ -162,7 +194,6 @@ private final class Banc {
         controlador.sizingOptions = [.minSize]
         finestra.contentViewController = controlador
         finestra.setFrame(marc, display: false)
-        finestra.orderFrontRegardless()
         self.finestra = finestra
         estabilitza()
     }
@@ -173,8 +204,9 @@ private final class Banc {
         finestra = nil
     }
 
-    /// Fa girar el bucle d'execució fins que la disposició no canvia (tres voltes seguides iguals), com a molt 2 s.
-    func estabilitza() {
+    /// Fa girar el bucle d'execució fins que la disposició no canvia (tres voltes seguides iguals), com a molt 2 s. Si no s'ha
+    /// estabilitzat, ho diu: el que es mesuraria seria una disposició a mitges.
+    func estabilitza(sourceLocation: SourceLocation = #_sourceLocation) {
         let fi = Date().addingTimeInterval(2)
         var anterior = ""
         var iguals = 0
@@ -186,6 +218,30 @@ private final class Banc {
             iguals = ara == anterior ? iguals + 1 : 0
             anterior = ara
         }
+        if iguals < 3 {
+            Issue.record("la disposició no s'ha estabilitzat en 2 s (\(iguals) voltes iguals)", sourceLocation: sourceLocation)
+        }
+    }
+
+    /// Mou el separador de la barra lateral fins a `posicio`, com si s'arrossegués: amb els límits d'AppKit (`setPosition`). No
+    /// s'ha arrossegat de debò.
+    func mouLaBarraLateral(a posicio: CGFloat) throws {
+        let vista = try #require(finestra?.contentView)
+        var splits: [NSSplitView] = []
+        var barra: NSScrollView?
+        recorre(vista) { v in
+            if let s = v as? NSSplitView { splits.append(s) }
+            if let s = v as? NSScrollView, s.documentView is NSTableView, s.contentInsets.left == 0 { barra = s }
+        }
+        let llista = try #require(barra)
+        // La `NSSplitView` de la barra lateral: la que la té al primer element, i no tota la finestra.
+        let candidats = splits.filter { s in
+            guard let primer = s.arrangedSubviews.first else { return false }
+            return llista.isDescendant(of: primer) && primer.frame.width < s.frame.width / 2
+        }
+        try #require(candidats.count == 1, "\(splits.map { $0.arrangedSubviews.map(\.frame.width) })")
+        candidats[0].setPosition(posicio, ofDividerAt: 0)
+        estabilitza()
     }
 
     private func signatura() -> String {
@@ -211,9 +267,13 @@ private final class Banc {
         let vista = finestra.contentView!
         let visible = finestra.contentLayoutRect
         var splits: [CGSize] = []
+        var elements: [[CGFloat]] = []
         var llistes: [NSScrollView] = []
         recorre(vista) { v in
-            if let s = v as? NSSplitView { splits.append(s.frame.size) }
+            if let s = v as? NSSplitView {
+                splits.append(s.frame.size)
+                elements.append(s.arrangedSubviews.map(\.frame.width))
+            }
             if let s = v as? NSScrollView, s.documentView is NSTableView { llistes.append(s) }
         }
         var files: [(visibles: Int, total: Int)] = []
@@ -234,24 +294,37 @@ private final class Banc {
         var columna = CGRect.zero
         var tapat: CGFloat = 0
         var controls: [CGRect] = []
+        var textos: [CGRect] = []
         if let llista = llistes.first(where: { $0.contentInsets.left > 0 }) {
             let marc = llista.convert(llista.bounds, to: nil)
             columna = NSRect(x: marc.minX + llista.contentInsets.left, y: visible.minY,
                              width: marc.width - llista.contentInsets.left - llista.contentInsets.right, height: visible.height)
             tapat = llista.contentInsets.top
             // Els controls de la columna de la llista que no són de la llista ni del text d'un bàner (que es desplaça): els botons
-            // dels bàners.
+            // dels bàners. I el text de cada bàner: els `ScrollView` que no són la llista.
             // La vista de SwiftUI de la columna: la de dins de l'element de la `NSSplitView`.
             if let columnaSwiftUI = ancestre(de: llista, que: { $0.superview?.superview is NSSplitView }) {
                 recorre(columnaSwiftUI) { v in
                     if Self.esControl(v), ancestre(de: v, que: { $0 is NSScrollView }) == nil {
                         controls.append(v.convert(v.bounds, to: nil))
                     }
+                    if let s = v as? NSScrollView, !(s.documentView is NSTableView) {
+                        textos.append(s.convert(s.bounds, to: nil))
+                    }
                 }
             }
         }
-        let m = Mesura(etiqueta: etiqueta, finestra: finestra.frame.size, splits: splits, files: files, controls: controls,
-                       columna: columna, tapat: tapat)
+        // Cada botó, al bàner del text de més avall que comença per sobre del botó (o al seu costat, centrat: com a molt 4 pt per
+        // sota): el text del següent comença dues vores per sota dels botons.
+        var baners = textos.sorted { $0.maxY > $1.maxY }.map { BanerMesurat(text: $0, botons: []) }
+        for control in controls {
+            if let i = baners.lastIndex(where: { $0.text.maxY >= control.maxY - AlcadaBaners.vora }) {
+                baners[i].botons.append(control)
+            }
+        }
+        let m = Mesura(etiqueta: etiqueta, finestra: finestra.frame.size, splits: splits, elements: elements, files: files,
+                       controls: controls, columna: columna, tapat: tapat, barraDEines: vista.bounds.height - visible.maxY,
+                       baners: baners)
         print(m)
         desaImatge(etiqueta)
         return m
@@ -320,12 +393,37 @@ private final class Banc {
     }
 }
 
-/// El que s'ha de veure sempre: cap `NSSplitView` més alta que la finestra, files a les dues llistes, i els botons dels bàners
-/// (`botons`, els textos), sencers i dins de la columna.
+/// El que s'ha de veure sempre: cap `NSSplitView` més gran que la finestra, files a les dues llistes, els `baners` bàners, cada
+/// un com a molt la seva part de la columna o el seu mínim (`AlcadaBaners`), el text amb tota l'amplada que li deixen, i els
+/// botons dels bàners (`botons`, els textos), sencers i dins de la columna.
 @MainActor
-private func comprova(_ m: Mesura, botons: [String], sourceLocation: SourceLocation = #_sourceLocation) {
+private func comprova(_ m: Mesura, botons: [String], baners: Int, sourceLocation: SourceLocation = #_sourceLocation) {
     #expect(m.splitMesAlta <= m.finestra.height + 0.5, "una NSSplitView més alta que la finestra: \(m)", sourceLocation: sourceLocation)
+    #expect(m.splitMesAmple <= m.finestra.width + 0.5, "una NSSplitView més ampla que la finestra: \(m)", sourceLocation: sourceLocation)
     #expect(m.files.count == 2, "no s'han trobat les dues llistes: \(m)", sourceLocation: sourceLocation)
+    #expect(m.baners.count == baners, "s'esperaven \(baners) bàners: \(m)", sourceLocation: sourceLocation)
+    #expect(m.baners.map(\.botons.count).reduce(0, +) == m.controls.count, "un botó fora de tot bàner: \(m)",
+            sourceLocation: sourceLocation)
+    // Els bàners que s'han trobat fan tot el que tapen, sota la barra d'eines: no se n'ha perdut cap tros.
+    let alcadaBaners = m.baners.map(\.alcada).reduce(0, +)
+    #expect(abs(alcadaBaners - (m.tapat - m.barraDEines)) <= CGFloat(max(1, m.baners.count)), "els bàners no fan el que tapen: \(m)",
+            sourceLocation: sourceLocation)
+    let part = AlcadaBaners.partDeLaColumna * m.columna.height / CGFloat(max(1, m.baners.count))
+    for (i, baner) in m.baners.enumerated() {
+        #expect(baner.text.height <= AlcadaBaners.textMaxim + 0.5, "el text del bàner \(i + 1), massa alt: \(m)",
+                sourceLocation: sourceLocation)
+        #expect(baner.alcada <= max(part, baner.minim) + 1,
+                "el bàner \(i + 1) passa de la seva part (\(Int(part)) pt) i del seu mínim (\(Int(baner.minim))): \(m)",
+                sourceLocation: sourceLocation)
+        #expect(!baner.botons.isEmpty, "el bàner \(i + 1), sense botons: \(m)", sourceLocation: sourceLocation)
+        // El text, de la vora fins als botons (al costat) o fins a l'altra vora (a sota); els botons, a la dreta.
+        let marge: CGFloat = baner.botonsAlCostat ? 12 : 8
+        let finalText = baner.botonsAlCostat ? (baner.botons.map(\.minX).min() ?? m.columna.maxX) - 8 : m.columna.maxX - marge
+        #expect(baner.text.minX <= m.columna.minX + marge + 1 && baner.text.maxX >= finalText - 1,
+                "el text del bàner \(i + 1) no fa tota l'amplada: \(m)", sourceLocation: sourceLocation)
+        #expect((baner.botons.map(\.maxX).max() ?? 0) >= m.columna.maxX - marge - 1, "els botons del bàner \(i + 1), no a la dreta: \(m)",
+                sourceLocation: sourceLocation)
+    }
     #expect(m.files.allSatisfy { $0.visibles > 0 }, "una llista sense cap fila a la vista: \(m)", sourceLocation: sourceLocation)
     #expect(m.controlsForaDeLaColumna.isEmpty, "un botó d'un bàner no es veu sencer: \(m)", sourceLocation: sourceLocation)
     // Cap botó escurçat: per cada text, un botó com a mínim tan ample com el text amb les vores d'un botó (`Mides.boto`); si és
@@ -366,47 +464,48 @@ private extension Mides {
 
         #expect(!b.editor.avisosFormat.isEmpty)
         let dacord = t("D'acord")
-        comprova(b.mesura("\(nom): avisos del format"), botons: [t("Mostra-les"), dacord])
+        comprova(b.mesura("\(nom): avisos del format"), botons: [t("Mostra-les"), dacord], baners: 1)
         b.editor.descartaAvisosFormat()
         b.estabilitza()
-        comprova(b.mesura("\(nom): sense bàner"), botons: [])
+        comprova(b.mesura("\(nom): sense bàner"), botons: [], baners: 0)
 
         b.posaElPermis()
         b.estabilitza()
-        comprova(b.mesura("\(nom): permís (\(Banc.llenguaDelPermisMesLlarg))"), botons: [dacord])
+        comprova(b.mesura("\(nom): permís (\(Banc.llenguaDelPermisMesLlarg))"), botons: [dacord], baners: 1)
 
         b.editor.posaAlDiaAmbWarp(b.lectura(), sessions: b.sessions, ambRefresc: false)
         b.estabilitza()
-        comprova(b.mesura("\(nom): configuració de prova"), botons: [dacord])
+        comprova(b.mesura("\(nom): configuració de prova"), botons: [dacord], baners: 1)
 
         b.editor.posaAlDiaAmbWarp(b.lectura(), sessions: b.sessions, ambRefresc: true)
         b.estabilitza()
         #expect(b.editor.resultatWarp?.text == "La configuració ja és igual que Warp.")
-        comprova(b.mesura("\(nom): «ja és igual»"), botons: [dacord])
+        comprova(b.mesura("\(nom): «ja és igual»"), botons: [dacord], baners: 1)
 
         b.editor.posaAlDiaAmbWarp(b.lectura(canvis: true), sessions: b.sessions, ambRefresc: true)
         b.estabilitza()
         #expect(b.editor.resultatWarp?.correcte == true && b.editor.resultatWarp?.notes.count == 3,
                 "\(String(describing: b.editor.resultatWarp))")
-        comprova(b.mesura("\(nom): posada al dia amb canvis i notes"), botons: [dacord])
+        comprova(b.mesura("\(nom): posada al dia amb canvis i notes"), botons: [dacord], baners: 1)
         b.editor.descartaResultatWarp()
 
         b.posaUnaObertura()
         b.estabilitza()
-        comprova(b.mesura("\(nom): obertura"), botons: [dacord])
+        comprova(b.mesura("\(nom): obertura"), botons: [dacord], baners: 1)
         b.obertura.descartaResultat()
 
         try b.faFallarElDesat()
         b.estabilitza()
-        comprova(b.mesura("\(nom): error de desat"), botons: [t("Torna-ho a provar")])
+        comprova(b.mesura("\(nom): error de desat"), botons: [t("Torna-ho a provar")], baners: 1)
         try b.desaBe()
         b.estabilitza()
-        comprova(b.mesura("\(nom): desat"), botons: [])
+        comprova(b.mesura("\(nom): desat"), botons: [], baners: 0)
     }
 
-    /// Els quatre bàners alhora, amb la finestra al mínim d'alçada (412 pt): entre tots no passen de la seva part de la columna, i
-    /// la llista conserva files. A 680 pt sense l'inspector, a 900 amb l'inspector (la columna més estreta on el text dels quatre
-    /// encara va al costat dels botons) i a 680 amb l'inspector (la finestra al mínim: els botons, a sota del text).
+    /// Els quatre bàners alhora, amb la finestra al mínim d'alçada (412 pt): cada un, com a molt la seva part de la columna o el
+    /// seu mínim (`comprova`), i la llista conserva files. A 680 pt sense l'inspector, a 900 amb l'inspector (la columna més
+    /// estreta on el text dels quatre encara va al costat dels botons) i a 680 amb l'inspector (la finestra al mínim: els botons, a
+    /// sota del text; cada bàner fa el seu mínim i junts en fan 274 pt de 360, el 76 %).
     @Test(arguments: [(CGFloat(680), false), (900, true), (680, true)])
     func elsQuatreBanersAlhoraAmbLaFinestraBaixa(amplada: CGFloat, inspector: Bool) throws {
         let b = try Banc(ambAvisosDeFormat: true)
@@ -419,7 +518,42 @@ private extension Mides {
         b.estabilitza()
         let dacord = t("D'acord")
         comprova(b.mesura("\(Int(amplada))×412 \(inspector ? "amb" : "sense") inspector: els quatre bàners"),
-                 botons: [dacord, dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord])
+                 botons: [dacord, dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord], baners: 4)
+        try b.desaBe()
+    }
+
+    /// La barra lateral, eixamplada al màxim (320 pt) a la finestra més estreta: amb l'inspector obert, no s'hi pot eixamplar i la
+    /// llista no es fa més estreta que `VistaEditor.llistaMinima` (sense el mínim, s'eixamplava i la llista feia 40 pt); sense
+    /// l'inspector, s'hi eixampla, i en obrir-lo la finestra es fa més ampla (1.000 pt) i la llista conserva l'amplada. Els botons
+    /// dels bàners, sencers. El separador es mou com si s'arrossegués (`setPosition`, amb els límits d'AppKit), no amb el ratolí.
+    @Test(arguments: [true, false])
+    func laBarraLateralNoEstrenyLaLlistaPerSotaDelMinim(inspectorObert: Bool) throws {
+        let b = try Banc(ambAvisosDeFormat: true)
+        b.editor.mostraInspector = inspectorObert
+        b.obre(amplada: VistaEditor.ampladaMinima)
+        defer { b.tanca() }
+        b.posaElPermis()
+        try b.faFallarElDesat()
+        b.estabilitza()
+        let dacord = t("D'acord")
+        let botons = [dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord]
+        try b.mouLaBarraLateral(a: VistaEditor.barraLateralMaxima)
+        let m = b.mesura("680 \(inspectorObert ? "amb" : "sense") inspector: la barra lateral, a 320")
+        comprova(m, botons: botons, baners: 3)
+        if inspectorObert {
+            #expect(m.columna.width >= VistaEditor.llistaMinima - 0.5, "\(m)")
+        } else {
+            #expect(m.columna.minX >= VistaEditor.barraLateralMaxima - 0.5, "la barra lateral no s'ha eixamplat: \(m)")
+            // Sense animació: a la finestra de la prova, les animacions d'AppKit no avancen (l'inspector es quedava a 0 pt).
+            var transaccio = Transaction()
+            transaccio.disablesAnimations = true
+            withTransaction(transaccio) { b.editor.mostraInspector = true }
+            b.estabilitza()
+            let despres = b.mesura("680: la barra lateral a 320, i després l'inspector")
+            #expect(despres.finestra.width - despres.columna.maxX >= VistaEditor.inspectorMinim - 0.5, "l'inspector no s'ha obert: \(despres)")
+            #expect(despres.columna.width >= VistaEditor.llistaMinima - 0.5, "\(despres)")
+            comprova(despres, botons: botons, baners: 3)
+        }
         try b.desaBe()
     }
 }

@@ -10,13 +10,20 @@ import WarpLaunchCore
 
 private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
+/// Aquest fitxer, per la ruta sencera (revisió de la 1.0.6): un altre `GuardaTests.swift`, a qualsevol carpeta, es revisa com
+/// tots.
+private let rutaGuarda = "Tests/WarpLaunchCoreTests/GuardaTests.swift"
+private func esLaGuarda(_ ruta: String) -> Bool { ruta == rutaGuarda }
+
 /// Fitxers `.swift` d'una carpeta del repo, amb ruta relativa i contingut.
 private func fitxers(_ carpeta: String) throws -> [(ruta: String, text: String)] {
     let base = arrel.appending(path: carpeta)
     guard let enumerador = FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil) else { return [] }
     return try enumerador.compactMap { $0 as? URL }
-        .filter { $0.pathExtension == "swift" && $0.lastPathComponent != "GuardaTests.swift" }
-        .map { (String($0.path.dropFirst(arrel.path.count + 1)), try String(contentsOf: $0, encoding: .utf8)) }
+        .filter { $0.pathExtension == "swift" }
+        .map { (ruta: String($0.path.dropFirst(arrel.path.count + 1)), url: $0) }
+        .filter { !esLaGuarda($0.ruta) }
+        .map { ($0.ruta, try String(contentsOf: $0.url, encoding: .utf8)) }
 }
 
 /// La línia (començant per 1) del primer fitxer que conté `text`.
@@ -118,13 +125,69 @@ private let liniesDeLaFinestra = [
     "        _ = NSApplication.shared",
     "        let controlador = NSHostingController(rootView: arrel)",
 ]
-/// El que portaria la finestra de la prova a la pantalla, o activaria l'app.
+/// El que portaria la finestra de la prova a la pantalla (també `orderFrontRegardless`: per dibuixar-la i mesurar-la no cal), la
+/// tornaria a col·locar amb un marc desat, la posaria al Dock o activaria l'app; un altre panell (`NSPanel`, `NSSavePanel`…); i
+/// el que obre el de triar una carpeta («Nova pestanya…», `fileImporter`). Revisió de la 1.0.6: `performZoom`, `order(_:relativeTo:)`,
+/// `setFrameUsingName` i `TransformProcessType` hi passaven.
 private let finestraVisible = [#"makeKey"#, #"makeMain"#, #"becomeKey"#, #"(^|[^A-Za-z0-9_])activate\("#, #"setActivationPolicy"#,
-                               #"orderFront\("#, #"setFrameOrigin"#, #"(^|[^A-Za-z0-9_])center\(\)"#, #"setFrameTopLeftPoint"#,
-                               #"cascadeTopLeft"#, #"(^|[^A-Za-z0-9_])unhide"#, #"requestUserAttention"#, #"runModal"#,
-                               #"toggleFullScreen"#, #"(^|[^A-Za-z0-9_])zoom\("#]
-/// 1.0.6: `fixedSize` que fixa l'alçada: amb `vertical: true`, o sense arguments (les dues).
-private let fixaLAlcada = #"fixedSize\(\s*\)|fixedSize\([^)]*vertical:\s*true"#
+                               #"orderFront"#, #"orderBack"#, #"(^|[^A-Za-z0-9_])order\("#, #"setIsVisible"#, #"setFrameOrigin"#,
+                               #"(^|[^A-Za-z0-9_])center\(\)"#, #"setFrameTopLeftPoint"#, #"cascadeTopLeft"#, #"setFrameUsingName"#,
+                               #"setFrameAutosaveName"#, #"(^|[^A-Za-z0-9_])unhide"#, #"requestUserAttention"#, #"runModal"#,
+                               #"toggleFullScreen"#, #"[Zz]oom\("#, #"miniaturize"#, #"TransformProcessType"#, #"NS[A-Za-z]*Panel"#,
+                               #"demana(PestanyaNova|NovaPestanya)"#]
+/// A totes les proves (revisió de la 1.0.6): les altres finestres i panells, que es veurien (o, el de desar o obrir, ensenyarien
+/// la carpeta d'inici de debò), les altres apps i el que canvia el tipus del procés (com `setActivationPolicy`), i la barra de
+/// menús de debò.
+private let altresFinestres = [#"NS[A-Za-z]*Panel"#, #"NSAlert"#, #"NSRunningApplication"#, #"TransformProcessType"#,
+                               #"NSStatus(Bar|Item)"#]
+/// 1.0.6: `fixedSize` que fixa l'alçada: sense arguments (les dues), o amb `vertical:` i qualsevol cosa que no sigui `false`
+/// (també una variable). Sobre el text sencer de cada vista: també una crida partida en diverses línies (revisió).
+private let fixaLAlcada = #"fixedSize\(\s*\)|fixedSize\((?:[^()]|\([^()]*\))*vertical:(?!\s*false(?![A-Za-z0-9_]))"#
+/// Revisió de la 1.0.6 (docs/disseny.md, «Bàners»): les vistes de `WarpLaunchUI` que fixen l'alçada, i quantes vegades. Cap no
+/// és a una columna de l'editor fora d'un `Form` o d'un `ScrollView`: els fulls, la Configuració i la pantalla del permís són
+/// finestres o fulls a part; l'estat sense configuració va en lloc de la `NavigationSplitView`, no a dins; i `BlocOrdre` i
+/// `FilaAvis`, a l'editor, només dins dels `Form` de l'inspector (`capVistaDeLesColumnesFixaLAlcada`).
+private let fixenLAlcadaPermeses = [
+    "FullLligam.swift FullLligam": 2, "FullObertura.swift FullObertura": 1, "VistaConfiguracio.swift VistaConfiguracio": 11,
+    "VistaConsentiment.swift VistaConsentiment": 2, "VistaImportacio.swift VistaImportacio": 3,
+    "VistaEditor.swift SenseConfiguracio": 1, "VistaInspector.swift BlocOrdre": 1, "VistaInspector.swift FilaAvis": 1,
+]
+
+/// Els tipus de primer nivell d'un fitxer (una línia de la columna 0 que en declara un, fins a la `}` de la columna 0), amb el
+/// nom i el text; el que no és de cap, amb el nom «—».
+private func tipusDePrimerNivell(_ text: String) -> [(nom: String, text: String)] {
+    let linies = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    var tipus: [(nom: String, text: String)] = []
+    var fora: [String] = []
+    var i = 0
+    while i < linies.count {
+        if let nom = linies[i].firstMatch(of: #/^(public |private |fileprivate )?(struct|enum|extension|final class|class) ([A-Za-z]+)/#)?
+            .output.3, !linies[i].hasSuffix("}"), let fi = linies[i...].firstIndex(where: { $0 == "}" }) {
+            tipus.append((String(nom), linies[i...fi].joined(separator: "\n")))
+            i = fi + 1
+        } else {
+            fora.append(linies[i])
+            i += 1
+        }
+    }
+    return tipus + [("—", fora.joined(separator: "\n"))]
+}
+
+/// Els modificadors que porta la vista de la línia que conté `vista`: les línies que comencen per un punt, 4 espais més endins.
+private func modificadors(de vista: String, a text: String) throws -> [String] {
+    let linies = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    let i = try #require(linies.firstIndex { $0.contains(vista) }, "\(vista)")
+    let sagnat = { (linia: String) in linia.prefix { $0 == " " }.count }
+    let nivell = sagnat(linies[i]) + 4
+    var trobats: [String] = []
+    for linia in linies[(i + 1)...] where !linia.trimmingCharacters(in: .whitespaces).isEmpty {
+        if sagnat(linia) < nivell { break }
+        if sagnat(linia) == nivell, linia.trimmingCharacters(in: .whitespaces).hasPrefix(".") {
+            trobats.append(linia.trimmingCharacters(in: .whitespaces))
+        }
+    }
+    return trobats
+}
 /// La carpeta d'inici de debò, de qualsevol manera: una prova que la fes servir podria arribar a `~/.claude` o a
 /// `~/.config/warp-launch`. A les proves, `HOME` només es posa als processos fills, amb una carpeta temporal.
 private let iniciDeDebo = [#"homeDirectoryForCurrentUser"#, #"NSHomeDirectory"#, #"\.homeDirectory(?![A-Za-z0-9_])"#,
@@ -1606,7 +1669,7 @@ private let prohibidesArrossegar = [
             // Pla A4 (diagnòstic): els lectors de Claude, sempre amb una ruta de prova, i «Copia el diagnòstic», sempre amb un
             // porta-retalls fals (a la mateixa línia).
             lectorTranscripcions, lectorConfianca, copiaDiagnostic,
-        ] + iniciDeDebo
+        ] + iniciDeDebo + altresFinestres
         // Una finestra i l'app (1.0.6): només la prova de la disposició de l'editor, i només a les seves tres línies
         // (`laFinestraDeLaProvaNoEsVeu`).
         let finestra = [#"NSApplication"#, #"NSWindow"#, #"NSHostingController"#]
@@ -1617,6 +1680,25 @@ private let prohibidesArrossegar = [
         let paraules = try Regex(finestra.joined(separator: "|"))
         let linies = disposicio.text.split(separator: "\n").map(String.init).filter { $0.contains(paraules) }
         #expect(linies == liniesDeLaFinestra, "\(linies)")
+        // Cada expressió de les altres finestres troba la seva línia.
+        let mostra = [(ruta: "Tests/WarpLaunchUITests/Mostra.swift", text: """
+            let panell = NSPanel()
+            NSSavePanel().begin { _ in }
+            NSOpenPanel().runModal()
+            NSAlert().runModal()
+            NSRunningApplication.current.activate()
+            TransformProcessType(&psn, tipus)
+            let item = NSStatusBar.system.statusItem(withLength: 20)
+            """)]
+        for expressio in altresFinestres {
+            #expect(try !aparicions(de: [expressio], a: mostra).isEmpty, "\(expressio)")
+        }
+        #expect(try Set(aparicions(de: altresFinestres, a: mostra).map { $0.split(separator: ":")[1] }).count == 7)
+        // I aquest fitxer només es deixa fora per la ruta sencera.
+        #expect(esLaGuarda("Tests/WarpLaunchCoreTests/GuardaTests.swift"))
+        #expect(!esLaGuarda("Tests/WarpLaunchUITests/GuardaTests.swift"))
+        #expect(!esLaGuarda("Tests/WarpLaunchCoreTests/Altres/GuardaTests.swift"))
+        #expect(!esLaGuarda("Sources/WarpLaunchCore/GuardaTests.swift"))
     }
 
     /// 1.0.6: la prova de la disposició de l'editor (`DisposicioEditorTests`) és l'única que fa servir una finestra, i no es veu
@@ -1641,7 +1723,7 @@ private let prohibidesArrossegar = [
                 "\(llocs)")
         let trobades = try aparicions(de: finestraVisible, a: [prova])
         #expect(trobades.isEmpty, "\(trobades.joined(separator: "\n"))")
-        // Cada expressió troba la seva línia.
+        // Cada línia troba alguna expressió, i cada expressió, alguna línia.
         let mostra = [(ruta: "mostra.swift", text: """
             finestra.makeKeyAndOrderFront(nil)
             finestra.makeKey()
@@ -1650,53 +1732,123 @@ private let prohibidesArrossegar = [
             NSApplication.shared.activate(ignoringOtherApps: true)
             NSApplication.shared.setActivationPolicy(.regular)
             finestra.orderFront(nil)
+            finestra.orderFrontRegardless()
+            finestra.orderBack(nil)
+            finestra.order(.above, relativeTo: 0)
+            order(.below, relativeTo: 0)
+            finestra.setIsVisible(true)
             finestra.setFrameOrigin(.zero)
             finestra.center()
             finestra.setFrameTopLeftPoint(p)
             finestra.cascadeTopLeft(from: p)
+            finestra.setFrameUsingName("x")
+            finestra.setFrameAutosaveName("x")
             NSApplication.shared.unhide(nil)
             NSApplication.shared.requestUserAttention(.criticalRequest)
             NSApplication.shared.runModal(for: finestra)
             finestra.becomeKey()
             finestra.toggleFullScreen(nil)
             finestra.zoom(nil)
+            finestra.performZoom(nil)
+            finestra.miniaturize(nil)
+            TransformProcessType(&psn, tipus)
+            let panell = NSPanel()
+            NSSavePanel().begin { _ in }
+            b.editor.demanaPestanyaNova()
+            b.editor.demanaNovaPestanya = true
             """)]
-        #expect(try Set(aparicions(de: finestraVisible, a: mostra).map { $0.split(separator: ":")[1] }).count == 17)
-        #expect(try aparicions(de: finestraVisible, a: [(ruta: "mostra.swift", text: "finestra.orderFrontRegardless()")]).isEmpty)
+        #expect(try Set(aparicions(de: finestraVisible, a: mostra).map { $0.split(separator: ":")[1] }).count == 31)
+        for expressio in finestraVisible {
+            #expect(try !aparicions(de: [expressio], a: mostra).isEmpty, "\(expressio)")
+        }
+        // El que fa la prova (amagar-la, tancar-la, que es pugui fer petita) no hi compta.
+        #expect(try aparicions(de: finestraVisible, a: [(ruta: "mostra.swift", text: """
+            finestra?.orderOut(nil)
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+            let border = 1
+            """)]).isEmpty)
     }
 
     /// 1.0.6 (docs/disseny.md, «Bàners»): cap bàner de l'editor (les `struct Baner…` de `WarpLaunchUI`) no fixa l'alçada del seu
     /// contingut (`fixedSize` vertical, o `fixedSize()`, que fixa les dues): `NavigationSplitView` demana l'alçada mínima de la
     /// columna amb una amplada gairebé nul·la, i amb la 1.0.5 el text del permís feia les columnes de 4.584 pt i l'editor quedava
-    /// en blanc. Cada bàner passa per `Baner`, que acota el text, i les tres columnes porten la xarxa de seguretat.
+    /// en blanc. Cada bàner passa per `Baner`, que acota el text, i les tres columnes porten la xarxa de seguretat, just a la
+    /// vista de la columna (la llista, després del `safeAreaInset` dels bàners).
     @Test func capBanerNoFixaLAlcada() throws {
         let codi = try fitxers("Sources/WarpLaunchUI")
         var baners: [String: String] = [:]
         for fitxer in codi {
-            let linies = fitxer.text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-            for (i, linia) in linies.enumerated() {
-                guard let nom = linia.firstMatch(of: #/^(private |fileprivate )?struct (Baner[A-Za-z]*)/#)?.output.2 else { continue }
-                let fi = try #require(linies[i...].firstIndex { $0 == "}" }, "\(fitxer.ruta): \(nom)")
-                baners[String(nom)] = linies[i...fi].joined(separator: "\n")
+            for tipus in tipusDePrimerNivell(fitxer.text) where tipus.nom.hasPrefix("Baner") {
+                baners[tipus.nom] = tipus.text
             }
         }
         #expect(baners.keys.sorted() == ["Baner", "BanerDesat", "BanerFormat", "BanerObertura", "BanerPosadaAlDia"], "\(baners.keys.sorted())")
-        let trobades = try aparicions(de: [fixaLAlcada], a: baners.map { (ruta: $0.key, text: $0.value) })
-        #expect(trobades.isEmpty, "\(trobades.joined(separator: "\n"))")
+        for (nom, cos) in baners {
+            #expect(try cos.matches(of: Regex(fixaLAlcada)).isEmpty, "\(nom) fixa l'alçada")
+        }
         for (nom, cos) in baners where nom != "Baner" {
             #expect(cos.contains("Baner(correcte: "), "\(nom) no passa per Baner")
         }
         let baner = try #require(baners["Baner"])
         #expect(baner.contains("ScrollView(.vertical) {") && baner.contains(".frame(height: min(alcadaText.wrappedValue ?? maxim, maxim))"))
         let vista = try #require(codi.first { $0.ruta == "Sources/WarpLaunchUI/VistaEditor.swift" })
-        #expect(vista.text.components(separatedBy: ".frame(minHeight: 0, maxHeight: .infinity)").count == 4, "la xarxa de les tres columnes")
-        // L'expressió troba les dues maneres de fixar l'alçada, i no la que només fixa l'amplada.
-        #expect(try aparicions(de: [fixaLAlcada], a: [(ruta: "mostra.swift", text: """
+        let xarxa = ".frame(minHeight: 0, maxHeight: .infinity)"
+        #expect(vista.text.components(separatedBy: xarxa).count == 4, "la xarxa de les tres columnes")
+        // On va: el primer modificador de la barra lateral i de l'inspector, i el de la llista just després dels bàners.
+        #expect(try modificadors(de: "BarraLateral(editor: editor, carpetaDeProva: carpetaDeProva)", a: vista.text).first == xarxa)
+        #expect(try modificadors(de: "VistaInspector(editor: editor, inici: inici)", a: vista.text).first == xarxa)
+        #expect(try Array(modificadors(de: "LlistaPestanyes(editor: editor, inici: inici, novaPestanya:", a: vista.text).prefix(2))
+                == [".safeAreaInset(edge: .top, spacing: 0) {", xarxa])
+        // L'expressió troba les maneres de fixar l'alçada, també partides en línies o amb una variable, i no la que només fixa
+        // l'amplada.
+        let mostra = """
             .fixedSize(horizontal: false, vertical: true)
             .fixedSize()
             .fixedSize(horizontal: true, vertical: false)
             Text(t).fixedSize( horizontal: true , vertical:true )
-            """)]) == ["mostra.swift:1: «\(fixaLAlcada)»", "mostra.swift:2: «\(fixaLAlcada)»", "mostra.swift:4: «\(fixaLAlcada)»"])
+            .fixedSize(horizontal: false,
+                       vertical: true)
+            .fixedSize(horizontal: ample(x), vertical: v)
+            .fixedSize(horizontal: false, vertical: falseOVertader)
+            """
+        #expect(try mostra.matches(of: Regex(fixaLAlcada)).count == 6)
+        #expect(try "x.fixedSize(horizontal: true, vertical: false)\n.fixedSize(horizontal: v, vertical: false)"
+            .matches(of: Regex(fixaLAlcada)).isEmpty)
+    }
+
+    /// Revisió de la 1.0.6 (docs/disseny.md, «Bàners»): la norma de `capBanerNoFixaLAlcada`, per a totes les vistes de
+    /// `WarpLaunchUI`, no només els bàners. Les úniques que fixen l'alçada són les de `fixenLAlcadaPermeses`, cap a les columnes de
+    /// l'editor fora d'un `Form`; `BlocOrdre` i `FilaAvis` només les fan servir els inspectors, dins d'un `Form` (i la
+    /// Configuració), i l'estat sense configuració només `VistaEditor`, en lloc de la disposició.
+    @Test func capVistaDeLesColumnesFixaLAlcada() throws {
+        let codi = try fitxers("Sources/WarpLaunchUI")
+        #expect(codi.count > 10, "no s'ha trobat el codi de WarpLaunchUI")
+        let expressio = try Regex(fixaLAlcada)
+        var trobades: [String: Int] = [:]
+        var usos: [String: Set<String>] = [:]
+        var cossos: [String: String] = [:]
+        for fitxer in codi {
+            let nomFitxer = String(fitxer.ruta.split(separator: "/").last ?? "")
+            for tipus in tipusDePrimerNivell(fitxer.text) {
+                let clau = "\(nomFitxer) \(tipus.nom)"
+                cossos[clau] = tipus.text
+                let n = tipus.text.matches(of: expressio).count
+                if n > 0 { trobades[clau] = n }
+                for vista in ["FilaAvis(", "BlocOrdre(", "SenseConfiguracio("] where tipus.text.contains(vista) {
+                    usos[vista, default: []].insert(clau)
+                }
+            }
+        }
+        #expect(trobades == fixenLAlcadaPermeses, "\(trobades.sorted { $0.key < $1.key })")
+        #expect(usos["FilaAvis("] == ["VistaInspector.swift InspectorFinestra", "VistaInspector.swift InspectorPestanya",
+                                       "VistaInspector.swift BlocOrdre", "VistaConfiguracio.swift VistaConfiguracio"],
+                "\(usos["FilaAvis("] ?? [])")
+        #expect(usos["BlocOrdre("] == ["VistaInspector.swift InspectorPestanya", "VistaConfiguracio.swift VistaConfiguracio"],
+                "\(usos["BlocOrdre("] ?? [])")
+        for inspector in ["VistaInspector.swift InspectorFinestra", "VistaInspector.swift InspectorPestanya"] {
+            #expect(cossos[inspector]?.contains("        Form {") == true, "\(inspector) sense Form")
+        }
+        #expect(usos["SenseConfiguracio("] == ["VistaEditor.swift VistaEditor"], "\(usos["SenseConfiguracio("] ?? [])")
     }
 
     /// Pla A4: el diagnòstic només llegeix (`Diagnostic.swift`), i el porta-retalls només l'escriu el clic al botó: l'únic

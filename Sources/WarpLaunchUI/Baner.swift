@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Un bàner de dalt de la llista de pestanyes (1.0.6; docs/disseny.md, «Disposició», «Bàners»): la icona i el text a l'esquerra,
-/// amb tota l'amplada que deixen els botons, i els botons a la dreta, sempre sencers.
+/// amb tota l'amplada que deixen els botons, i els botons a la dreta, sempre sencers (la llista no es fa més estreta que
+/// `VistaEditor.llistaMinima`).
 ///
 /// El text no fa créixer mai la columna: com a molt `alcadaMaxima` pt, i el que no hi cap es desplaça dins del bàner. **Cap
 /// `fixedSize` vertical** (guarda `capBanerNoFixaLAlcada`): `NavigationSplitView` demana l'alçada mínima de la columna amb una
@@ -17,6 +18,9 @@ struct Baner<Contingut: View, Botons: View>: View {
     /// L'alçada del text a l'amplada del bàner. Abans de mesurar-la, la màxima. Sense `@State`: amb aquest SDK, l'atribut és una
     /// macro de SwiftUI que les Command Line Tools no tenen.
     private var alcadaText = State<CGFloat?>(initialValue: nil)
+    /// L'alçada dels botons quan van a sota del text: en fila, un sota l'altre o petits (revisió de la 1.0.6). Abans de
+    /// mesurar-la, la d'un botó.
+    private var alcadaBotons = State<CGFloat?>(initialValue: nil)
 
     init(correcte: Bool, alcadaMaxima: CGFloat, @ViewBuilder contingut: () -> Contingut, @ViewBuilder botons: () -> Botons) {
         self.correcte = correcte
@@ -26,7 +30,8 @@ struct Baner<Contingut: View, Botons: View>: View {
     }
 
     /// L'amplada a partir de la qual el text va al costat dels botons. Més estret (a 680 pt amb l'inspector obert, la columna en
-    /// fa uns 140), els botons van a sota del text, en fila o un sota l'altre, i si encara no hi caben, petits: sempre sencers.
+    /// fa uns 140), els botons van a sota del text, en fila o un sota l'altre, i si encara no hi caben, petits: sencers mentre la
+    /// llista faci com a mínim `VistaEditor.llistaMinima` («Torna-ho a provar», petit, en fa 114 i les vores, 16).
     static var ampladaMinimaText: CGFloat { 140 }
 
     var body: some View {
@@ -38,15 +43,16 @@ struct Baner<Contingut: View, Botons: View>: View {
                     .layoutPriority(1)
             }
             .padding(.horizontal, 12)
-            // A sota, els botons es mengen una part de l'alçada del text: el bàner sencer fa el mateix.
-            VStack(alignment: .trailing, spacing: 6) {
-                text(max(AlcadaBaners.textMinim, alcadaMaxima - AlcadaBaners.botonsASota))
+            // A sota, els botons (els que hi ha, mesurats) es mengen una part de l'alçada del text: el bàner sencer fa el mateix.
+            VStack(alignment: .trailing, spacing: AlcadaBaners.separacioBotons) {
+                text(AlcadaBaners.textAmbBotonsASota(alcadaMaxima, botons: alcadaBotons.wrappedValue))
                 ViewThatFits(in: .horizontal) {
                     botonsEnFila
                     botonsEnColumna
                     botonsEnColumna
                         .controlSize(.small)
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alcadaBotons.wrappedValue = $0 }
             }
             .padding(.horizontal, 8)
         }
@@ -82,23 +88,35 @@ struct Baner<Contingut: View, Botons: View>: View {
     }
 }
 
-/// Quant poden fer els bàners (1.0.6): entre tots, com a molt una part de la columna, perquè la llista sempre conservi files a la
-/// vista, també amb la finestra al mínim (680 × 412, amb l'inspector) i els quatre bàners alhora.
+/// Quant poden fer els bàners (1.0.6; revisió): cada un, com a molt la seva part del 40 % de l'alçada de la columna (el 40 %
+/// entre el nombre de bàners), amb les vores i els botons, i el text, com a molt `textMaxim`. Si ni així no hi cap, el seu
+/// mínim: una línia de text, els botons i les vores. Amb la finestra a 560 pt d'alt i un sol bàner, la part (203 pt) passa del
+/// bàner més alt (el text, 112, i les vores); amb els quatre alhora a la finestra mínima amb l'inspector (680 × 412: la
+/// columna, 140 × 360 pt), cada un fa el seu mínim, junts en fan 274 (el 76 %), i la llista conserva una fila
+/// (`DisposicioEditorTests`).
 enum AlcadaBaners {
     /// El text d'un bàner, com a molt: unes 7 línies.
     static let textMaxim: CGFloat = 112
     /// I com a mínim, encara que no hi càpiga: una línia.
     static let textMinim: CGFloat = 16
-    /// El que ocupen els botons quan van a sota del text (un botó, 24 pt, i la separació).
-    static let botonsASota: CGFloat = 30
-    /// La part de la columna que poden fer tots els bàners junts.
+    /// Un botó, abans de mesurar els de sota del text.
+    static let alcadaBoto: CGFloat = 24
+    /// Entre el text i els botons de sota.
+    static let separacioBotons: CGFloat = 6
+    /// La part de la columna que es reparteixen els bàners (cada un, com a molt la seva part, o el seu mínim).
     static let partDeLaColumna: CGFloat = 0.4
     /// La vora de dalt i la de baix de cada bàner.
     static let vora: CGFloat = 8
 
-    /// L'alçada màxima del text de cada bàner, amb `nombre` bàners en una columna de `columna` pt (sense mesurar, la màxima).
+    /// L'alçada màxima del text de cada bàner amb els botons al costat, amb `nombre` bàners en una columna de `columna` pt: la
+    /// seva part, menys les vores (sense mesurar, la màxima). Amb els botons a sota, `textAmbBotonsASota`.
     static func text(columna: CGFloat?, nombre: Int) -> CGFloat {
         guard let columna, columna > 0, nombre > 0 else { return textMaxim }
         return min(textMaxim, max(textMinim, columna * partDeLaColumna / CGFloat(nombre) - 2 * vora))
+    }
+
+    /// Amb els botons a sota del text: el que en queda, menys els botons i la separació.
+    static func textAmbBotonsASota(_ maxim: CGFloat, botons: CGFloat?) -> CGFloat {
+        max(textMinim, maxim - separacioBotons - (botons ?? alcadaBoto))
     }
 }
