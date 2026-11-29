@@ -48,23 +48,45 @@ el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5), un desat que ha
   `fixedSize()`, que fixa les dues). `NavigationSplitView` demana l'alçada mínima de cada columna amb una amplada gairebé nul·la:
   un text que no es pot retallar hi surt amb una lletra per línia, les `NSSplitView` passen a fer milers de punts i es veu el tros
   del mig, buit. Dins d'una vista que es desplaça (un `Form`, un `ScrollView`) no compta: el desplaçament no passa l'alçada del
-  contingut a la columna. Guarda: `capBanerNoFixaLAlcada`, per a les `struct Baner…`.
+  contingut a la columna. Guardes: `capBanerNoFixaLAlcada`, per a les `struct Baner…`, i, des de la revisió,
+  `capVistaDeLesColumnesFixaLAlcada`, per a totes les vistes de `WarpLaunchUI` (només les d'una llista fixa, cap a les columnes
+  fora d'un `Form`; també una crida partida en línies o amb una variable a `vertical:`).
 - **El bàner, acotat (`Baner`).** Tots quatre passen per `Baner`: la icona i el text a l'esquerra, amb tota l'amplada que deixen els
   botons, dins d'un `ScrollView` de l'alçada del text (mesurada a l'amplada de debò amb `onGeometryChange`), com a molt 112 pt (unes
   7 línies); el que no hi cap es desplaça (i les barres de desplaçament es mostren un moment, `scrollIndicatorsFlash`: no s'ha vist a
-  l'app). Amb diversos bàners, els textos es reparteixen el 40 % de l'alçada de la columna, menys les vores (`AlcadaBaners`; cada
-  un, com a mínim una línia, 16 pt). Les notes desplegades de la posada al dia també es desplacen a dins.
+  l'app). Les notes desplegades de la posada al dia també es desplacen a dins.
+- **Quant fan, entre tots (`AlcadaBaners`; revisió).** Cada bàner fa com a molt la seva part del 40 % de l'alçada de la columna
+  (el 40 % entre el nombre de bàners), amb les vores i els botons (els de sota del text, mesurats: en fila, un sota l'altre o
+  petits); si ni així no hi cap, el seu mínim: una línia de text (16 pt), els botons i les vores. Amb un sol bàner i la finestra a
+  560 pt d'alt, la part (203 pt) passa del bàner més alt (128). Amb els quatre alhora a la finestra mínima amb l'inspector (la
+  columna, 140 × 360 pt), cada un fa el seu mínim i junts en fan 274 pt (el 76 %): la llista conserva una fila, i si la finestra
+  triada no té pestanyes, de l'estat buit («Finestra sense pestanyes») només se'n veu el títol (no s'ha canviat).
 - **Els botons, sempre sencers.** Al costat del text si li deixen 140 pt; si no (a 680 pt amb l'inspector obert, la columna en fa
   uns 140), a sota, en fila, un sota l'altre o, si encara no hi caben, petits (`controlSize(.small)`): a 140 pt, «Torna-ho a
-  provar» (132 pt) només hi cap petit (114). Amb els botons a sota, el text fa 30 pt menys: el bàner sencer fa el mateix.
+  provar» (132 pt) només hi cap petit (114). Amb els botons a sota, el text fa els botons i la separació (6 pt) menys: el bàner
+  sencer fa el mateix.
+- **La llista, com a mínim 140 pt (`VistaEditor.llistaMinima`; revisió).** La columna de detall porta
+  `navigationSplitViewColumnWidth(min: 140, ideal: 360)`: la que queda a la finestra més estreta amb la barra lateral a l'amplada
+  ideal (220) i l'inspector (320), i la de la finestra per defecte. Amb l'inspector obert a 680 pt, la barra lateral ja no s'hi pot
+  eixamplar; abans arribava a 320 pt, la llista feia 40, els botons dels bàners sortien escurçats («…») i les `NSSplitView` feien
+  681 pt en una finestra de 680. Sense l'inspector sí que s'eixampla, i en obrir-lo la finestra es fa més ampla (a 1.000 pt),
+  amb el mínim i sense. Les disposicions de sèrie (680 i 900 pt) no canvien.
 - **La xarxa de seguretat:** la llista (després del `safeAreaInset`), la barra lateral i l'inspector porten `.frame(minHeight: 0,
   maxHeight: .infinity)`. Amb un text amb `fixedSize` vertical posat expressament al bàner o a la barra lateral, la finestra ja no
   queda en blanc (sense la de la barra lateral, sí: 4.584 pt).
-- **Prova:** `DisposicioEditorTests` dibuixa `VistaEditor` en una finestra de debò fora de la pantalla (a -20000, -20000; mai la
-  principal ni la clau; sense activar l'app ni canviar-ne la política) i mesura l'alçada de les `NSSplitView`, les files senceres de
-  les dues llistes que no tapa res i els botons dels bàners (sencers i dins de la columna). Cada bàner a 680 i 900 pt, amb
-  l'inspector obert i tancat, amb el text del permís en la llengua on és més ample (l'alemany), i els quatre alhora a 412 pt d'alt
-  (680 pt amb l'inspector i sense, i 900 amb l'inspector). Uns 12 s sola, i uns 15 dins de la suite. Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5, falla (61 problemes).
+- **Prova:** `DisposicioEditorTests` dibuixa `VistaEditor` en una finestra de debò fora de la pantalla (a -20000, -20000; mai a la
+  pantalla, ni la principal ni la clau; sense activar l'app ni canviar-ne la política) i mesura la mida de les `NSSplitView` (ni més
+  altes ni més amples que la finestra), les files senceres de les dues llistes que no tapa res, i de cada bàner: l'alçada (la seva
+  part o el seu mínim; entre tots, el que tapen), el text (de la vora fins als botons, o fins a l'altra vora si són a sota) i els
+  botons (sencers, dins de la columna i a la dreta). Cada bàner a 680 i 900 pt, amb l'inspector obert i tancat, amb el text del
+  permís en la llengua on és més ample (l'alemany); els quatre alhora a 412 pt d'alt (680 pt amb l'inspector i sense, i 900 amb
+  l'inspector); i la barra lateral eixamplada a 320 pt a 680, amb l'inspector i sense (i obert després, sense animació: a la
+  finestra de la prova, les animacions d'AppKit no avancen). La barra lateral es mou amb `setPosition`, amb els límits d'AppKit, no
+  amb el ratolí. Uns 8 s sola (de 7,5 a 8,3 en cinc execucions) i uns 9 dins de la suite: afegeix uns 7 s a les proves de la
+  interfície (sense, de 1,6 a 2,2 s; amb, 8,8). Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5,
+  falla a les tres proves (186 comprovacions el 29/11/2026: el nombre canvia amb la prova); sense el mínim de la llista, la de la
+  barra lateral; amb els botons de sota sense mesurar (un de 24 pt, com abans), també; i amb el text a 140 pt i un `Spacer()`, les
+  tres.
 
 ### Arrossegar
 
@@ -461,7 +483,9 @@ Una prova llegeix el codi del repo (`#filePath`) i falla si:
 - a `Tests/` hi ha `ProcessosDelSistema`, `rutaPerDefecte`, `carpetaPerDefecte`, `.config/warp-launch`, la carpeta d'inici de debò per
   qualsevol camí (`homeDirectoryForCurrentUser`, `NSHomeDirectory`, `URL.homeDirectory`, `expandingTildeInPath`, `getenv(`,
   `environment["HOME"]`, `getpwuid`; 08/11/2026), `NSApp`, `NSApplication`, `NSWindow`, `NSHostingController` (aquests tres,
-  només a les seves tres línies de `DisposicioEditorTests`, 1.0.6), `NSHostingView`, `NSPasteboard` o
+  només a les seves tres línies de `DisposicioEditorTests`, 1.0.6), `NSHostingView`, cap panell (`NSPanel`, `NSSavePanel`,
+  `NSOpenPanel`…), `NSAlert`, `NSRunningApplication`, `TransformProcessType`, `NSStatusBar`, `NSStatusItem` (revisió de la 1.0.6),
+  `NSPasteboard` o
   `PortaRetallsSistema.enganxa/hiHaPestanyes/escriu` (el porta-retalls d'en David). Tampoc `AjustRestauracio(` sense una ruta
   de prova, ni `LectorTranscripcions(` o `LectorConfianca(` (també amb `.init(`) sense ruta. `Lector`, `LectorWarp` i
   `LectorAjustosWarp` ja no tenen cap valor per defecte (ronda 6, decisió 7): una prova que s'oblidi una ruta no compila, i
@@ -515,13 +539,25 @@ Una prova llegeix el codi del repo (`#filePath`) i falla si:
 - **La finestra de la prova de la disposició (1.0.6; `laFinestraDeLaProvaNoEsVeu`):** `DisposicioEditorTests` és l'única prova
   amb `NSApplication`, `NSWindow` i `NSHostingController`, i només a les seves tres línies; la finestra es crea i es col·loca només
   amb el marc de -20000, -20000, anul·la `constrainFrameRect` i no pot ser la principal ni la clau; i al fitxer no hi ha res que la
-  porti a la pantalla o activi l'app (`makeKey`, `makeMain`, `becomeKey`, `activate(`, `setActivationPolicy`, `orderFront(`,
-  `setFrameOrigin`, `center()`, `setFrameTopLeftPoint`, `cascadeTopLeft`, `unhide`, `requestUserAttention`, `runModal`,
-  `toggleFullScreen`, `zoom(`). `orderFrontRegardless()` sí: no activa l'app ni fa la finestra clau.
+  porti a la pantalla o activi l'app (`makeKey`, `makeMain`, `becomeKey`, `activate(`, `setActivationPolicy`, qualsevol
+  `orderFront`, també `orderFrontRegardless`, `orderBack`, `order(`, `setIsVisible`, `setFrameOrigin`, `center()`,
+  `setFrameTopLeftPoint`, `cascadeTopLeft`, `setFrameUsingName`, `setFrameAutosaveName`, `unhide`, `requestUserAttention`,
+  `runModal`, `toggleFullScreen`, `zoom(` i `performZoom(`, `miniaturize`, `TransformProcessType`, cap panell, ni «Nova
+  pestanya…», que obre el de triar una carpeta). Revisió de la 1.0.6: `orderFrontRegardless()` no cal (sense, les mesures surten
+  iguals) i ja no s'hi deixa; `performZoom`, `order(_:relativeTo:)`, `setFrameUsingName` i `TransformProcessType` hi passaven.
+- **Aquest fitxer de guarda** (`GuardaTests.swift`) només es deixa fora de les guardes per la ruta sencera
+  (`Tests/WarpLaunchCoreTests/GuardaTests.swift`): fins a la revisió de la 1.0.6, qualsevol fitxer amb aquest nom, a qualsevol
+  carpeta, s'hi saltava.
 - **Els bàners de l'editor (1.0.6; `capBanerNoFixaLAlcada`):** cap `struct Baner…` de `WarpLaunchUI` no té `fixedSize()` ni
-  `fixedSize(…vertical: true)`; n'hi ha cinc, i les quatre de bàner passen per `Baner(correcte:`, que acota el text en un
-  `ScrollView`; i les tres columnes de `VistaEditor.swift` porten `.frame(minHeight: 0, maxHeight: .infinity)` (secció 1,
-  «Bàners»).
+  `fixedSize(…vertical:` amb res que no sigui `false` (també partit en línies o amb una variable); n'hi ha cinc, i les quatre de
+  bàner passen per `Baner(correcte:`, que acota el text en un `ScrollView`; i les tres columnes de `VistaEditor.swift` porten
+  `.frame(minHeight: 0, maxHeight: .infinity)`, just a la vista de la columna: el primer modificador de la barra lateral i de
+  l'inspector, i el de la llista just després del `safeAreaInset` dels bàners (secció 1, «Bàners»).
+- **Les altres vistes (revisió de la 1.0.6; `capVistaDeLesColumnesFixaLAlcada`):** les vistes de `WarpLaunchUI` que fixen
+  l'alçada són exactament les d'una llista (`fixenLAlcadaPermeses`, amb quantes vegades): els fulls, la Configuració, la
+  pantalla del permís, l'estat sense configuració (només el fa servir `VistaEditor`, en lloc de la disposició), i `BlocOrdre` i
+  `FilaAvis`, que a l'editor només fan servir els inspectors de la finestra i de la pestanya, dins d'un `Form` (i la
+  Configuració). Una de nova, o una d'aquestes fora d'on és, fa fallar la prova.
 
 - **Actualitzacions (de la 0.32.0 a la 0.32.3 i publicació):** secció 11, apartat 10. Cap excepció de xarxa: a `Sources/` no hi pot
   haver cap crida de xarxa, tampoc al servei; Sparkle les fa des del framework, i només `ServeiActualitzacions.swift` l'importa. Dues

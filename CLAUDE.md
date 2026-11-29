@@ -248,6 +248,12 @@ Els requisits són a `docs/especificacio.md`.
   finestra fora de la pantalla, amb cada bàner a 680 i 900 pt (amb l'inspector i sense) i els quatre alhora; falla amb el codi de la
   1.0.5. És l'única prova amb una finestra (guardes `laFinestraDeLaProvaNoEsVeu` i `capBanerNoFixaLAlcada`). `docs/disseny.md`,
   «Disposició», «Bàners».
+  **Revisió (mateix dia, sense provar a l'app):** cada bàner, com a molt la seva part del 40 % o, si no hi cap, el seu mínim (una
+  línia i els botons, ara mesurats); la llista, com a mínim 140 pt (`VistaEditor.llistaMinima`: amb l'inspector obert a 680, la barra
+  lateral ja no la deixa en 40 pt amb els botons escurçats); la prova també mira l'amplada del text i l'alçada de cada bàner, i la
+  finestra ja no es posa a la pantalla (`orderFrontRegardless` no calia); i guardes més amples (cap panell, `NSAlert` ni
+  `NSRunningApplication` a les proves; `performZoom`, `order(`, `setFrameUsingName`…; `GuardaTests.swift`, per la ruta sencera;
+  `capVistaDeLesColumnesFixaLAlcada`, a totes les vistes de `WarpLaunchUI`).
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a

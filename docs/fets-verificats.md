@@ -825,10 +825,22 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
   uns 140 pt), feia 496 pt d'alt i no deixava cap fila de la llista a la vista. Per això la 1.0.6 també n'acota l'alçada.
 - **Com s'ha comprovat:** amb `swift test`, `PortaConsentiment` i `VistaEditor` en un `NSHostingController` (amb `sizingOptions =
   .minSize`, com l'escena `Window`) dins d'una `NSWindow` a -20000, -20000 que no es deixa moure (`constrainFrameRect`),
-  `orderFrontRegardless` i mai clau ni activada. El procés de `swift test` té la política `.prohibited` (ni Dock ni menú), i la
+  `orderFrontRegardless` (fins a la revisió de la 1.0.6; vegeu sota) i mai clau ni activada. El procés de `swift test` té la política `.prohibited` (ni Dock ni menú), i la
   finestra es dibuixa igualment. Es fa girar `RunLoop.main` fins que la disposició no canvia i es mesuren la mida de les
   `NSSplitView`, les files senceres de cada `NSTableView` fora de la part tapada (`contentInsets` del seu `NSScrollView`: la barra
   d'eines, 52 pt, i els bàners) i les captures amb `cacheDisplay`. Ara és `DisposicioEditorTests`.
+- **La finestra de la prova no cal posar-la a la pantalla (29/11/2026, revisió de la 1.0.6):** sense `orderFrontRegardless`, les 42
+  mesures de `DisposicioEditorTests` surten iguals (comparades línia a línia, amb la crida i sense). Amb la crida, el WindowServer
+  la donava per visible (`onscreen true`, a x ≈ -20000: ho va veure un revisor amb `CGWindowListCopyWindowInfo`; no s'ha tornat a
+  comprovar). Ara la prova no la crida, i la guarda ho prohibeix.
+- **A la finestra de la prova, les animacions d'AppKit no avancen (29/11/2026):** amb la finestra a la pantalla o sense, tancar
+  l'inspector després d'obrir-la no fa res, i obrir-lo el deixa a 0 pt; amb una transacció sense animació
+  (`Transaction.disablesAnimations`), s'obre.
+- **`navigationSplitViewColumnWidth(min:ideal:)` a la columna de detall en limita l'amplada (29/11/2026, macOS 27.2, prova):** a
+  680 pt amb l'inspector obert, `setPosition(320, ofDividerAt: 0)` de la `NSSplitView` de la barra lateral la deixa a 220 amb un
+  mínim de 140; sense, la barra passa a 320, la llista a 40 pt (els botons dels bàners, de 19 a 25 pt d'ample) i les `NSSplitView`
+  a 681 pt. Amb la barra lateral a 320 i l'inspector tancat, obrir-lo fa la finestra de 1.000 pt (la llista en conserva 360), amb el
+  mínim i sense. No s'ha arrossegat el separador amb el ratolí.
 - **De passada:** la llista de pestanyes és un `NSScrollView` de tota l'amplada de la finestra, amb marges (`contentInsets`) de la
   barra lateral, l'inspector, la barra d'eines i el `safeAreaInset`. L'arbre d'accessibilitat de SwiftUI és buit sense cap client
   (només un `AXGroup`): els botons es troben per la vista del seu anell del focus (`_FocusRingView`), que fa la mida del botó (24 pt
