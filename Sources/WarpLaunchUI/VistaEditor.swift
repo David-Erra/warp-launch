@@ -119,10 +119,21 @@ private struct Disposicio: View {
     @Bindable var editor: Editor
     let inici: String
     let carpetaDeProva: String?
+    /// L'alçada de la columna de la llista (`AlcadaBaners`). Abans de mesurar-la, cap. Sense `@State` (una macro que les Command
+    /// Line Tools no tenen).
+    var alcadaColumna = State<CGFloat?>(initialValue: nil)
+
+    /// Quants bàners hi ha a dalt de la llista.
+    private var nombreDeBaners: Int {
+        [editor.obertura?.resultat != nil, editor.resultatWarp != nil, editor.errorDesat != nil, !editor.avisosFormat.isEmpty]
+            .filter { $0 }.count
+    }
 
     var body: some View {
         NavigationSplitView {
             BarraLateral(editor: editor, carpetaDeProva: carpetaDeProva)
+                // La mateixa xarxa de seguretat que la llista (1.0.6).
+                .frame(minHeight: 0, maxHeight: .infinity)
                 .navigationSplitViewColumnWidth(min: VistaEditor.barraLateralMinima, ideal: VistaEditor.barraLateralIdeal,
                                                 max: VistaEditor.barraLateralMaxima)
                 // El full de «Lliga amb Warp…»: aquí, perquè la llista ja porta el d'obrir i `VistaEditor`, el d'importar.
@@ -135,22 +146,29 @@ private struct Disposicio: View {
         } detail: {
             LlistaPestanyes(editor: editor, inici: inici, novaPestanya: { editor.demanaPestanyaNova() })
                 .safeAreaInset(edge: .top, spacing: 0) {
+                    // Cada bàner, com a molt la seva part de la columna (`AlcadaBaners`): la llista sempre conserva files.
+                    let alcada = AlcadaBaners.text(columna: alcadaColumna.wrappedValue, nombre: nombreDeBaners)
                     VStack(spacing: 0) {
                         if let obertura = editor.obertura, let resultat = obertura.resultat {
-                            BanerObertura(resultat: resultat) { obertura.descartaResultat() }
+                            BanerObertura(resultat: resultat, alcadaMaxima: alcada) { obertura.descartaResultat() }
                         }
                         // «Actualitza l'estat de Warp» (1.0.5): què ha canviat a la configuració, o per què no.
                         if let resultat = editor.resultatWarp {
-                            BanerPosadaAlDia(resultat: resultat) { editor.descartaResultatWarp() }
+                            BanerPosadaAlDia(resultat: resultat, alcadaMaxima: alcada) { editor.descartaResultatWarp() }
                         }
                         if let error = editor.errorDesat {
-                            BanerDesat(error: error, editor: editor)
+                            BanerDesat(error: error, editor: editor, alcadaMaxima: alcada)
                         }
                         if !editor.avisosFormat.isEmpty {
-                            BanerFormat(editor: editor)
+                            BanerFormat(editor: editor, alcadaMaxima: alcada)
                         }
                     }
                 }
+                // La xarxa de seguretat (1.0.6): el que hi ha a la columna no en pot fer créixer l'alçada mínima per sobre de la
+                // finestra. Sense, un text que no es pot retallar feia les columnes de milers de punts, i l'editor quedava en blanc.
+                .frame(minHeight: 0, maxHeight: .infinity)
+                // L'alçada de la columna, per als bàners. Després del marc: no depèn del que hi ha a dins.
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alcadaColumna.wrappedValue = $0 }
                 // Cada botó sobre la columna on actua (mac-design, «Toolbar that follows the columns»): «+» sobre la
                 // llista, i el de l'inspector, a la barra de l'inspector.
                 .toolbar {
@@ -190,6 +208,8 @@ private struct Disposicio: View {
         }
         .inspector(isPresented: $editor.mostraInspector) {
             VistaInspector(editor: editor, inici: inici)
+                // La mateixa xarxa de seguretat que la llista (1.0.6).
+                .frame(minHeight: 0, maxHeight: .infinity)
                 .inspectorColumnWidth(min: VistaEditor.inspectorMinim, ideal: VistaEditor.inspectorIdeal, max: VistaEditor.inspectorMaxim)
                 .toolbar {
                     ToolbarSpacer(.flexible)
@@ -699,12 +719,14 @@ private struct CampNom: View {
 private struct BanerDesat: View {
     let error: ErrorMagatzem
     let editor: Editor
+    let alcadaMaxima: CGFloat
 
     var body: some View {
-        HStack(spacing: 8) {
+        Baner(correcte: false, alcadaMaxima: alcadaMaxima) {
             Label(titol, systemImage: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
-            Spacer()
+                .textSelection(.enabled)
+        } botons: {
             if error == .modificadaFora {
                 Button(t("Torna a carregar")) { editor.carrega() }
                     .help(t("Descarta els canvis d'aquí i llegeix el fitxer tal com és ara"))
@@ -712,9 +734,6 @@ private struct BanerDesat: View {
                 Button(t("Torna-ho a provar")) { editor.desaSiCal() }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.orange.opacity(0.12))
         .help(error.description)
     }
 
@@ -727,18 +746,20 @@ private struct BanerDesat: View {
 /// el primer desat les faci desaparèixer del fitxer (en queda una còpia a `copies/`).
 private struct BanerFormat: View {
     let editor: Editor
+    let alcadaMaxima: CGFloat
     private var mostra = State(initialValue: false)
 
-    init(editor: Editor) {
+    init(editor: Editor, alcadaMaxima: CGFloat) {
         self.editor = editor
+        self.alcadaMaxima = alcadaMaxima
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        Baner(correcte: false, alcadaMaxima: alcadaMaxima) {
             Label(t("En llegir el fitxer s'han corregit \(editor.avisosFormat.count) coses. Abans de desar se'n fa una còpia."),
                   systemImage: "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
-            Spacer()
+        } botons: {
             Button(t("Mostra-les")) { mostra.wrappedValue = true }
                 .popover(isPresented: mostra.projectedValue) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -752,43 +773,35 @@ private struct BanerFormat: View {
                 }
             Button(t("D'acord")) { editor.descartaAvisosFormat() }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(.orange.opacity(0.12))
     }
 }
 
 /// El bàner d'«Actualitza l'estat de Warp» (1.0.5): què ha canviat a la configuració, o per què no; i, plegades, les notes de
-/// les pestanyes noves, com al full d'importar (una pestanya dividida, una conversa concreta que passa a continuar…).
+/// les pestanyes noves, com al full d'importar (una pestanya dividida, una conversa concreta que passa a continuar…). Les notes
+/// desplegades també van dins del text que es desplaça (1.0.6, `Baner`).
 private struct BanerPosadaAlDia: View {
     let resultat: Editor.ResultatWarp
+    let alcadaMaxima: CGFloat
     let descarta: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(resultat.text, systemImage: resultat.correcte ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .symbolRenderingMode(.multicolor)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !resultat.notes.isEmpty {
-                    DisclosureGroup(t("\(resultat.notes.count) notes")) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            ForEach(Array(resultat.notes.enumerated()), id: \.offset) { _, nota in
-                                Text(nota)
-                                    .foregroundStyle(.secondary)
-                                    .textSelection(.enabled)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+        Baner(correcte: resultat.correcte, alcadaMaxima: alcadaMaxima) {
+            Label(resultat.text, systemImage: resultat.correcte ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .symbolRenderingMode(.multicolor)
+                .textSelection(.enabled)
+            if !resultat.notes.isEmpty {
+                DisclosureGroup(t("\(resultat.notes.count) notes")) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(resultat.notes.enumerated()), id: \.offset) { _, nota in
+                            Text(nota)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
                         }
                     }
                 }
             }
-            Spacer()
+        } botons: {
             Button(t("D'acord"), action: descarta)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(resultat.correcte ? Color.green.opacity(0.10) : Color.orange.opacity(0.12))
     }
 }

@@ -321,21 +321,19 @@ struct FullObertura: View {
     }
 }
 
-/// Després d'obrir: què ha passat, a dalt de la llista, fins que es tanca.
+/// Després d'obrir: què ha passat, a dalt de la llista, fins que es tanca. El text, com a molt `alcadaMaxima` (1.0.6, `Baner`).
 struct BanerObertura: View {
     let resultat: Obertura.Resultat
+    let alcadaMaxima: CGFloat
     let descarta: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        Baner(correcte: resultat.correcte, alcadaMaxima: alcadaMaxima) {
             Label(resultat.text, systemImage: resultat.correcte ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .symbolRenderingMode(.multicolor)
                 .textSelection(.enabled)
-            Spacer()
+        } botons: {
             Button(t("D'acord"), action: descarta)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(resultat.correcte ? Color.green.opacity(0.10) : Color.orange.opacity(0.12))
     }
 }

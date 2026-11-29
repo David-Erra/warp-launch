@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// Un bàner de dalt de la llista de pestanyes (1.0.6; docs/disseny.md, «Disposició», «Bàners»): la icona i el text a l'esquerra,
+/// amb tota l'amplada que deixen els botons, i els botons a la dreta, sempre sencers.
+///
+/// El text no fa créixer mai la columna: com a molt `alcadaMaxima` pt, i el que no hi cap es desplaça dins del bàner. **Cap
+/// `fixedSize` vertical** (guarda `capBanerNoFixaLAlcada`): `NavigationSplitView` demana l'alçada mínima de la columna amb una
+/// amplada gairebé nul·la, i un text que no es pot retallar hi surt amb una lletra per línia. Amb la 1.0.5, el text del permís
+/// feia 4.584 pt d'alt, les columnes passaven a fer aquella alçada i la finestra de l'editor quedava en blanc
+/// (docs/fets-verificats.md). Aquí el text va dins d'un `ScrollView`, que no passa la seva alçada a la columna, i el marc és el
+/// del text mesurat a l'amplada de debò (`onGeometryChange`), retallat a `alcadaMaxima`.
+struct Baner<Contingut: View, Botons: View>: View {
+    let correcte: Bool
+    let alcadaMaxima: CGFloat
+    let contingut: Contingut
+    let botons: Botons
+    /// L'alçada del text a l'amplada del bàner. Abans de mesurar-la, la màxima. Sense `@State`: amb aquest SDK, l'atribut és una
+    /// macro de SwiftUI que les Command Line Tools no tenen.
+    private var alcadaText = State<CGFloat?>(initialValue: nil)
+
+    init(correcte: Bool, alcadaMaxima: CGFloat, @ViewBuilder contingut: () -> Contingut, @ViewBuilder botons: () -> Botons) {
+        self.correcte = correcte
+        self.alcadaMaxima = alcadaMaxima
+        self.contingut = contingut()
+        self.botons = botons()
+    }
+
+    /// L'amplada a partir de la qual el text va al costat dels botons. Més estret (a 680 pt amb l'inspector obert, la columna en
+    /// fa uns 140), els botons van a sota del text, en fila o un sota l'altre, i si encara no hi caben, petits: sempre sencers.
+    static var ampladaMinimaText: CGFloat { 140 }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                text(alcadaMaxima)
+                    .frame(minWidth: Self.ampladaMinimaText, idealWidth: Self.ampladaMinimaText, maxWidth: .infinity)
+                botonsEnFila
+                    .layoutPriority(1)
+            }
+            .padding(.horizontal, 12)
+            // A sota, els botons es mengen una part de l'alçada del text: el bàner sencer fa el mateix.
+            VStack(alignment: .trailing, spacing: 6) {
+                text(max(AlcadaBaners.textMinim, alcadaMaxima - AlcadaBaners.botonsASota))
+                ViewThatFits(in: .horizontal) {
+                    botonsEnFila
+                    botonsEnColumna
+                    botonsEnColumna
+                        .controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 8)
+        }
+        .padding(.vertical, AlcadaBaners.vora)
+        .background(correcte ? Color.green.opacity(0.10) : Color.orange.opacity(0.12))
+    }
+
+    /// El text, amb tota l'amplada que li deixen, i com a molt `maxim` d'alt: el que no hi cap es desplaça.
+    private func text(_ maxim: CGFloat) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 4) {
+                contingut
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { alcadaText.wrappedValue = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        // Si no hi cap, les barres es mostren un moment: hi ha més text.
+        .scrollIndicatorsFlash(trigger: alcadaText.wrappedValue)
+        .frame(height: min(alcadaText.wrappedValue ?? maxim, maxim))
+    }
+
+    private var botonsEnFila: some View {
+        HStack(spacing: 8) {
+            botons
+        }
+    }
+
+    private var botonsEnColumna: some View {
+        VStack(alignment: .trailing, spacing: 6) {
+            botons
+        }
+    }
+}
+
+/// Quant poden fer els bàners (1.0.6): entre tots, com a molt una part de la columna, perquè la llista sempre conservi files a la
+/// vista, també amb la finestra al mínim (680 × 412, amb l'inspector) i els quatre bàners alhora.
+enum AlcadaBaners {
+    /// El text d'un bàner, com a molt: unes 7 línies.
+    static let textMaxim: CGFloat = 112
+    /// I com a mínim, encara que no hi càpiga: una línia.
+    static let textMinim: CGFloat = 16
+    /// El que ocupen els botons quan van a sota del text (un botó, 24 pt, i la separació).
+    static let botonsASota: CGFloat = 30
+    /// La part de la columna que poden fer tots els bàners junts.
+    static let partDeLaColumna: CGFloat = 0.4
+    /// La vora de dalt i la de baix de cada bàner.
+    static let vora: CGFloat = 8
+
+    /// L'alçada màxima del text de cada bàner, amb `nombre` bàners en una columna de `columna` pt (sense mesurar, la màxima).
+    static func text(columna: CGFloat?, nombre: Int) -> CGFloat {
+        guard let columna, columna > 0, nombre > 0 else { return textMaxim }
+        return min(textMaxim, max(textMinim, columna * partDeLaColumna / CGFloat(nombre) - 2 * vora))
+    }
+}
