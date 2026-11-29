@@ -37,6 +37,35 @@ Una sola finestra d'editor (`Window` amb id `editor`): `NavigationSplitView` amb
   - Cap finestra, i «Res per revisar».
 - **Cap focus en obrir** l'editor ni els fulls (modificador propi; `.noInitialFocus()` és de la plantilla de BAMA).
 
+#### Bàners (1.0.6)
+
+A dalt de la llista, en un `safeAreaInset` de la columna, hi pot haver fins a quatre bàners: el resultat d'obrir (`BanerObertura`),
+el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5), un desat que ha fallat (`BanerDesat`) i els avisos del format
+(`BanerFormat`). Amb la 1.0.5, el segon deixava **tota la finestra de l'editor en blanc** (l'autor, 29/11/2026; el fet, a
+`docs/fets-verificats.md`, «SwiftUI: l'alçada mínima de les columnes»).
+
+- **La norma: cap `fixedSize` vertical en una vista que no es desplaça dins d'una columna de `NavigationSplitView`** (tampoc
+  `fixedSize()`, que fixa les dues). `NavigationSplitView` demana l'alçada mínima de cada columna amb una amplada gairebé nul·la:
+  un text que no es pot retallar hi surt amb una lletra per línia, les `NSSplitView` passen a fer milers de punts i es veu el tros
+  del mig, buit. Dins d'una vista que es desplaça (un `Form`, un `ScrollView`) no compta: el desplaçament no passa l'alçada del
+  contingut a la columna. Guarda: `capBanerNoFixaLAlcada`, per a les `struct Baner…`.
+- **El bàner, acotat (`Baner`).** Tots quatre passen per `Baner`: la icona i el text a l'esquerra, amb tota l'amplada que deixen els
+  botons, dins d'un `ScrollView` de l'alçada del text (mesurada a l'amplada de debò amb `onGeometryChange`), com a molt 112 pt (unes
+  7 línies); el que no hi cap es desplaça (i les barres de desplaçament es mostren un moment, `scrollIndicatorsFlash`: no s'ha vist a
+  l'app). Amb diversos bàners, els textos es reparteixen el 40 % de l'alçada de la columna, menys les vores (`AlcadaBaners`; cada
+  un, com a mínim una línia, 16 pt). Les notes desplegades de la posada al dia també es desplacen a dins.
+- **Els botons, sempre sencers.** Al costat del text si li deixen 140 pt; si no (a 680 pt amb l'inspector obert, la columna en fa
+  uns 140), a sota, en fila, un sota l'altre o, si encara no hi caben, petits (`controlSize(.small)`): a 140 pt, «Torna-ho a
+  provar» (132 pt) només hi cap petit (114). Amb els botons a sota, el text fa 30 pt menys: el bàner sencer fa el mateix.
+- **La xarxa de seguretat:** la llista (després del `safeAreaInset`), la barra lateral i l'inspector porten `.frame(minHeight: 0,
+  maxHeight: .infinity)`. Amb un text amb `fixedSize` vertical posat expressament al bàner o a la barra lateral, la finestra ja no
+  queda en blanc (sense la de la barra lateral, sí: 4.584 pt).
+- **Prova:** `DisposicioEditorTests` dibuixa `VistaEditor` en una finestra de debò fora de la pantalla (a -20000, -20000; mai la
+  principal ni la clau; sense activar l'app ni canviar-ne la política) i mesura l'alçada de les `NSSplitView`, les files senceres de
+  les dues llistes que no tapa res i els botons dels bàners (sencers i dins de la columna). Cada bàner a 680 i 900 pt, amb
+  l'inspector obert i tancat, amb el text del permís en la llengua on és més ample (l'alemany), i els quatre alhora a 412 pt d'alt
+  (680 pt amb l'inspector i sense, i 900 amb l'inspector). Uns 12 s sola, i uns 15 dins de la suite. Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5, falla (61 problemes).
+
 ### Arrossegar
 
 - Es pot arrossegar una pestanya, o diverses, per reordenar-les dins de la finestra o per moure-les a una altra
@@ -431,7 +460,8 @@ Una prova llegeix el codi del repo (`#filePath`) i falla si:
   amb `dropConfiguration` (`PaquetTests.laFilaDeLaFinestraDecideixEnArrossegar`);
 - a `Tests/` hi ha `ProcessosDelSistema`, `rutaPerDefecte`, `carpetaPerDefecte`, `.config/warp-launch`, la carpeta d'inici de debò per
   qualsevol camí (`homeDirectoryForCurrentUser`, `NSHomeDirectory`, `URL.homeDirectory`, `expandingTildeInPath`, `getenv(`,
-  `environment["HOME"]`, `getpwuid`; 08/11/2026), `NSApp`, `NSApplication`, `NSWindow`, `NSHostingView`, `NSPasteboard` o
+  `environment["HOME"]`, `getpwuid`; 08/11/2026), `NSApp`, `NSApplication`, `NSWindow`, `NSHostingController` (aquests tres,
+  només a les seves tres línies de `DisposicioEditorTests`, 1.0.6), `NSHostingView`, `NSPasteboard` o
   `PortaRetallsSistema.enganxa/hiHaPestanyes/escriu` (el porta-retalls d'en David). Tampoc `AjustRestauracio(` sense una ruta
   de prova, ni `LectorTranscripcions(` o `LectorConfianca(` (també amb `.init(`) sense ruta. `Lector`, `LectorWarp` i
   `LectorAjustosWarp` ja no tenen cap valor per defecte (ronda 6, decisió 7): una prova que s'oblidi una ruta no compila, i
@@ -482,6 +512,16 @@ Una prova llegeix el codi del repo (`#filePath`) i falla si:
   servir cap. Les que només llegeixen (`getxattr`, `getattrlist`, `attributesOfItem`, `resourceValues`) no hi compten.
 - l'app no llegeix Warp amb `Lector.llegeixDeLApp` a les dues lectures de `WarpLaunchApp.swift`
   (`lAppLlegeixWarpAmbLaLecturaDeLApp`, 0.31.2).
+- **La finestra de la prova de la disposició (1.0.6; `laFinestraDeLaProvaNoEsVeu`):** `DisposicioEditorTests` és l'única prova
+  amb `NSApplication`, `NSWindow` i `NSHostingController`, i només a les seves tres línies; la finestra es crea i es col·loca només
+  amb el marc de -20000, -20000, anul·la `constrainFrameRect` i no pot ser la principal ni la clau; i al fitxer no hi ha res que la
+  porti a la pantalla o activi l'app (`makeKey`, `makeMain`, `becomeKey`, `activate(`, `setActivationPolicy`, `orderFront(`,
+  `setFrameOrigin`, `center()`, `setFrameTopLeftPoint`, `cascadeTopLeft`, `unhide`, `requestUserAttention`, `runModal`,
+  `toggleFullScreen`, `zoom(`). `orderFrontRegardless()` sí: no activa l'app ni fa la finestra clau.
+- **Els bàners de l'editor (1.0.6; `capBanerNoFixaLAlcada`):** cap `struct Baner…` de `WarpLaunchUI` no té `fixedSize()` ni
+  `fixedSize(…vertical: true)`; n'hi ha cinc, i les quatre de bàner passen per `Baner(correcte:`, que acota el text en un
+  `ScrollView`; i les tres columnes de `VistaEditor.swift` porten `.frame(minHeight: 0, maxHeight: .infinity)` (secció 1,
+  «Bàners»).
 
 - **Actualitzacions (de la 0.32.0 a la 0.32.3 i publicació):** secció 11, apartat 10. Cap excepció de xarxa: a `Sources/` no hi pot
   haver cap crida de xarxa, tampoc al servei; Sparkle les fa des del framework, i només `ServeiActualitzacions.swift` l'importa. Dues
@@ -1177,6 +1217,7 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
   sota, plegades, les notes de les pestanyes noves, com al full d'importar (una pestanya dividida que en perd un Claude, `--resume`
   que passa a continuar, el primer missatge, la carpeta de Claude). Al menú de la icona, una línia curta («…: 3 finestres canviades»)
   que obre l'editor: un ítem de menú no es parteix. Desfer o refer el pas, o tornar a carregar la configuració, treu el bàner.
+  Des de la 1.0.6, el bàner és acotat (secció 1, «Bàners»): amb la 1.0.5, el seu `fixedSize` vertical deixava l'editor en blanc.
 - **Límit:** una pestanya d'una finestra oberta que no es reconeix (canviada de títol i de carpeta a Warp, sense lligam) surt com a
   tancada i com a nova: perd les seves opcions de Claude (⌘Z la torna).
 

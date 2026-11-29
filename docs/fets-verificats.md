@@ -801,6 +801,40 @@ Mesurat amb un programa a part, sense mostrar cap finestra, per a la 0.30.2 (`Vi
 - **Amb `.windowResizability(.contentSize)` a l'escena,** la finestra pren la mida del contingut (la mínima i la màxima són
   iguals) i canvia de mida sola quan el contingut canvia: en canviar de pestanya d'un `TabView`, o quan una pestanya creix.
 
+## SwiftUI: l'alçada mínima de les columnes de `NavigationSplitView` (29/11/2026, macOS 27.2)
+
+**Vist a l'app per l'autor amb la 1.0.5 (29/11/2026):** després d'«Actualitza l'estat de Warp», tota la finestra de l'editor queda en
+blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`docs/disseny.md`, secció 1, «Bàners»).
+
+- **`NavigationSplitView` demana l'alçada mínima de cada columna amb una amplada gairebé nul·la.** Un text amb
+  `.fixedSize(horizontal: false, vertical: true)` en una vista que no es desplaça (el bàner de la 1.0.5, en el `safeAreaInset` de la
+  llista) hi surt amb un caràcter per línia, uns 13 pt per caràcter. Les dues `NSSplitView` (barra lateral i llista, i llista i
+  inspector) passen a fer aquella alçada dins d'una finestra de 560 pt, el contingut queda centrat i es veu el tros del mig, buit (0
+  files a la vista a les dues llistes). Xifres de la 1.0.5, en català: el text del permís (336 caràcters), 4.584 pt; «configuració
+  de prova» (97), 1.464; «1 pestanya tancada» (71), 1.096; «La configuració ja és igual que Warp.» (37), 616. Amb la prova nova sobre
+  el codi de la 1.0.5: el permís en alemany, 5.288 pt; una posada al dia amb canvis i tres notes, 2.205; els quatre bàners alhora,
+  5.382. Sense el bàner, torna a estar bé.
+- **Variants mesurades:** sense el `fixedSize`, no passa; els bàners en un `VStack` fora del `safeAreaInset`, amb el `fixedSize`, sí
+  que passa; `.frame(minHeight: 0, maxHeight: .infinity)` a la columna després del `safeAreaInset` evita el buit, però amb el
+  `fixedSize` el bàner desborda la columna (a 680 pt amb l'inspector, el «D'acord» queda fora). **Dins d'un `ScrollView` (o d'un
+  `Form`), el `fixedSize` no compta:** el desplaçament no passa l'alçada del contingut a la columna.
+- **La xarxa de seguretat de la 1.0.6** (`.frame(minHeight: 0, maxHeight: .infinity)` a les tres columnes): amb un text amb
+  `fixedSize` vertical posat expressament al bàner i un altre al peu de la barra lateral (només per a la prova), les `NSSplitView`
+  fan 560 pt; traient només la de la barra lateral, 4.584 pt i 0 files.
+- **Sense `fixedSize`, un text llarg també tapa la llista:** el bàner d'obrir de la 1.0.5, a 680 pt amb l'inspector (la columna fa
+  uns 140 pt), feia 496 pt d'alt i no deixava cap fila de la llista a la vista. Per això la 1.0.6 també n'acota l'alçada.
+- **Com s'ha comprovat:** amb `swift test`, `PortaConsentiment` i `VistaEditor` en un `NSHostingController` (amb `sizingOptions =
+  .minSize`, com l'escena `Window`) dins d'una `NSWindow` a -20000, -20000 que no es deixa moure (`constrainFrameRect`),
+  `orderFrontRegardless` i mai clau ni activada. El procés de `swift test` té la política `.prohibited` (ni Dock ni menú), i la
+  finestra es dibuixa igualment. Es fa girar `RunLoop.main` fins que la disposició no canvia i es mesuren la mida de les
+  `NSSplitView`, les files senceres de cada `NSTableView` fora de la part tapada (`contentInsets` del seu `NSScrollView`: la barra
+  d'eines, 52 pt, i els bàners) i les captures amb `cacheDisplay`. Ara és `DisposicioEditorTests`.
+- **De passada:** la llista de pestanyes és un `NSScrollView` de tota l'amplada de la finestra, amb marges (`contentInsets`) de la
+  barra lateral, l'inspector, la barra d'eines i el `safeAreaInset`. L'arbre d'accessibilitat de SwiftUI és buit sense cap client
+  (només un `AXGroup`): els botons es troben per la vista del seu anell del focus (`_FocusRingView`), que fa la mida del botó (24 pt
+  d'alt; 20 amb `controlSize(.small)`; «Torna-ho a provar», 132 pt, i petit, 114). Les vistes de vidre (la barra lateral i
+  l'inspector) surten en blanc a `cacheDisplay`.
+
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 
 - **`\b` a les `Regex` de Swift** fa servir per defecte el límit de paraula d'Unicode (UAX #29), on un punt entre dues lletres no

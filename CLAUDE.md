@@ -239,6 +239,15 @@ Els requisits són a `docs/especificacio.md`.
   **Revisió (mateix dia, sense provar a l'app):** les pestanyes només de terminal amb el shell viu i sense pane ja no es dupliquen; una
   marca només val a la carpeta de la pestanya o amb el seu títol (una línia de l'historial no mou res); una carpeta comuna sense títol
   propi no tria la finestra de Warp d'una de tancada; i, si s'acaba de tancar una pestanya, el text diu que cal esperar 1 minut.
+- **1.0.6 (29/11/2026, al codi; sense provar a l'app): l'editor ja no queda en blanc per un bàner.** Amb la 1.0.5, l'autor va veure
+  tota la finestra buida després d'«Actualitza l'estat de Warp»: el `fixedSize` vertical del bàner nou feia les columnes de milers de
+  punts (el text del permís, 4.584 pt) perquè `NavigationSplitView` en demana l'alçada mínima amb una amplada gairebé nul·la
+  (`docs/fets-verificats.md`). Ara els quatre bàners passen per `Baner`: el text, com a molt 112 pt (amb diversos, es reparteixen el 40 %
+  de la columna) i el que no hi cap es desplaça; els botons, sempre sencers (en una columna estreta, a sota del text). Les tres columnes
+  porten una xarxa de seguretat (`.frame(minHeight: 0, maxHeight: .infinity)`). Prova nova, `DisposicioEditorTests`: l'editor en una
+  finestra fora de la pantalla, amb cada bàner a 680 i 900 pt (amb l'inspector i sense) i els quatre alhora; falla amb el codi de la
+  1.0.5. És l'única prova amb una finestra (guardes `laFinestraDeLaProvaNoEsVeu` i `capBanerNoFixaLAlcada`). `docs/disseny.md`,
+  «Disposició», «Bàners».
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a
@@ -362,7 +371,7 @@ scripts/genera-imatge.sh "<prompt>" <sortida.png> [1:1]   # imatge amb nano-bana
 | `Sources/WarpLaunchApp/` | App de barra de menú, prima: escenes, activació i Dock (executable `WarpLaunch`, `--config <carpeta>`); `ServeiActualitzacions.swift`, l'únic que importa Sparkle |
 | `Sources/WarpLaunchCLI/` | Comanda `warp-launch`: només hi posa els valors reals; la lògica és a `OrdreCLI` (core), que es prova amb fixtures |
 | `Tests/WarpLaunchCoreTests/` | Proves `swift-testing`, sempre amb dades fictícies; inclou la prova de guarda (`GuardaTests`) |
-| `Tests/WarpLaunchUITests/` | Proves del model de l'editor, amb carpetes temporals |
+| `Tests/WarpLaunchUITests/` | Proves del model de l'editor, amb carpetes temporals; `DisposicioEditorTests` (1.0.6) dibuixa l'editor en una finestra fora de la pantalla, l'única prova amb finestra |
 | `Recursos/Info.plist` | Plantilla del bundle (`LSUIElement`; la versió surt de `VERSION`); `ca.lproj` i `en.lproj` per als menús que posa macOS |
 | `Recursos/Actualitzacions.plist` | L'adreça de les actualitzacions i la clau pública (pas 11, 0.33.0; una guarda en fixa els valors): només les porta la còpia que es compila amb `--amb-feed`, la que es publica |
 | `scripts/` | `test.sh` (proves), `build-app.sh` (empaqueta i signa el `.app`), `instal·la.sh` (el copia a `/Applications`, també des de GitHub), `publica.sh` (publica la versió a GitHub i posa al dia la recepta de Homebrew), `verifica-signatura.swift` (comprova la signatura del zip amb la clau pública de l'app), `warp-restauracio.sh` (regla 7), `genera-imatge.sh` (nano-banana) i `icona-*` (icona; `icona-dibuixa.swift` en dibuixa les capes) |
