@@ -336,6 +336,19 @@ private final class Banc {
         return m
     }
 
+    /// Sense la llista (revisió de la 1.0.7): el text de cada bàner (els `ScrollView` que no són una llista), a la finestra. També
+    /// en desa la captura, com `mesura`.
+    func textosDeBaner(_ etiqueta: String) -> [CGRect] {
+        guard let vista = finestra?.contentView else { return [] }
+        var textos: [CGRect] = []
+        recorre(vista) { v in
+            if let s = v as? NSScrollView, !(s.documentView is NSTableView) { textos.append(s.convert(s.bounds, to: nil)) }
+        }
+        print("[\(etiqueta)] bàners \(textos)")
+        desaImatge(etiqueta)
+        return textos
+    }
+
     private func ancestre(de v: NSView, que condicio: (NSView) -> Bool) -> NSView? {
         var actual = v.superview
         while let a = actual {
@@ -361,8 +374,7 @@ private final class Banc {
     func comencaLActualitzacio(sourceLocation: SourceLocation = #_sourceLocation) async {
         let porta = Porta(), editor = self.editor
         actualitzacio = (porta, Task { await editor.ambActualitzacioWarp { await porta.espera() } })
-        await esperaQue { editor.actualitzantWarp }
-        #expect(editor.actualitzantWarp, "l'actualització no ha començat", sourceLocation: sourceLocation)
+        #expect(await esperaQue { editor.actualitzantWarp }, "l'actualització no ha començat", sourceLocation: sourceLocation)
         estabilitza(sourceLocation: sourceLocation)
     }
 
@@ -526,7 +538,8 @@ private extension Mides {
         #expect(b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
         let llegint = b.mesura("\(nom): llegint Warp")
         comprova(llegint, botons: [], baners: 1, senseBotons: 1)
-        // Les dues línies, senceres: no es desplacen.
+        // Les dues línies, senceres: no es desplacen. Aquí, en català (els textos de la vista surten en la llengua de les proves);
+        // en les 10 llengües, `AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua`.
         #expect(llegint.baners.first.map { $0.text.height >= 2 * AlcadaBaners.textMinim && $0.text.height < AlcadaBaners.textMaxim } == true,
                 "\(llegint)")
         await b.acabaLActualitzacio()
@@ -586,6 +599,42 @@ private extension Mides {
         comprova(b.mesura("\(Int(amplada))×412 \(inspector ? "amb" : "sense") inspector: els tres d'abans"),
                  botons: [dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord], baners: 3)
         try b.desaBe()
+    }
+
+    /// Revisió de la 1.0.7: sense la llista (sense configuració, el primer ús, o amb el fitxer que no es pot llegir), «Actualitza
+    /// l'estat de Warp» del menú Arxiu també treballa uns segons: el bàner de progrés va a dalt de tot, amb tota l'amplada i les
+    /// dues línies senceres, i en acabar desapareix. Abans, l'editor no ensenyava res.
+    @Test(arguments: [false, true])
+    func elBanerDeProgresSenseLlista(ambError: Bool) async throws {
+        let b = try Banc()
+        if ambError {
+            try Data("{".utf8).write(to: b.magatzem.fitxer)
+        } else {
+            try FileManager.default.removeItem(at: b.magatzem.fitxer)
+        }
+        b.editor.carrega()
+        if ambError {
+            guard case .error = b.editor.estat else { Issue.record("\(b.editor.estat)"); return }
+        } else {
+            #expect(b.editor.estat == .senseConfiguracio)
+        }
+        b.obre(amplada: 680)
+        defer { b.tanca() }
+        let nom = ambError ? "amb un error" : "sense configuració"
+        #expect(b.textosDeBaner(nom).isEmpty)
+
+        await b.comencaLActualitzacio()
+        let textos = b.textosDeBaner("\(nom): llegint Warp")
+        try #require(textos.count == 1, "\(textos)")
+        let text = textos[0], visible = try #require(b.finestra?.contentLayoutRect)
+        // A dalt de tot, amb la vora; d'una vora a l'altra; les dues línies, senceres.
+        #expect(abs(text.maxY - (visible.maxY - AlcadaBaners.vora)) <= 1, "\(text) a \(visible)")
+        #expect(abs(text.minX - AlcadaBaners.voraLateral) <= 1 && abs(text.maxX - (visible.maxX - AlcadaBaners.voraLateral)) <= 1,
+                "\(text) a \(visible)")
+        #expect(text.height >= 2 * AlcadaBaners.textMinim && text.height < AlcadaBaners.textMaxim, "\(text)")
+
+        await b.acabaLActualitzacio()
+        #expect(b.textosDeBaner("\(nom): llegit").isEmpty)
     }
 
     /// La barra lateral, eixamplada al màxim (320 pt) a la finestra més estreta: amb l'inspector obert, no s'hi pot eixamplar i la

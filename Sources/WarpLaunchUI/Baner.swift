@@ -55,7 +55,7 @@ struct Baner<Contingut: View, Botons: View>: View {
                 ambBotons
             } else {
                 text(alcadaMaxima)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, AlcadaBaners.voraLateral)
             }
         }
         .padding(.vertical, AlcadaBaners.vora)
@@ -70,7 +70,7 @@ struct Baner<Contingut: View, Botons: View>: View {
                 botonsEnFila
                     .layoutPriority(1)
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, AlcadaBaners.voraLateral)
             // A sota, els botons (els que hi ha, mesurats) es mengen una part de l'alçada del text: el bàner sencer fa el mateix.
             VStack(alignment: .trailing, spacing: AlcadaBaners.separacioBotons) {
                 text(AlcadaBaners.textAmbBotonsASota(alcadaMaxima, botons: alcadaBotons.wrappedValue))
@@ -147,6 +147,9 @@ enum AlcadaBaners {
     static let partDeLaColumna: CGFloat = 0.4
     /// La vora de dalt i la de baix de cada bàner.
     static let vora: CGFloat = 8
+    /// La de l'esquerra i la de la dreta, amb els botons al costat del text o sense botons (el de progrés, 1.0.7). Amb els botons a
+    /// sota, 8.
+    static let voraLateral: CGFloat = 12
 
     /// L'alçada màxima del text de cada bàner amb els botons al costat, amb `nombre` bàners en una columna de `columna` pt: la
     /// seva part, menys les vores (sense mesurar, la màxima). Amb els botons a sota, `textAmbBotonsASota`.

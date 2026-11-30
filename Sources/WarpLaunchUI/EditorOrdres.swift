@@ -91,9 +91,10 @@ extension Editor {
     /// Importa de Warp…: amb configuració o sense, i sense cap full ni diàleg obert. El full llegeix Warp amb les finestres, que
     /// activa uns segons la restauració (D19): per això, no mentre s'obre res a Warp ni mentre s'aplica una actualització
     /// (`Obertura.impedeixRefresc`). I tampoc amb el full d'obrir a la vista, encara que només esperi el clic: «Obre» començaria
-    /// a obrir amb la lectura a mig fer.
+    /// a obrir amb la lectura a mig fer. Tampoc mentre «Actualitza l'estat de Warp» treballa (revisió de la 1.0.7,
+    /// `actualitzantWarp`): el full obert faria que l'ordre, que ja ha esperat que Warp desés, no posés res al dia.
     public var potImportar: Bool {
-        (estat == .oberta || estat == .senseConfiguracio) && !demanaImportacio && !demanaNovaPestanya
+        (estat == .oberta || estat == .senseConfiguracio) && !demanaImportacio && !demanaNovaPestanya && !actualitzantWarp
             && obertura?.impedeixRefresc != true && obertura?.mostraFull != true && lligam?.mostraFull != true
     }
 

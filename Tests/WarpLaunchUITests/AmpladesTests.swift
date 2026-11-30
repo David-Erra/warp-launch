@@ -63,6 +63,9 @@ enum Mides {
     /// La pantalla del permís: `padding(28)`, i la icona de 36 pt amb 14 de separació al costat del títol.
     static let margePermis: CGFloat = 28
     static let iconaPermis: CGFloat = 36 + 14
+    /// Un `ProgressView` petit (`controlSize(.small)`), el del bàner de progrés: 16 × 16 pt (mesurat el 30/11/2026 amb un programa a
+    /// part, com les altres; ho confirma `DisposicioEditorTests`, on el text del bàner fa les mateixes línies que aquí).
+    static let indicadorPetit: CGFloat = 16
 }
 
 /// La lletra de cada lloc, com la posa SwiftUI a macOS (mesurada amb el mateix programa).
@@ -463,6 +466,42 @@ struct Cas: Sendable {
             }
         }
         #expect(problemes.isEmpty, "\(problemes.count) textos no hi caben:\n\(problemes.joined(separator: "\n"))")
+    }
+
+    /// Revisió de la 1.0.7: el bàner de progrés d'«Actualitza l'estat de Warp» (`BanerLlegintWarp`), a la columna més estreta (la
+    /// llista, `VistaEditor.llistaMinima`, 140 pt: el text, 92), no es desplaça en cap llengua: les dues línies fan menys de
+    /// `AlcadaBaners.textMaxim`. `DisposicioEditorTests` el dibuixa només en català. Amb el text d'abans («Warp desa les finestres:
+    /// pot trigar fins a 30 s.»), en castellà, francès, alemany, italià i japonès feia 7 línies (114 pt) i es desplaçava, i la mesura
+    /// ho veu (l'alemany d'abans, al final). I entre «30» i «s», un espai que no es parteix: si no, «s.» quedava sol en una línia.
+    @Test func elBanerDeProgresNoEsDesplacaEnCapLlengua() {
+        let amplada = VistaEditor.llistaMinima - 2 * AlcadaBaners.voraLateral - Mides.indicadorPetit - BanerLlegintWarp.separacio
+        #expect(amplada == 92)
+        /// L'alçada d'un text partit en línies a una amplada, com la dona SwiftUI (mesurat el 30/11/2026: amb el text nou, les
+        /// mateixes alçades que `DisposicioEditorTests` en les 10 llengües).
+        func alcada(_ text: String, _ amplada: CGFloat) -> CGFloat {
+            let atribuit = NSAttributedString(string: text, attributes: [.font: Lletra.cos.font])
+            return ceil(atribuit.boundingRect(with: NSSize(width: amplada, height: .greatestFiniteMagnitude),
+                                              options: [.usesLineFragmentOrigin, .usesFontLeading]).height)
+        }
+        // També amb 4 pt menys: amb el text d'abans, en coreà, la vista el partia en una línia més que aquí a 92 pt (98 pt i 82), i
+        // a 88, igual.
+        func total(_ titol: String, _ detall: String) -> CGFloat {
+            [amplada, amplada - 4].map { alcada(titol, $0) + BanerLlegintWarp.entreLinies + alcada(detall, $0) }.max() ?? 0
+        }
+        var problemes: [String] = []
+        for llengua in Idioma.llenguesDisponibles {
+            Idioma.$deProva.withValue(llengua) {
+                let titol = BanerLlegintWarp.titol, detall = BanerLlegintWarp.detall
+                let alt = total(titol, detall)
+                if alt >= AlcadaBaners.textMaxim {
+                    problemes.append("\(llengua): «\(titol)» i «\(detall)» fan \(Self.format(alt)) pt a \(Self.format(amplada)) pt d'ample")
+                }
+                if detall.contains("30 s") { problemes.append("\(llengua): «\(detall)»: entre «30» i «s», un espai que es parteix") }
+            }
+        }
+        #expect(problemes.isEmpty, "\(problemes.joined(separator: "\n"))")
+        let abans = total("Warp wird gelesen\u{00A0}…", "Warp sichert seine Fenster: Das kann bis zu 30 s dauern.")
+        #expect(abans >= AlcadaBaners.textMaxim, "la mesura no veu el text d'abans: \(abans) pt")
     }
 
     /// La regla de cada lloc: el que hi cap just, hi cap, i el que en passa, no.

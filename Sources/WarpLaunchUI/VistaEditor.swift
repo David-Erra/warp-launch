@@ -52,6 +52,7 @@ public struct VistaEditor: View {
                 ProgressView()
             case .senseConfiguracio:
                 SenseConfiguracio(editor: editor, carpetaDeProva: carpetaDeProva, primerUs: primerUs)
+                    .modifier(ProgresSenseLlista(editor: editor))
             case let .error(missatge):
                 ContentUnavailableView {
                     Label(t("No es pot obrir la configuració"), systemImage: "exclamationmark.triangle")
@@ -60,6 +61,7 @@ public struct VistaEditor: View {
                 } actions: {
                     Button(t("Torna a carregar")) { editor.carrega() }
                 }
+                .modifier(ProgresSenseLlista(editor: editor))
             case .oberta:
                 Disposicio(editor: editor, inici: inici, carpetaDeProva: carpetaDeProva)
             }
@@ -788,25 +790,56 @@ private struct BanerFormat: View {
 }
 
 /// Mentre «Actualitza l'estat de Warp» treballa (1.0.7, `Editor.actualitzantWarp`): al lloc del bàner del resultat, que el
-/// substitueix en acabar. Amb Warp obert, fins a 30 s, mentre Warp desa les finestres; amb Warp tancat, una fracció de segon. Un
+/// substitueix en acabar. Amb Warp obert, uns segons, mentre Warp desa les finestres; amb Warp tancat, una fracció de segon. Un
 /// indicador indeterminat, sense comptador, i sense botons: el refresc no es pot cancel·lar, perquè sempre ha de tornar a
 /// desactivar la restauració de Warp (D19).
-private struct BanerLlegintWarp: View {
+///
+/// Revisió de la 1.0.7: la segona línia, curta. A la columna més estreta (la llista, 140 pt: el text, 92), «Warp desa les
+/// finestres: pot trigar fins a 30 s.» feia 7 línies en 5 llengües i es desplaçava; ara, com a molt 6 línies entre totes dues
+/// (`AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua`). «Uns» 30 s: el refresc fa fins a 30 voltes d'1 s amb una lectura
+/// de la base cada una (`RefrescWarp.segonsMaxim`), i després encara pot tornar a provar de desactivar l'ajust uns segons. Entre
+/// la xifra i la unitat, un espai que no es parteix (U+00A0): si no, «s.» quedava sol en una línia.
+struct BanerLlegintWarp: View {
     let alcadaMaxima: CGFloat
+
+    static var titol: String { t("Llegint Warp…") }
+    static var detall: String { t("Pot trigar fins a uns 30\u{00A0}s.") }
+    /// Entre l'indicador i el text.
+    static let separacio: CGFloat = 8
+    /// Entre les dues línies.
+    static let entreLinies: CGFloat = 2
 
     var body: some View {
         Baner(to: .neutre, alcadaMaxima: alcadaMaxima) {
-            HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .top, spacing: Self.separacio) {
                 ProgressView()
                     .controlSize(.small)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t("Llegint Warp…"))
-                    Text(t("Warp desa les finestres: pot trigar fins a 30 s."))
+                VStack(alignment: .leading, spacing: Self.entreLinies) {
+                    Text(Self.titol)
+                    Text(Self.detall)
                         .foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// Sense la llista (sense configuració, o amb un error al fitxer), «Actualitza l'estat de Warp» del menú Arxiu també treballa uns
+/// segons, i no hi posa res al dia (`Editor.posaAlDiaAmbWarp`): el bàner de progrés va a dalt de tot, i en acabar desapareix
+/// (revisió de la 1.0.7). La foto nova és per al menú de la icona.
+private struct ProgresSenseLlista: ViewModifier {
+    let editor: Editor
+
+    func body(content: Content) -> some View {
+        // Amb tota la finestra: un `ContentUnavailableView` fa l'alçada del seu contingut, i el bàner quedaria al mig.
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if editor.actualitzantWarp {
+                    BanerLlegintWarp(alcadaMaxima: AlcadaBaners.textMaxim)
+                }
+            }
     }
 }
 

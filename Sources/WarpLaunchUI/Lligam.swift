@@ -50,10 +50,12 @@ public final class Lligam {
     public var mostraFull: Bool { estat != .cap }
 
     /// La configuració és oberta, `estat.json` es pot fer servir, no hi ha cap altre full i no s'aplica cap actualització: llegeix
-    /// Warp amb les finestres (D19), i l'app sortiria a mig refresc (`Obertura.impedeixRefresc`).
+    /// Warp amb les finestres (D19), i l'app sortiria a mig refresc (`Obertura.impedeixRefresc`). Tampoc mentre «Actualitza l'estat
+    /// de Warp» treballa (revisió de la 1.0.7, `Editor.actualitzantWarp`): amb el full obert, l'ordre no posaria res al dia.
     public var potLligar: Bool {
         estat == .cap && editor.estat == .oberta && sessions.motiuNoEsPotObrir == nil && !editor.demanaImportacio
-            && !editor.demanaNovaPestanya && editor.obertura?.mostraFull != true && editor.obertura?.impedeixRefresc != true
+            && !editor.demanaNovaPestanya && !editor.actualitzantWarp && editor.obertura?.mostraFull != true
+            && editor.obertura?.impedeixRefresc != true
     }
 
     /// Llegeix Warp i prepara el full. No desa res.

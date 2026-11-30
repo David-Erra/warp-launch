@@ -944,7 +944,7 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
         let ordre = OrdreActualitzaWarp(warp: warp, consentiment: Self.senseCalPermis(), obertura: nil)
 
         let feina = Task { await ordre.executa() }
-        await esperaQue { await porta.hiHaQuiEspera }
+        #expect(await esperaQue { await porta.hiHaQuiEspera }, "el refresc no ha arribat a la porta")
         #expect(warp.estat == .llegint && warp.descripcio == "Warp: llegint…")
         await warp.llegeix()
         #expect(warp.estat == .llegit(ResumWarp(Self.buida)))

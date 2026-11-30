@@ -389,6 +389,36 @@ private final class Banc {
         #expect(b.titols == [["A", "nova"], ["C"]])
     }
 
+    /// Revisió de la 1.0.7: mentre l'ordre treballa, no es pot obrir cap full que llegeixi Warp (importar, lligar, obrir una
+    /// finestra o totes): amb el full obert, l'ordre, que ja ha esperat que Warp desés, acabaria sempre amb «Amb un full obert a
+    /// l'editor…». Abans i després, sí.
+    @Test func mentreTreballaNoEsPotObrirCapFull() async throws {
+        let b = try Banc()
+        let lligam = Lligam(editor: b.editor, sessions: b.sessions, inici: inici, llegeix: { .success(igual) }, ambRefresc: { true })
+        b.editor.lligam = lligam
+        let finestra = id(100)
+        func fulls() -> [Bool] {
+            [b.editor.potImportar, b.editor.potLligar, b.editor.potObrir(finestra), b.editor.potObrirTot]
+        }
+        _ = b.obertura
+        #expect(fulls() == [true, true, true, true], "abans, tots")
+
+        let actualitzacio = await ActualitzacioAturada(b) { ambUnaNova }
+        #expect(b.editor.actualitzantWarp)
+        #expect(fulls() == [false, false, false, false], "mentre treballa, cap")
+        // Demanar-los no fa res.
+        b.editor.demanaImportar()
+        b.editor.demanaLligam()
+        b.editor.demanaObertura(finestra)
+        b.editor.demanaObreTot()
+        #expect(!b.editor.demanaImportacio && !lligam.mostraFull && b.obertura.estat == .cap)
+
+        await actualitzacio.acaba()
+        #expect(b.editor.resultatWarp?.correcte == true, "\(String(describing: b.editor.resultatWarp))")
+        #expect(b.titols == [["A", "nova"], ["C"]])
+        #expect(fulls() == [true, true, true, true], "després, tots")
+    }
+
     /// Només l'ordre posa l'indicador: el full d'importar llegeix Warp amb les finestres, i l'editor no en diu res (el full té
     /// el seu).
     @Test func elFullDImportarNoPosaLIndicador() async throws {
@@ -400,7 +430,7 @@ private final class Banc {
             espera: { _ in await porta.espera() }, segonsDespert: { 0 }))
         let full = try #require(FullImportacio(editor: b.editor, warp: warp))
         let lectura = Task { await full.llegeix() }
-        await esperaQue { await porta.hiHaQuiEspera }
+        #expect(await esperaQue { await porta.hiHaQuiEspera }, "el refresc no ha arribat a la porta")
         #expect(warp.llegint && !b.editor.actualitzantWarp)
         await porta.obre()
         await lectura.value
@@ -459,7 +489,7 @@ private struct ActualitzacioAturada {
         self.ordre = ordre
         self.porta = porta
         feina = Task { await ordre.executa() }
-        await esperaQue { await porta.hiHaQuiEspera }
+        #expect(await esperaQue { await porta.hiHaQuiEspera }, "el refresc no ha arribat a la porta")
     }
 
     func acaba() async {

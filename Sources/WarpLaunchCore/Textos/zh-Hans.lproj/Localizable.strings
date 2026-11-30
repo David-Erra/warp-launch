@@ -790,4 +790,4 @@
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "配置未更改：无法读取Warp。";
 
 /* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Warp desa les finestres: pot trigar fins a 30 s." = "Warp正在保存窗口：最多可能需要30秒。";
+"Pot trigar fins a uns 30 s." = "最多可能需要约30秒。";

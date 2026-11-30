@@ -790,4 +790,4 @@
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "구성이 변경되지 않았습니다: Warp를 읽을 수 없습니다.";
 
 /* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Warp desa les finestres: pot trigar fins a 30 s." = "Warp가 윈도우를 저장하는 중입니다: 최대 30초가 걸릴 수 있습니다.";
+"Pot trigar fins a uns 30 s." = "최대 30초 정도 걸릴 수 있습니다.";

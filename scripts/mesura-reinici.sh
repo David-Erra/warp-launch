@@ -20,8 +20,8 @@ segons=$(( ara - arrencada + 60 ))
 echo
 echo "--- Registre de l'app des de l'arrencada (obertures):"
 /usr/bin/log show --style compact --last "${segons}s" \
-    --predicate 'subsystem == "cat.davide.warp-launch" AND category == "obertura"' 2>/dev/null \
-    | grep -v -e '^Timestamp' -e 'swiftpm-testing' | sed -E 's/^[0-9-]+ ([0-9:]+)\.[0-9]+ .*\] /\1 /' | tail -30 || true
+    --predicate 'subsystem == "cat.davide.warp-launch" AND category == "obertura" AND process == "WarpLaunch"' 2>/dev/null \
+    | grep -v -e '^Timestamp' | sed -E 's/^[0-9-]+ ([0-9:]+)\.[0-9]+ .*\] /\1 /' | tail -30 || true
 
 echo
 claudes="$(pgrep -x claude || true)"

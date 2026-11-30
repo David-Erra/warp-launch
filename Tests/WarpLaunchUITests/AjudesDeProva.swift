@@ -74,11 +74,19 @@ actor Porta {
 }
 
 /// Espera que `condicio` es compleixi, mirant-ho cada mil·lisegon, com a molt `segons` (1.0.7): sense cap `sleep` llarg, i sense
-/// dependre de quantes voltes fa una tasca d'un altre fil. La prova comprova la condició després: si no s'ha complert, falla allà.
+/// dependre de quantes voltes fa una tasca d'un altre fil. Diu si s'ha complert, i la prova ho ha de comprovar
+/// (`#expect(await esperaQue { … })`): si no, les comprovacions «mentre espera» es farien abans d'hora i podrien passar sense
+/// provar res (revisió de la 1.0.7).
+///
+/// El marge és llarg (30 s) perquè dins de la suite `DisposicioEditorTests` ocupa el fil principal uns segons seguits (fa girar
+/// `RunLoop.main`), i ni aquest bucle ni la tasca que s'espera no hi poden córrer; si es compleix, torna de seguida. La condició es
+/// mira un cop més després del marge: si el fil principal ha estat ocupat fins llavors, encara hi és a temps.
 @MainActor
-func esperaQue(segons: Double = 5, _ condicio: @MainActor () async -> Bool) async {
+func esperaQue(segons: Double = 30, _ condicio: @MainActor () async -> Bool) async -> Bool {
     let fi = Date() + segons
-    while Date() < fi, !(await condicio()) {
+    while !(await condicio()) {
+        guard Date() < fi else { return false }
         try? await Task.sleep(for: .milliseconds(1))
     }
+    return true
 }
