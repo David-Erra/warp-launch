@@ -847,6 +847,31 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
   d'alt; 20 amb `controlSize(.small)`; «Torna-ho a provar», 132 pt, i petit, 114). Les vistes de vidre (la barra lateral i
   l'inspector) surten en blanc a `cacheDisplay`.
 
+## La 1.0.6 a l'app i l'espera d'«Actualitza l'estat de Warp» (30/11/2026, macOS 27.2)
+
+**Vist a l'app per l'autor amb la 1.0.6 (30/11/2026, una captura):**
+
+- **El bàner curt de la posada al dia es veu bé:** «Configuració posada al dia amb Warp: «Principal» (1 pestanya nova).», a dalt de
+  la llista, amb l'inspector obert, i la llista sencera a sota (de 9 pestanyes a 10). L'editor ja no queda en blanc (1.0.6). El
+  text llarg del permís no s'ha vist a l'app.
+- **La posada al dia va trigar una estona sense cap senyal a l'editor:** l'autor va afegir una pestanya a Warp, va fer «Actualitza
+  l'estat de Warp» des de l'editor i no va veure cap canvi (la llista seguia amb 9 pestanyes); una estona després va sortir el bàner.
+  Amb Warp obert, el refresc activa la restauració i espera que Warp desi, de 5 a 30 s (D19); el bàner d'abans es treu en començar,
+  i l'editor no ensenyava res fins al resultat. D'aquí la 1.0.7 (`docs/disseny.md`, secció 7, «Posar al dia amb Warp»).
+- **El registre només en tenia el final:** «1 finestres canviades (0 noves), 1 lligams, 0 notes», a les 10:21:01; ni l'inici ni
+  quant havia durat. La 1.0.7 hi afegeix «l'ordre comença» i «l'ordre acaba en … s».
+
+**Amb les proves de la 1.0.7 (30/11/2026, Swift 6.4.2, `swift test`):**
+
+- **En una prova `@MainActor` síncrona, una `Task` del fil principal no corre mentre la prova fa girar `RunLoop.main`:** la prova
+  ja és una feina de la cua principal, que no torna a entrar. `DisposicioEditorTests` feia girar el bucle 2 s i l'editor no arribava
+  mai a treballar; amb la prova `async` i un `await` (la prova se suspèn), la tasca corre de seguida. El que fa SwiftUI (la
+  disposició, el dibuix) sí que avança fent girar el bucle.
+- **Un `ProgressView` petit no té anell del focus** (`_FocusRingView`): la prova no el compta com un botó del bàner.
+- **El bàner de progrés, mesurat fora de la pantalla:** 50 pt d'alt (el text, dues línies, 34 pt) a 900 pt amb l'inspector i a 680
+  sense; a 680 amb l'inspector (la columna, 140 pt), el text es parteix en més línies (82 pt) i el bàner en fa 98; amb tres bàners
+  més a 412 pt d'alt, el seu mínim, 32 pt (una línia).
+
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 
 - **`\b` a les `Regex` de Swift** fa servir per defecte el límit de paraula d'Unicode (UAX #29), on un punt entre dues lletres no

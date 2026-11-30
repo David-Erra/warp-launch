@@ -40,8 +40,8 @@ Una sola finestra d'editor (`Window` amb id `editor`): `NavigationSplitView` amb
 #### Bàners (1.0.6)
 
 A dalt de la llista, en un `safeAreaInset` de la columna, hi pot haver fins a quatre bàners: el resultat d'obrir (`BanerObertura`),
-el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5), un desat que ha fallat (`BanerDesat`) i els avisos del format
-(`BanerFormat`). Amb la 1.0.5, el segon deixava **tota la finestra de l'editor en blanc** (l'autor, 29/11/2026; el fet, a
+el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5; mentre l'ordre treballa, el de progrés, `BanerLlegintWarp`, 1.0.7), un
+desat que ha fallat (`BanerDesat`) i els avisos del format (`BanerFormat`). Amb la 1.0.5, el segon deixava **tota la finestra de l'editor en blanc** (l'autor, 29/11/2026; el fet, a
 `docs/fets-verificats.md`, «SwiftUI: l'alçada mínima de les columnes»).
 
 - **La norma: cap `fixedSize` vertical en una vista que no es desplaça dins d'una columna de `NavigationSplitView`** (tampoc
@@ -51,7 +51,14 @@ el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5), un desat que ha
   contingut a la columna. Guardes: `capBanerNoFixaLAlcada`, per a les `struct Baner…`, i, des de la revisió,
   `capVistaDeLesColumnesFixaLAlcada`, per a totes les vistes de `WarpLaunchUI` (només les d'una llista fixa, cap a les columnes
   fora d'un `Form`; també una crida partida en línies o amb una variable a `vertical:`).
-- **El bàner, acotat (`Baner`).** Tots quatre passen per `Baner`: la icona i el text a l'esquerra, amb tota l'amplada que deixen els
+- **El bàner de progrés (1.0.7).** Mentre «Actualitza l'estat de Warp» treballa (`Editor.actualitzantWarp`), al lloc del de la posada
+  al dia, que el substitueix en acabar: un indicador indeterminat petit (`ProgressView`, en lloc de la icona), «Llegint Warp…» i, a
+  sota i en gris, «Warp desa les finestres: pot trigar fins a 30 s.». Fons neutre (`ToBaner.neutre`, gris), ni el verd d'un resultat
+  bo ni el taronja d'un avís: encara no és ni una cosa ni l'altra. Sense botons ni comptador: el refresc no es pot cancel·lar, perquè
+  sempre ha de tornar a desactivar la restauració (D19). Sense botons, el text va sol amb les vores de quan els botons hi van al
+  costat (12 pt); el seu mínim és una línia i les vores (32 pt). Amb Warp tancat, la lectura és instantània i el bàner surt una
+  fracció de segon: no s'hi posa cap retard.
+- **El bàner, acotat (`Baner`).** Tots passen per `Baner`: la icona i el text a l'esquerra, amb tota l'amplada que deixen els
   botons, dins d'un `ScrollView` de l'alçada del text (mesurada a l'amplada de debò amb `onGeometryChange`), com a molt 112 pt (unes
   7 línies); el que no hi cap es desplaça (i les barres de desplaçament es mostren un moment, `scrollIndicatorsFlash`: no s'ha vist a
   l'app). Les notes desplegades de la posada al dia també es desplacen a dins.
@@ -80,7 +87,9 @@ el d'«Actualitza l'estat de Warp» (`BanerPosadaAlDia`, 1.0.5), un desat que ha
   part o el seu mínim; entre tots, el que tapen), el text (de la vora fins als botons, o fins a l'altra vora si són a sota) i els
   botons (sencers, dins de la columna i a la dreta). Cada bàner a 680 i 900 pt, amb l'inspector obert i tancat, amb el text del
   permís en la llengua on és més ample (l'alemany); els quatre alhora a 412 pt d'alt (680 pt amb l'inspector i sense, i 900 amb
-  l'inspector); i la barra lateral eixamplada a 320 pt a 680, amb l'inspector i sense (i obert després, sense animació: a la
+  l'inspector); el de progrés (1.0.7), sol a 680 i 900 pt, amb l'inspector i sense (les dues línies, senceres), i amb els d'obrir, el
+  desat i el format a 412 pt d'alt (en començar, el del permís desapareix; i en acabar, en queden tres); i la barra lateral
+  eixamplada a 320 pt a 680, amb l'inspector i sense (i obert després, sense animació: a la
   finestra de la prova, les animacions d'AppKit no avancen). La barra lateral es mou amb `setPosition`, amb els límits d'AppKit, no
   amb el ratolí. Uns 8 s sola (de 7,5 a 8,3 en cinc execucions) i uns 9 dins de la suite: afegeix uns 7 s a les proves de la
   interfície (sense, de 1,6 a 2,2 s; amb, 8,8). Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5,
@@ -1256,6 +1265,20 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
   Des de la 1.0.6, el bàner és acotat (secció 1, «Bàners»): amb la 1.0.5, el seu `fixedSize` vertical deixava l'editor en blanc.
 - **Límit:** una pestanya d'una finestra oberta que no es reconeix (canviada de títol i de carpeta a Warp, sense lligam) surt com a
   tancada i com a nova: perd les seves opcions de Claude (⌘Z la torna).
+- **Mentre treballa (1.0.7, petició de l'autor del 30/11/2026).** Amb la 1.0.6, l'autor va fer «Actualitza l'estat de Warp» des de
+  l'editor després d'afegir una pestanya a Warp, no va veure res, i una estona després va sortir el bàner amb la pestanya nova: amb
+  Warp obert, el refresc dura de 5 a 30 s (D19) i l'editor no ho deia. Ara:
+  - **L'editor:** `Editor.actualitzantWarp`, cert des que l'ordre comença fins que arriba el resultat. Només el posa l'ordre
+    (`OrdreActualitzaWarp.executa` → `Editor.ambActualitzacioWarp`, que treu el bàner d'abans, el marca i el desmarca amb un `defer`):
+    no el full d'importar (que té el seu «Llegint Warp…»), ni «Lliga amb Warp…», ni la lectura de cada minut. Torna a fals en tots els
+    camins: la lectura bona i aplicada, bona però refusada (un full obert, una foto sense refrescar, un desat que ha fallat…), fallida,
+    i també si la configuració es torna a carregar enmig, que no l'atura (la lectura continua, i el bàner en diu el resultat). L'ordre
+    no es pot tornar a demanar mentre dura (`potExecutar`). El bàner de progrés, a «Bàners» (secció 1).
+  - **El menú de la icona:** la línia de Warp diu «Warp: llegint…» durant tot el refresc (`EstatWarp.descripcio`, amb `llegint`, que
+    també compta `RefrescWarp.refrescant`). Abans, la lectura de cada minut hi podia acabar enmig, tornava l'estat a `.llegit` i la
+    línia deixava de dir-ho abans d'hora. La línia curta del resultat no hi és mentre dura (el resultat d'abans s'ha tret).
+  - **El registre** (categoria `posada-al-dia`): «l'ordre comença» en començar i «l'ordre acaba en 12.3 s» al final (amb punt: el format del registre), també quan la
+    lectura falla o es refusa; entremig, la línia de sempre amb el resultat. Sense rutes ni noms.
 
 ### Conversa de les que s'obren (D7)
 

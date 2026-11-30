@@ -239,7 +239,7 @@ Els requisits són a `docs/especificacio.md`.
   **Revisió (mateix dia, sense provar a l'app):** les pestanyes només de terminal amb el shell viu i sense pane ja no es dupliquen; una
   marca només val a la carpeta de la pestanya o amb el seu títol (una línia de l'historial no mou res); una carpeta comuna sense títol
   propi no tria la finestra de Warp d'una de tancada; i, si s'acaba de tancar una pestanya, el text diu que cal esperar 1 minut.
-- **1.0.6 (29/11/2026, al codi; sense provar a l'app): l'editor ja no queda en blanc per un bàner.** Amb la 1.0.5, l'autor va veure
+- **1.0.6 (29/11/2026; l'autor l'ha vista a l'app el 30/11/2026, amb un resultat curt): l'editor ja no queda en blanc per un bàner.** Amb la 1.0.5, l'autor va veure
   tota la finestra buida després d'«Actualitza l'estat de Warp»: el `fixedSize` vertical del bàner nou feia les columnes de milers de
   punts (el text del permís, 4.584 pt) perquè `NavigationSplitView` en demana l'alçada mínima amb una amplada gairebé nul·la
   (`docs/fets-verificats.md`). Ara els quatre bàners passen per `Baner`: el text, com a molt 112 pt (amb diversos, es reparteixen el 40 %
@@ -254,6 +254,17 @@ Els requisits són a `docs/especificacio.md`.
   finestra ja no es posa a la pantalla (`orderFrontRegardless` no calia); i guardes més amples (cap panell, `NSAlert` ni
   `NSRunningApplication` a les proves; `performZoom`, `order(`, `setFrameUsingName`…; `GuardaTests.swift`, per la ruta sencera;
   `capVistaDeLesColumnesFixaLAlcada`, a totes les vistes de `WarpLaunchUI`).
+  **Vist a l'app (30/11/2026, l'autor):** el bàner curt de la posada al dia («Principal» (1 pestanya nova)), a dalt de la llista, amb
+  la llista sencera a sota. El text llarg del permís, no.
+- **1.0.7 (30/11/2026, al codi; sense provar a l'app): «Actualitza l'estat de Warp» diu que treballa** (petició de l'autor: «Ara he
+  vist que sí que actualitza, però no veig el progrés. Afegeix un indicador de que està operant.»). Mentre dura (fins a 30 s amb Warp
+  obert), un bàner de progrés a dalt de la llista, al lloc del resultat (`BanerLlegintWarp`: un indicador indeterminat, «Llegint
+  Warp…» i «Warp desa les finestres: pot trigar fins a 30 s.», en les 10 llengües; fons neutre, `ToBaner.neutre`; sense botons, perquè
+  el refresc no es pot cancel·lar). `Editor.actualitzantWarp`, que només posa l'ordre (`ambActualitzacioWarp`) i torna a fals en tots
+  els camins (bona, refusada, fallida, la configuració tornada a carregar enmig). El menú de la icona diu «Warp: llegint…» durant tot
+  el refresc (`EstatWarp.descripcio`, amb `llegint`: abans, la lectura de cada minut el tallava). El registre (`posada-al-dia`) diu
+  quan comença l'ordre i quant ha durat. Proves noves al model, al menú i a `DisposicioEditorTests` (el bàner de progrés sol i amb
+  tres més); fallen sense el canvi. `docs/disseny.md`, secció 7, «Posar al dia amb Warp», i «Bàners».
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a
