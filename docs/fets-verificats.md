@@ -868,9 +868,38 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
   mai a treballar; amb la prova `async` i un `await` (la prova se suspèn), la tasca corre de seguida. El que fa SwiftUI (la
   disposició, el dibuix) sí que avança fent girar el bucle.
 - **Un `ProgressView` petit no té anell del focus** (`_FocusRingView`): la prova no el compta com un botó del bàner.
-- **El bàner de progrés, mesurat fora de la pantalla:** 50 pt d'alt (el text, dues línies, 34 pt) a 900 pt amb l'inspector i a 680
-  sense; a 680 amb l'inspector (la columna, 140 pt), el text es parteix en més línies (82 pt) i el bàner en fa 98; amb tres bàners
-  més a 412 pt d'alt, el seu mínim, 32 pt (una línia).
+- **El bàner de progrés, mesurat fora de la pantalla, en català (la llengua de les proves) i amb el primer text** («Warp desa les
+  finestres: pot trigar fins a 30 s.»): 50 pt d'alt (el text, dues línies, 34 pt) a 900 pt amb l'inspector i a 680 sense; a 680
+  amb l'inspector (la columna, 140 pt), el text es parteix en més línies (82 pt) i el bàner en fa 98; amb tres bàners més a 412 pt
+  d'alt, el seu mínim, 32 pt (una línia).
+
+**Revisió de la 1.0.7 (30/11/2026, macOS 27.2, Swift 6.4.2):**
+
+- **El primer text del bàner de progrés no hi cabia en 5 llengües:** a 680 pt amb l'inspector, el text del bàner (la columna, 140 pt,
+  menys les vores, 12 i 12, l'indicador, 16, i la separació, 8: 92 pt) feia 82 pt en català i xinès, 98 en anglès, portuguès i
+  coreà, i 114 (7 línies) en castellà, francès, alemany, italià i japonès: passava dels 112 i es desplaçava (`DisposicioEditorTests`
+  executada amb `WARP_LAUNCH_IDIOMA` en cada llengua, la revisió). Amb `NSAttributedString.boundingRect` a 92 pt (lletra del
+  sistema, 13 pt), les mateixes alçades excepte el coreà, 82 (a 88 pt, 98: CoreText i la vista no el parteixen ben bé igual).
+  Amb «Pot trigar fins a uns 30 s.», de 50 pt (català i coreà) a 98 (francès), iguals amb les dues mesures en les 10 llengües; a
+  680 sense l'inspector i a 900, dues línies (34 pt) en totes. `AmpladesTests` mesura a 92 i a 88 pt, i es queda la més alta.
+- **«30 s» amb un espai normal es parteix:** a 92 pt, en català, «s.» quedava sol a la línia de sota (una captura de la prova). El
+  francès ja hi portava un espai que no es parteix (U+00A0); les altres llengües, no. Ara, U+00A0 en totes les que hi posen espai,
+  també a la clau catalana (`\u{00A0}` al codi; la guarda dels textos el llegeix).
+- **Un `ProgressView` amb `controlSize(.small)` fa 16 × 16 pt** (el normal, 32 × 32), mesurat amb un programa a part.
+- **Un `ContentUnavailableView` fa l'alçada del seu contingut:** un `safeAreaInset(edge: .top)` posat directament hi deixava el
+  bàner al mig de la finestra (a 398 pt de 560); amb `.frame(maxWidth: .infinity, maxHeight: .infinity)` abans, a dalt de tot.
+- **Les proves escriuen al registre amb el subsistema de l'app:** en 30 minuts de proves, 402 línies de la categoria
+  `posada-al-dia` del procés `swiftpm-testing-helper`, barrejades amb les de l'app amb `subsystem == "cat.davide.warp-launch"`; amb
+  `AND process == "WarpLaunch"`, cap (l'app no n'havia escrit cap en aquella estona). `scripts/mesura-reinici.sh` ja en treia les de
+  les proves amb un `grep`; ara, amb el predicat.
+- **El refresc pot passar dels 30 s:** fa fins a 30 voltes d'1 s amb una lectura de la base cada una, i després, si `settings.toml`
+  acabava de canviar, torna a provar de desactivar l'ajust fins a 3 vegades d'1 s, i encara llegeix la base un cop més; cada lectura
+  pot esperar fins a 3 s si la base és ocupada (`busy_timeout`). Amb un refresc fals que no quadra mai i un `.mesTard` en
+  desactivar, la revisió va comptar 31 esperes d'1 s i 32 lectures (una prova a part, fora del repo). A l'app, el 05/11/2026, dos
+  refrescs de 5 i 6 s.
+- **`DisposicioEditorTests` ocupa el fil principal dins de la suite:** les proves `async` del model que hi esperen (les de
+  l'indicador) triguen fins a 10 o 15 s dins de la suite i centèsimes soles (la revisió). Amb el marge de 5 s d'abans, les esperes
+  d'`esperaQue` arribaven a 2,7 s (el 54 %, amb una càrrega d'uns 80), i si s'esgotava, la prova continuava sense dir-ho.
 
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 

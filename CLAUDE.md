@@ -70,7 +70,7 @@ Els requisits són a `docs/especificacio.md`.
   de `stable terminal-server`, `docs/disseny.md`, «Sense la base de Warp») i no llegeix la base si la restauració és
   desactivada; no en veu les finestres ni els títols. Per importar i lligar, des de la 0.23.0 en fa una foto (D19). Si Warp és tancat, «Obre» l'obre.
 - **0.23.0 (D19): l'app gestiona `restore_session`.** Sempre desactivat, també en sortir. **Des de la 0.27.3, només quan l'usuari ho demana** (abans, cada 5 min):
-  amb Warp obert, l'activa fins que Warp desa (de 5 a 30 s) perquè la base tingui una foto de les finestres. En un reinici de prova,
+  amb Warp obert, l'activa fins que Warp desa (de 5 a uns 30 s) perquè la base tingui una foto de les finestres. En un reinici de prova,
   Warp va restaurar la foto sol (les pestanyes, sense Claude). «Actualitza l'estat de Warp», importar i lligar: amb Warp obert, refresquen i llegeixen; amb Warp tancat, l'última foto. Obrir
   finestres continua pels processos. Prova real feta el 05/11/2026: dos refrescs de 5 i 6 s, i la foto quadra amb tots els terminals oberts.
 - **0.24.0 (D17): `warp-launch obre <finestra> --obre`** obre la finestra pel mateix camí que el botó de l'app (`ExecucioObertura`, compartit).
@@ -257,14 +257,20 @@ Els requisits són a `docs/especificacio.md`.
   **Vist a l'app (30/11/2026, l'autor):** el bàner curt de la posada al dia («Principal» (1 pestanya nova)), a dalt de la llista, amb
   la llista sencera a sota. El text llarg del permís, no.
 - **1.0.7 (30/11/2026, al codi; sense provar a l'app): «Actualitza l'estat de Warp» diu que treballa** (petició de l'autor: «Ara he
-  vist que sí que actualitza, però no veig el progrés. Afegeix un indicador de que està operant.»). Mentre dura (fins a 30 s amb Warp
-  obert), un bàner de progrés a dalt de la llista, al lloc del resultat (`BanerLlegintWarp`: un indicador indeterminat, «Llegint
-  Warp…» i «Warp desa les finestres: pot trigar fins a 30 s.», en les 10 llengües; fons neutre, `ToBaner.neutre`; sense botons, perquè
-  el refresc no es pot cancel·lar). `Editor.actualitzantWarp`, que només posa l'ordre (`ambActualitzacioWarp`) i torna a fals en tots
-  els camins (bona, refusada, fallida, la configuració tornada a carregar enmig). El menú de la icona diu «Warp: llegint…» durant tot
-  el refresc (`EstatWarp.descripcio`, amb `llegint`: abans, la lectura de cada minut el tallava). El registre (`posada-al-dia`) diu
-  quan comença l'ordre i quant ha durat. Proves noves al model, al menú i a `DisposicioEditorTests` (el bàner de progrés sol i amb
-  tres més); fallen sense el canvi. `docs/disseny.md`, secció 7, «Posar al dia amb Warp», i «Bàners».
+  vist que si que actualitza, pero no veig el progrés. […] Afegeix un indicador de que esta operant.»). Mentre dura (uns segons amb
+  Warp obert, fins a uns 30), un bàner de progrés a dalt de la llista, al lloc del resultat (`BanerLlegintWarp`: un indicador
+  indeterminat, «Llegint Warp…» i «Pot trigar fins a uns 30 s.», en les 10 llengües; fons neutre, `ToBaner.neutre`; sense botons,
+  perquè el refresc no es pot cancel·lar). `Editor.actualitzantWarp`, que només posa l'ordre (`ambActualitzacioWarp`) i torna a fals
+  en tots els camins (bona, refusada, fallida, la configuració tornada a carregar enmig). El menú de la icona diu «Warp: llegint…»
+  durant tot el refresc (`EstatWarp.descripcio`, amb `llegint`: abans, la lectura de cada minut el tallava). El registre
+  (`posada-al-dia`) diu quan comença l'ordre i quant ha durat. Proves noves al model, al menú i a `DisposicioEditorTests` (el bàner de
+  progrés sol i amb tres més); fallen sense el canvi. `docs/disseny.md`, secció 7, «Posar al dia amb Warp», i «Bàners».
+  **Revisió (mateix dia, sense provar a l'app):** la segona línia, curta (abans, «Warp desa les finestres: pot trigar fins a 30 s.»,
+  que a la columna més estreta feia 7 línies i es desplaçava en 5 llengües; ara, com a molt 6 en totes, `AmpladesTests`), amb «uns»
+  (el refresc pot passar una mica dels 30 s) i un espai que no es parteix entre «30» i «s»; el bàner també sense configuració o amb
+  un error al fitxer (a dalt de tot); mentre treballa, importar, lligar i obrir a Warp es desactiven (amb el full obert, l'ordre no
+  posava res al dia); `esperaQue` diu si s'ha complert i les proves ho comproven; i `process == "WarpLaunch"` a l'ordre del registre
+  i a `mesura-reinici.sh` (les proves hi escriuen amb el mateix subsistema).
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a
@@ -357,7 +363,7 @@ scripts/test.sh                          # proves; no facis servir `swift test` 
 .build/debug/warp-launch obre <finestra> [--json] [--config <carpeta>]  # mode de prova: què s'obriria (no escriu ni obre res)
 .build/debug/warp-launch obre <finestra> --obre [--config <carpeta>]   # obre de debò (regla 1: només amb l'OK d'en David)
 .build/debug/warp-launch diagnostica [--json] [--anonimitza]  # si Warp i Claude Code tenen la forma que l'app llegeix (només lectura; no és a la regla 4: sobre l'estat real, amb l'OK d'en David)
-/usr/bin/log show --last 10m --predicate 'subsystem == "cat.davide.warp-launch"'  # registre de l'app (arrossegar)
+/usr/bin/log show --last 10m --predicate 'subsystem == "cat.davide.warp-launch" AND process == "WarpLaunch"'  # registre de l'app (arrossegar; les proves hi escriuen amb el mateix subsistema)
 scripts/build-app.sh [release|debug]     # crea «build/Warp Launch.app» (release, signada amb «Warp Launch Dev» o ad hoc); no l'obre. --amb-feed només el passa publica.sh
 scripts/instal·la.sh [--aplica]          # sense --aplica, diu què copiaria a /Applications; amb, copia (regla 3: només amb l'OK d'en David)
 scripts/instal·la.sh --github [--aplica] [--versio x.y.z]  # igual, amb la versió publicada a GitHub (per a altres Macs; README.md)

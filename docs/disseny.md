@@ -52,12 +52,26 @@ desat que ha fallat (`BanerDesat`) i els avisos del format (`BanerFormat`). Amb 
   `capVistaDeLesColumnesFixaLAlcada`, per a totes les vistes de `WarpLaunchUI` (només les d'una llista fixa, cap a les columnes
   fora d'un `Form`; també una crida partida en línies o amb una variable a `vertical:`).
 - **El bàner de progrés (1.0.7).** Mentre «Actualitza l'estat de Warp» treballa (`Editor.actualitzantWarp`), al lloc del de la posada
-  al dia, que el substitueix en acabar: un indicador indeterminat petit (`ProgressView`, en lloc de la icona), «Llegint Warp…» i, a
-  sota i en gris, «Warp desa les finestres: pot trigar fins a 30 s.». Fons neutre (`ToBaner.neutre`, gris), ni el verd d'un resultat
-  bo ni el taronja d'un avís: encara no és ni una cosa ni l'altra. Sense botons ni comptador: el refresc no es pot cancel·lar, perquè
+  al dia, que el substitueix en acabar: un indicador indeterminat petit (`ProgressView`, 16 pt, en lloc de la icona), «Llegint
+  Warp…» i, a sota i en gris, «Pot trigar fins a uns 30 s.». Fons neutre (`ToBaner.neutre`, gris), ni el verd d'un resultat bo ni
+  el taronja d'un avís: encara no és ni una cosa ni l'altra. Sense botons ni comptador: el refresc no es pot cancel·lar, perquè
   sempre ha de tornar a desactivar la restauració (D19). Sense botons, el text va sol amb les vores de quan els botons hi van al
-  costat (12 pt); el seu mínim és una línia i les vores (32 pt). Amb Warp tancat, la lectura és instantània i el bàner surt una
-  fracció de segon: no s'hi posa cap retard.
+  costat (12 pt, `AlcadaBaners.voraLateral`); el seu mínim és una línia i les vores (32 pt). Amb Warp tancat, la lectura és
+  instantània i el bàner surt una fracció de segon: no s'hi posa cap retard.
+  - **La segona línia, curta (revisió de la 1.0.7).** Era «Warp desa les finestres: pot trigar fins a 30 s.». A la columna més
+    estreta (la llista, 140 pt: el text, 92, sense les vores, l'indicador i la separació), les dues línies feien 114 pt (7 línies)
+    en castellà, francès, alemany, italià i japonès: passaven dels 112 i es desplaçaven. Ara, com a molt 98 pt (el francès); en
+    català, 50. Entre «30» i «s», un espai que no es parteix (U+00A0, també a la clau catalana: `\u{00A0}` al codi): si no, «s.»
+    quedava sol en una línia. «Uns» 30 s, i no «fins a 30 s»: el refresc fa fins a 30 voltes d'1 s amb una lectura de la base
+    cada una (`RefrescWarp.segonsMaxim`), i després, si `settings.toml` acabava de canviar, encara torna a provar de desactivar
+    l'ajust fins a 3 s (`segonsTornaAProvar`) i llegeix la base un cop més; cada lectura pot esperar fins a 3 s si la base és
+    ocupada (`busy_timeout`). Sol ser de 5 a 6 s.
+  - **Sense la llista (revisió de la 1.0.7).** Sense configuració (el primer ús) o amb el fitxer que no es pot llegir, l'ordre del
+    menú Arxiu també treballa uns segons i no hi posa res al dia (`posaAlDiaAmbWarp`, sense configuració, no diu res): el mateix
+    bàner va a dalt de tota la finestra (`ProgresSenseLlista`, un `safeAreaInset` de l'estat buit o de l'error, amb tota l'alçada:
+    un `ContentUnavailableView` fa la del seu contingut, i el bàner quedava al mig), i en acabar desapareix. La foto nova és per al
+    menú de la icona. No es desactiva l'ordre: la mateixa vista és al menú de la icona, i s'hi ha d'activar igual
+    (`ItemActualitzaWarp`).
 - **El bàner, acotat (`Baner`).** Tots passen per `Baner`: la icona i el text a l'esquerra, amb tota l'amplada que deixen els
   botons, dins d'un `ScrollView` de l'alçada del text (mesurada a l'amplada de debò amb `onGeometryChange`), com a molt 112 pt (unes
   7 línies); el que no hi cap es desplaça (i les barres de desplaçament es mostren un moment, `scrollIndicatorsFlash`: no s'ha vist a
@@ -87,12 +101,23 @@ desat que ha fallat (`BanerDesat`) i els avisos del format (`BanerFormat`). Amb 
   part o el seu mínim; entre tots, el que tapen), el text (de la vora fins als botons, o fins a l'altra vora si són a sota) i els
   botons (sencers, dins de la columna i a la dreta). Cada bàner a 680 i 900 pt, amb l'inspector obert i tancat, amb el text del
   permís en la llengua on és més ample (l'alemany); els quatre alhora a 412 pt d'alt (680 pt amb l'inspector i sense, i 900 amb
-  l'inspector); el de progrés (1.0.7), sol a 680 i 900 pt, amb l'inspector i sense (les dues línies, senceres), i amb els d'obrir, el
-  desat i el format a 412 pt d'alt (en començar, el del permís desapareix; i en acabar, en queden tres); i la barra lateral
+  l'inspector); el de progrés (1.0.7), sol a 680 i 900 pt, amb l'inspector i sense (les dues línies, senceres; en català, la llengua
+  de les proves: els textos de la vista surten en aquesta), i amb els d'obrir, el desat i el format a 412 pt d'alt (en començar, el
+  del permís desapareix; i en acabar, en queden tres); sense la llista, sense configuració i amb un error (revisió de la 1.0.7:
+  a dalt de tot, d'una vora a l'altra, i en acabar, cap); i la barra lateral
   eixamplada a 320 pt a 680, amb l'inspector i sense (i obert després, sense animació: a la
   finestra de la prova, les animacions d'AppKit no avancen). La barra lateral es mou amb `setPosition`, amb els límits d'AppKit, no
-  amb el ratolí. Uns 8 s sola (de 7,5 a 8,3 en cinc execucions) i uns 9 dins de la suite: afegeix uns 7 s a les proves de la
-  interfície (sense, de 1,6 a 2,2 s; amb, 8,8). Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5,
+  amb el ratolí. El de progrés en les 10 llengües, a `AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua` (amb `NSFont`, a
+  l'amplada del text de la columna més estreta, 92 pt, i a 88, perquè CoreText i la vista no parteixen ben bé igual el coreà): amb
+  el text d'ara, dona les mateixes alçades que aquesta prova executada amb `WARP_LAUNCH_IDIOMA` en cada llengua (30/11/2026).
+  **Quant triga:** amb la 1.0.6, uns 8 s sola (de 7,5 a 8,3 en cinc execucions) i uns 9 dins de la suite, que afegien uns 7 s a les
+  proves de la interfície (sense, de 1,6 a 2,2 s; amb, 8,8). Amb la revisió de la 1.0.7 (el bàner de progrés a cada cas i dues proves
+  més), de 13,5 a 14,8 s sola en tres execucions, amb el Mac carregat (una càrrega d'uns 21; amb la mateixa càrrega, la 1.0.6 en
+  feia de 8,9 a 9,5, segons la revisió), i 15,1 dins de la suite (les proves de la interfície, 15,2 s en total). Dins de la suite,
+  les proves `async` del model que fan servir el fil principal (les de l'indicador, a `PosadaAlDiaTests` i `RefrescWarpTests`)
+  esperen mentre aquesta l'ocupa fent girar `RunLoop.main`: soles triguen centèsimes, i dins de la suite, de 9,5 a 15,2 s; per
+  això `esperaQue` té un marge de 30 s i la prova en comprova el resultat.
+  Amb `DISPOSICIO_IMATGES=<carpeta>`, en desa captures. Amb el codi de la 1.0.5,
   falla a les tres proves (186 comprovacions el 29/11/2026: el nombre canvia amb la prova); sense el mínim de la llista, la de la
   barra lateral; amb els botons de sota sense mesurar (un de 24 pt, com abans), també; i amb el text a 140 pt i un `Spacer()`, les
   tres.
@@ -1267,18 +1292,27 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
   tancada i com a nova: perd les seves opcions de Claude (⌘Z la torna).
 - **Mentre treballa (1.0.7, petició de l'autor del 30/11/2026).** Amb la 1.0.6, l'autor va fer «Actualitza l'estat de Warp» des de
   l'editor després d'afegir una pestanya a Warp, no va veure res, i una estona després va sortir el bàner amb la pestanya nova: amb
-  Warp obert, el refresc dura de 5 a 30 s (D19) i l'editor no ho deia. Ara:
+  Warp obert, el refresc dura de 5 a uns 30 s (D19; el cas pitjor, a «Bàners», secció 1) i l'editor no ho deia. Ara:
   - **L'editor:** `Editor.actualitzantWarp`, cert des que l'ordre comença fins que arriba el resultat. Només el posa l'ordre
     (`OrdreActualitzaWarp.executa` → `Editor.ambActualitzacioWarp`, que treu el bàner d'abans, el marca i el desmarca amb un `defer`):
     no el full d'importar (que té el seu «Llegint Warp…»), ni «Lliga amb Warp…», ni la lectura de cada minut. Torna a fals en tots els
     camins: la lectura bona i aplicada, bona però refusada (un full obert, una foto sense refrescar, un desat que ha fallat…), fallida,
     i també si la configuració es torna a carregar enmig, que no l'atura (la lectura continua, i el bàner en diu el resultat). L'ordre
-    no es pot tornar a demanar mentre dura (`potExecutar`). El bàner de progrés, a «Bàners» (secció 1).
+    no es pot tornar a demanar mentre dura (`potExecutar`). El bàner de progrés, a «Bàners» (secció 1), també sense la llista (sense
+    configuració o amb un error al fitxer).
+  - **Cap full que llegeixi Warp mentre dura (revisió de la 1.0.7):** «Importa de Warp…» o «Torna a importar-ho tot de Warp…»
+    (`Editor.potImportar`, també el botó de l'estat buit), «Lliga amb Warp…» (`Lligam.potLligar`), «Obre a Warp…» i «Obre-ho tot a
+    Warp…» (`Editor.potObrir` i `potObrirTot`, a tots els menús) es desactiven. Amb un d'aquests fulls obert, l'ordre, que ja havia
+    esperat que Warp desés, acabava sempre amb «Amb un full obert a l'editor, la configuració no es canvia…» (passava també amb la
+    1.0.5, però el bàner convida a esperar). El full d'iniciar sessió (`Obertura.enIniciarSessio`) no hi passa: surt en arrencar
+    l'app. Si un full ja era obert en començar (des del menú de la icona), com abans: el bàner diu que no s'ha canviat res.
   - **El menú de la icona:** la línia de Warp diu «Warp: llegint…» durant tot el refresc (`EstatWarp.descripcio`, amb `llegint`, que
     també compta `RefrescWarp.refrescant`). Abans, la lectura de cada minut hi podia acabar enmig, tornava l'estat a `.llegit` i la
     línia deixava de dir-ho abans d'hora. La línia curta del resultat no hi és mentre dura (el resultat d'abans s'ha tret).
   - **El registre** (categoria `posada-al-dia`): «l'ordre comença» en començar i «l'ordre acaba en 12.3 s» al final (amb punt: el format del registre), també quan la
-    lectura falla o es refusa; entremig, la línia de sempre amb el resultat. Sense rutes ni noms.
+    lectura falla o es refusa; entremig, la línia de sempre amb el resultat. Sense rutes ni noms. Les proves hi escriuen amb el
+    mateix subsistema (procés `swiftpm-testing-helper`, també aquestes dues línies): per llegir només les de l'app, `process ==
+    "WarpLaunch"` (`CLAUDE.md`, `scripts/mesura-reinici.sh`; revisió de la 1.0.7).
 
 ### Conversa de les que s'obren (D7)
 
@@ -1652,7 +1686,7 @@ en aquest camí l'app no tanca: ho diuen el full i el bàner (la 1.0.3 només la
 
 **Abans de cada prova:** la versió de Warp (`PlistBuddy … CFBundleShortVersionString`); `ls
 ~/.warp/launch_configurations | grep warp-launch` ha de sortir buit; el registre en directe (`/usr/bin/log stream
---level debug --style compact --predicate 'subsystem == "cat.davide.warp-launch"'`); Claude compila amb
+--level debug --style compact --predicate 'subsystem == "cat.davide.warp-launch" AND process == "WarpLaunch"'`); Claude compila amb
 `scripts/build-app.sh` i en David obre l'app. De Warp, només en David tanca res, i a mà.
 
 - **L1. Una pestanya de terminal.** `--config /tmp/warp-launch-provaL1`: 1 finestra «Prova L1» amb 1 pestanya a
@@ -2304,7 +2338,7 @@ punt què s'hi ha vist: la llista queda com a guia. Si no es diu el contrari, am
 15. **«Actualitza l'estat de Warp» i, abans d'1 o 2 s, ⌘Q:** l'app surt de seguida, o com a molt en 3 s, i `estat` diu `false` (el
     que acaba d'escriure l'app no la bloqueja).
 16. **Canviar un ajust a Warp (per exemple, el tema) i, en menys de 2 s, «Actualitza l'estat de Warp»:** cap avís al menú (com a molt,
-    el de la foto antiga); el registre (`/usr/bin/log show --last 5m --predicate 'subsystem == "cat.davide.warp-launch"'`) diu
+    el de la foto antiga); el registre (`/usr/bin/log show --last 5m --predicate 'subsystem == "cat.davide.warp-launch" AND process == "WarpLaunch"'`) diu
     «aquest refresc no activa l'ajust»; `estat` diu `false` i el tema nou s'ha conservat. Passats uns segons, torna a anar bé.
 17. **Canviar un ajust a Warp i, en menys de 2 s, ⌘Q a Warp Launch:** l'app pot trigar fins a 3 s a sortir; després, `estat`
     diu `false` i el tema nou s'ha conservat. Si no surt en uns segons, és el camí nou de `terminateLater`.
