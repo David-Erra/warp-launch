@@ -55,3 +55,30 @@ final class Bandera: @unchecked Sendable {
     var valor: Bool
     init(_ valor: Bool) { self.valor = valor }
 }
+
+/// Atura el refresc (o qualsevol espera) fins que la prova ho digui. Un cop oberta, ja no atura res.
+actor Porta {
+    private var oberta = false
+    private var esperant: [CheckedContinuation<Void, Never>] = []
+    /// Hi ha algú aturat a la porta (1.0.7): el refresc ja ha llegit la base i activat l'ajust, i espera que Warp desi.
+    var hiHaQuiEspera: Bool { !esperant.isEmpty }
+    func espera() async {
+        if oberta { return }
+        await withCheckedContinuation { esperant.append($0) }
+    }
+    func obre() {
+        oberta = true
+        esperant.forEach { $0.resume() }
+        esperant = []
+    }
+}
+
+/// Espera que `condicio` es compleixi, mirant-ho cada mil·lisegon, com a molt `segons` (1.0.7): sense cap `sleep` llarg, i sense
+/// dependre de quantes voltes fa una tasca d'un altre fil. La prova comprova la condició després: si no s'ha complert, falla allà.
+@MainActor
+func esperaQue(segons: Double = 5, _ condicio: @MainActor () async -> Bool) async {
+    let fi = Date() + segons
+    while Date() < fi, !(await condicio()) {
+        try? await Task.sleep(for: .milliseconds(1))
+    }
+}

@@ -131,7 +131,8 @@ private struct Disposicio: View {
 
     /// Quants bàners hi ha a dalt de la llista.
     private var nombreDeBaners: Int {
-        [editor.obertura?.resultat != nil, editor.resultatWarp != nil, editor.errorDesat != nil, !editor.avisosFormat.isEmpty]
+        [editor.obertura?.resultat != nil, editor.actualitzantWarp || editor.resultatWarp != nil, editor.errorDesat != nil,
+         !editor.avisosFormat.isEmpty]
             .filter { $0 }.count
     }
 
@@ -158,8 +159,11 @@ private struct Disposicio: View {
                         if let obertura = editor.obertura, let resultat = obertura.resultat {
                             BanerObertura(resultat: resultat, alcadaMaxima: alcada) { obertura.descartaResultat() }
                         }
-                        // «Actualitza l'estat de Warp» (1.0.5): què ha canviat a la configuració, o per què no.
-                        if let resultat = editor.resultatWarp {
+                        // «Actualitza l'estat de Warp»: mentre treballa, que treballa (1.0.7); en acabar, què ha canviat a la
+                        // configuració, o per què no (1.0.5).
+                        if editor.actualitzantWarp {
+                            BanerLlegintWarp(alcadaMaxima: alcada)
+                        } else if let resultat = editor.resultatWarp {
                             BanerPosadaAlDia(resultat: resultat, alcadaMaxima: alcada) { editor.descartaResultatWarp() }
                         }
                         if let error = editor.errorDesat {
@@ -779,6 +783,29 @@ private struct BanerFormat: View {
                     .frame(maxWidth: 480, alignment: .leading)
                 }
             Button(t("D'acord")) { editor.descartaAvisosFormat() }
+        }
+    }
+}
+
+/// Mentre «Actualitza l'estat de Warp» treballa (1.0.7, `Editor.actualitzantWarp`): al lloc del bàner del resultat, que el
+/// substitueix en acabar. Amb Warp obert, fins a 30 s, mentre Warp desa les finestres; amb Warp tancat, una fracció de segon. Un
+/// indicador indeterminat, sense comptador, i sense botons: el refresc no es pot cancel·lar, perquè sempre ha de tornar a
+/// desactivar la restauració de Warp (D19).
+private struct BanerLlegintWarp: View {
+    let alcadaMaxima: CGFloat
+
+    var body: some View {
+        Baner(to: .neutre, alcadaMaxima: alcadaMaxima) {
+            HStack(alignment: .top, spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t("Llegint Warp…"))
+                    Text(t("Warp desa les finestres: pot trigar fins a 30 s."))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 }

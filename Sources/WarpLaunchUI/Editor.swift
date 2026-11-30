@@ -57,6 +57,11 @@ public final class Editor {
     /// Què ha fet amb la configuració l'última «Actualitza l'estat de Warp» (1.0.5, `posaAlDiaAmbWarp`): un bàner a dalt de la
     /// llista, i una línia al menú de la icona, fins a «D'acord» o fins a la següent.
     public private(set) var resultatWarp: ResultatWarp?
+    /// «Actualitza l'estat de Warp» treballa (1.0.7, la petició de l'autor del 30/11/2026): de quan comença fins que arriba el
+    /// resultat, fins a 30 s amb Warp obert, mentre Warp desa les finestres. L'editor hi posa un bàner de progrés, al lloc del de
+    /// `resultatWarp`. Només el posa l'ordre (`ambActualitzacioWarp`): no el full d'importar, ni «Lliga amb Warp…», ni la lectura
+    /// de cada minut.
+    public private(set) var actualitzantWarp = false
     public private(set) var canvisSenseDesar = false
     /// Quan s'ha fet l'últim canvi a les finestres o a la plantilla: un Desfés recent no es pot perdre reiniciant l'app
     /// (`PoliticaActualitzacions`, `desfesRecent`).
@@ -592,6 +597,17 @@ public final class Editor {
     /// «D'acord» del bàner, i abans de cada «Actualitza l'estat de Warp».
     public func descartaResultatWarp() {
         resultatWarp = nil
+    }
+
+    /// «Actualitza l'estat de Warp» (`OrdreActualitzaWarp.executa`) fa `feina` (la lectura i el que se'n fa) amb el bàner de
+    /// progrés (1.0.7): treu el resultat d'abans, marca `actualitzantWarp` i la desmarca en acabar, passi el que passi (la lectura
+    /// bona, refusada per `posaAlDiaAmbWarp` o fallida). Tornar a carregar la configuració enmig no la desmarca: la lectura
+    /// continua, i en acabar el bàner diu què n'ha fet. L'ordre no es pot tornar a demanar mentre dura (`potExecutar`).
+    func ambActualitzacioWarp(_ feina: () async -> Void) async {
+        descartaResultatWarp()
+        actualitzantWarp = true
+        defer { actualitzantWarp = false }
+        await feina()
     }
 
     // MARK: - Finestres

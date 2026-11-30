@@ -41,17 +41,33 @@ public struct OrdreActualitzaWarp {
     /// d'una lectura que falla, sí: és quan cal tornar-hi.
     public var potExecutar: Bool { consentiment.potContinuar && !warp.llegint && obertura?.impedeixRefresc != true }
 
+    /// Des de la 1.0.7, l'editor ensenya que treballa (`Editor.ambActualitzacioWarp`, el bàner de progrés) i el registre en diu
+    /// l'inici i la durada, també quan falla o es refusa.
     public func executa() async {
         guard potExecutar else { return }
-        obertura?.editor.descartaResultatWarp()
-        let resultat = await warp.llegeixAmbFinestres()
-        guard let obertura else { return }
-        switch resultat {
-        case let .success(lectura):
-            obertura.editor.posaAlDiaAmbWarp(lectura, sessions: obertura.sessions, ambRefresc: warp.refresc != nil)
-        case let .failure(error):
-            // També al bàner: el menú ho diu només fins a la lectura de cada minut, que no llegeix la base.
-            obertura.editor.lecturaWarpHaFallat(error)
+        let inici = ProcessInfo.processInfo.systemUptime
+        // El text de l'ordre, només a `WarpLaunch.ordreActualitzaEstat`: aquí, «l'ordre» (la categoria ja diu quina).
+        Registre.posadaAlDia.notice("l'ordre comença")
+        defer {
+            let durada = ProcessInfo.processInfo.systemUptime - inici
+            Registre.posadaAlDia.notice("l'ordre acaba en \(durada, format: .fixed(precision: 1)) s")
+        }
+        let feina = { [warp, obertura] in
+            let resultat = await warp.llegeixAmbFinestres()
+            guard let obertura else { return }
+            switch resultat {
+            case let .success(lectura):
+                obertura.editor.posaAlDiaAmbWarp(lectura, sessions: obertura.sessions, ambRefresc: warp.refresc != nil)
+            case let .failure(error):
+                // També al bàner: el menú ho diu només fins a la lectura de cada minut, que no llegeix la base.
+                obertura.editor.lecturaWarpHaFallat(error)
+            }
+        }
+        // Sense obertura (sense carpeta de configuració) no hi ha editor: només la lectura.
+        if let editor = obertura?.editor {
+            await editor.ambActualitzacioWarp(feina)
+        } else {
+            await feina()
         }
     }
 }

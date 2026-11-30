@@ -70,8 +70,11 @@ public final class EstatWarp {
         self.lector = lector
     }
 
+    /// La línia de Warp al menú de la icona. «Warp: llegint…» durant tot el refresc (1.0.7, `llegint`), també si la lectura de cada
+    /// minut hi acaba enmig i torna `estat` a `.llegit` abans d'hora.
     public var descripcio: String {
-        switch estat {
+        if llegint { return t("Warp: llegint…") }
+        return switch estat {
         case .senseLlegir: t("Warp: encara no s'ha llegit")
         case .llegint: t("Warp: llegint…")
         case let .llegit(resum): resum.descripcio

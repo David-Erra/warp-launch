@@ -44,9 +44,11 @@ private struct BanerMesurat {
         let tot = botons.reduce(text) { $0.union($1) }
         return tot.height + 2 * AlcadaBaners.vora
     }
-    /// El mínim (`AlcadaBaners`): una línia de text, els botons i les vores.
+    /// El mínim (`AlcadaBaners`): una línia de text, els botons i les vores. Sense botons (el de progrés, 1.0.7), la línia i les
+    /// vores.
     var minim: CGFloat {
-        2 * AlcadaBaners.vora + (botonsAlCostat ? max(AlcadaBaners.textMinim, alcadaBotons)
+        if botons.isEmpty { return 2 * AlcadaBaners.vora + AlcadaBaners.textMinim }
+        return 2 * AlcadaBaners.vora + (botonsAlCostat ? max(AlcadaBaners.textMinim, alcadaBotons)
             : AlcadaBaners.textMinim + AlcadaBaners.separacioBotons + alcadaBotons)
     }
 }
@@ -80,7 +82,7 @@ private struct Mesura: CustomStringConvertible {
         let f = files.map { "\($0.visibles)/\($0.total)" }.joined(separator: ", ")
         let c = controls.map { "(\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))×\(Int($0.height)))" }.joined(separator: " ")
         let b = baners.map { "\(Int($0.alcada)) (text \(Int($0.text.minX))…\(Int($0.text.maxX))×\(Int($0.text.height))"
-            + "\($0.botonsAlCostat ? "" : ", botons a sota"))" }.joined(separator: " ")
+            + "\($0.botons.isEmpty ? ", sense botons" : $0.botonsAlCostat ? "" : ", botons a sota"))" }.joined(separator: " ")
         return "[\(etiqueta)] finestra \(Int(finestra.width))×\(Int(finestra.height)) · NSSplitView \(s) · files \(f) · "
             + "tapat \(Int(tapat)) · columna \(Int(columna.minX))…\(Int(columna.maxX))×\(Int(columna.height)) · controls \(c) · "
             + "bàners \(b)"
@@ -98,6 +100,8 @@ private final class Banc {
     let warp: EstatWarp
     var obertura: Obertura!
     var finestra: FinestraForaDeLaPantalla?
+    /// «Actualitza l'estat de Warp» a mig fer (1.0.7, `comencaLActualitzacio`): la porta on espera, i la feina.
+    private var actualitzacio: (porta: Porta, feina: Task<Void, Never>)?
 
     /// Tres finestres de cinc pestanyes, totes lligades a un pane a `estat.json`. Amb `ambAvisosDeFormat`, al fitxer hi falta el
     /// bloc `claude` d'una pestanya: en carregar-lo surt el bàner del format.
@@ -199,6 +203,8 @@ private final class Banc {
     }
 
     func tanca() {
+        // Si la prova s'ha aturat amb l'actualització a mig fer, que acabi.
+        if let porta = actualitzacio?.porta { Task { await porta.obre() } }
         finestra?.orderOut(nil)
         finestra?.close()
         finestra = nil
@@ -349,6 +355,27 @@ private final class Banc {
 
     // MARK: - Els bàners
 
+    /// «Actualitza l'estat de Warp» comença (1.0.7): l'editor treballa (`Editor.ambActualitzacioWarp`, el mateix que fa l'ordre)
+    /// fins a `acabaLActualitzacio`, sense resultat. La tasca és del fil principal, i no corre mentre la prova en fa girar el
+    /// bucle d'execució (la cua principal no torna a entrar): la prova l'espera amb `await`.
+    func comencaLActualitzacio(sourceLocation: SourceLocation = #_sourceLocation) async {
+        let porta = Porta(), editor = self.editor
+        actualitzacio = (porta, Task { await editor.ambActualitzacioWarp { await porta.espera() } })
+        await esperaQue { editor.actualitzantWarp }
+        #expect(editor.actualitzantWarp, "l'actualització no ha començat", sourceLocation: sourceLocation)
+        estabilitza(sourceLocation: sourceLocation)
+    }
+
+    /// I acaba.
+    func acabaLActualitzacio(sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let actualitzacio else { return }
+        self.actualitzacio = nil
+        await actualitzacio.porta.obre()
+        await actualitzacio.feina.value
+        #expect(!editor.actualitzantWarp, sourceLocation: sourceLocation)
+        estabilitza(sourceLocation: sourceLocation)
+    }
+
     /// La llengua on el text del permís (el més llarg dels bàners, amb la línia de la decisió 4) fa més amplada.
     nonisolated static let llenguaDelPermisMesLlarg: String = {
         let lletra = [NSAttributedString.Key.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]
@@ -395,9 +422,11 @@ private final class Banc {
 
 /// El que s'ha de veure sempre: cap `NSSplitView` més gran que la finestra, files a les dues llistes, els `baners` bàners, cada
 /// un com a molt la seva part de la columna o el seu mínim (`AlcadaBaners`), el text amb tota l'amplada que li deixen, i els
-/// botons dels bàners (`botons`, els textos), sencers i dins de la columna.
+/// botons dels bàners (`botons`, els textos), sencers i dins de la columna. `senseBotons`: quants bàners no en tenen (el de
+/// progrés, 1.0.7).
 @MainActor
-private func comprova(_ m: Mesura, botons: [String], baners: Int, sourceLocation: SourceLocation = #_sourceLocation) {
+private func comprova(_ m: Mesura, botons: [String], baners: Int, senseBotons: Int = 0,
+                      sourceLocation: SourceLocation = #_sourceLocation) {
     #expect(m.splitMesAlta <= m.finestra.height + 0.5, "una NSSplitView més alta que la finestra: \(m)", sourceLocation: sourceLocation)
     #expect(m.splitMesAmple <= m.finestra.width + 0.5, "una NSSplitView més ampla que la finestra: \(m)", sourceLocation: sourceLocation)
     #expect(m.files.count == 2, "no s'han trobat les dues llistes: \(m)", sourceLocation: sourceLocation)
@@ -415,15 +444,18 @@ private func comprova(_ m: Mesura, botons: [String], baners: Int, sourceLocation
         #expect(baner.alcada <= max(part, baner.minim) + 1,
                 "el bàner \(i + 1) passa de la seva part (\(Int(part)) pt) i del seu mínim (\(Int(baner.minim))): \(m)",
                 sourceLocation: sourceLocation)
-        #expect(!baner.botons.isEmpty, "el bàner \(i + 1), sense botons: \(m)", sourceLocation: sourceLocation)
-        // El text, de la vora fins als botons (al costat) o fins a l'altra vora (a sota); els botons, a la dreta.
-        let marge: CGFloat = baner.botonsAlCostat ? 12 : 8
+        // El text, de la vora fins als botons (al costat) o fins a l'altra vora (a sota, o sense botons); els botons, a la dreta.
+        let marge: CGFloat = baner.botons.isEmpty || baner.botonsAlCostat ? 12 : 8
         let finalText = baner.botonsAlCostat ? (baner.botons.map(\.minX).min() ?? m.columna.maxX) - 8 : m.columna.maxX - marge
         #expect(baner.text.minX <= m.columna.minX + marge + 1 && baner.text.maxX >= finalText - 1,
                 "el text del bàner \(i + 1) no fa tota l'amplada: \(m)", sourceLocation: sourceLocation)
-        #expect((baner.botons.map(\.maxX).max() ?? 0) >= m.columna.maxX - marge - 1, "els botons del bàner \(i + 1), no a la dreta: \(m)",
-                sourceLocation: sourceLocation)
+        if !baner.botons.isEmpty {
+            #expect((baner.botons.map(\.maxX).max() ?? 0) >= m.columna.maxX - marge - 1,
+                    "els botons del bàner \(i + 1), no a la dreta: \(m)", sourceLocation: sourceLocation)
+        }
     }
+    #expect(m.baners.filter(\.botons.isEmpty).count == senseBotons, "s'esperaven \(senseBotons) bàners sense botons: \(m)",
+            sourceLocation: sourceLocation)
     #expect(m.files.allSatisfy { $0.visibles > 0 }, "una llista sense cap fila a la vista: \(m)", sourceLocation: sourceLocation)
     #expect(m.controlsForaDeLaColumna.isEmpty, "un botó d'un bàner no es veu sencer: \(m)", sourceLocation: sourceLocation)
     // Cap botó escurçat: per cada text, un botó com a mínim tan ample com el text amb les vores d'un botó (`Mides.boto`); si és
@@ -455,7 +487,7 @@ private extension Mides {
 @Suite(.serialized) struct DisposicioEditorTests {
     /// Cada bàner, sol, a 680 pt (la finestra més estreta) i a 900 (la de sèrie), amb l'inspector obert i tancat.
     @Test(arguments: [(CGFloat(680), true), (680, false), (900, true), (900, false)])
-    func capBanerNoBuidaLEditor(amplada: CGFloat, inspector: Bool) throws {
+    func capBanerNoBuidaLEditor(amplada: CGFloat, inspector: Bool) async throws {
         let b = try Banc(ambAvisosDeFormat: true)
         b.editor.mostraInspector = inspector
         b.obre(amplada: amplada)
@@ -487,7 +519,18 @@ private extension Mides {
         #expect(b.editor.resultatWarp?.correcte == true && b.editor.resultatWarp?.notes.count == 3,
                 "\(String(describing: b.editor.resultatWarp))")
         comprova(b.mesura("\(nom): posada al dia amb canvis i notes"), botons: [dacord], baners: 1)
-        b.editor.descartaResultatWarp()
+
+        // 1.0.7: «Actualitza l'estat de Warp» torna a començar. El bàner de progrés, al lloc del resultat d'abans, sense botons; i
+        // en acabar (aquí, sense resultat), cap.
+        await b.comencaLActualitzacio()
+        #expect(b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
+        let llegint = b.mesura("\(nom): llegint Warp")
+        comprova(llegint, botons: [], baners: 1, senseBotons: 1)
+        // Les dues línies, senceres: no es desplacen.
+        #expect(llegint.baners.first.map { $0.text.height >= 2 * AlcadaBaners.textMinim && $0.text.height < AlcadaBaners.textMaxim } == true,
+                "\(llegint)")
+        await b.acabaLActualitzacio()
+        comprova(b.mesura("\(nom): llegit"), botons: [], baners: 0)
 
         b.posaUnaObertura()
         b.estabilitza()
@@ -519,6 +562,29 @@ private extension Mides {
         let dacord = t("D'acord")
         comprova(b.mesura("\(Int(amplada))×412 \(inspector ? "amb" : "sense") inspector: els quatre bàners"),
                  botons: [dacord, dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord], baners: 4)
+        try b.desaBe()
+    }
+
+    /// 1.0.7: el bàner de progrés d'«Actualitza l'estat de Warp» amb els altres tres (obrir, el desat i el format), amb la finestra
+    /// baixa, com a `elsQuatreBanersAlhoraAmbLaFinestraBaixa`: el de progrés, al lloc del de la posada al dia (el del permís, que
+    /// desapareix en començar).
+    @Test(arguments: [(CGFloat(680), false), (900, true), (680, true)])
+    func elBanerDeProgresAmbElsAltres(amplada: CGFloat, inspector: Bool) async throws {
+        let b = try Banc(ambAvisosDeFormat: true)
+        b.editor.mostraInspector = inspector
+        b.obre(amplada: amplada, alcada: 412)
+        defer { b.tanca() }
+        b.posaUnaObertura()
+        b.posaElPermis()
+        try b.faFallarElDesat()
+        await b.comencaLActualitzacio()
+        #expect(b.editor.resultatWarp == nil)
+        let dacord = t("D'acord")
+        comprova(b.mesura("\(Int(amplada))×412 \(inspector ? "amb" : "sense") inspector: el de progrés i tres més"),
+                 botons: [dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord], baners: 4, senseBotons: 1)
+        await b.acabaLActualitzacio()
+        comprova(b.mesura("\(Int(amplada))×412 \(inspector ? "amb" : "sense") inspector: els tres d'abans"),
+                 botons: [dacord, t("Torna-ho a provar"), t("Mostra-les"), dacord], baners: 3)
         try b.desaBe()
     }
 

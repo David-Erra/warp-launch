@@ -14,7 +14,8 @@ enum Registre {
     static let obertura = Logger(subsystem: "cat.davide.warp-launch", category: "obertura")
     /// «Lliga amb Warp…»: la proposta i quantes s'han lligat, a `.notice`.
     static let lligam = Logger(subsystem: "cat.davide.warp-launch", category: "lligam")
-    /// «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5): quantes finestres han canviat, o que no s'ha tocat res.
+    /// «Actualitza l'estat de Warp» posa al dia la configuració (1.0.5): quantes finestres han canviat, o que no s'ha tocat res. I,
+    /// des de la 1.0.7, quan comença l'ordre i quant ha durat, també quan la lectura falla o es refusa.
     static let posadaAlDia = Logger(subsystem: "cat.davide.warp-launch", category: "posada-al-dia")
     /// L'ajust de la restauració de sessió de Warp i la foto de les finestres (D19).
     static let refresc = Logger(subsystem: "cat.davide.warp-launch", category: "refresc")

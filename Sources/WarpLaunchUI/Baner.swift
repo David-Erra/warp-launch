@@ -10,8 +10,10 @@ import SwiftUI
 /// feia 4.584 pt d'alt, les columnes passaven a fer aquella alçada i la finestra de l'editor quedava en blanc
 /// (docs/fets-verificats.md). Aquí el text va dins d'un `ScrollView`, que no passa la seva alçada a la columna, i el marc és el
 /// del text mesurat a l'amplada de debò (`onGeometryChange`), retallat a `alcadaMaxima`.
+///
+/// Sense botons (1.0.7, el de progrés d'«Actualitza l'estat de Warp»), només el text, amb tota l'amplada.
 struct Baner<Contingut: View, Botons: View>: View {
-    let correcte: Bool
+    let to: ToBaner
     let alcadaMaxima: CGFloat
     let contingut: Contingut
     let botons: Botons
@@ -22,12 +24,25 @@ struct Baner<Contingut: View, Botons: View>: View {
     /// mesurar-la, la d'un botó.
     private var alcadaBotons = State<CGFloat?>(initialValue: nil)
 
+    /// Un resultat: el fons verd si ha anat bé, i el taronja si no.
     init(correcte: Bool, alcadaMaxima: CGFloat, @ViewBuilder contingut: () -> Contingut, @ViewBuilder botons: () -> Botons) {
-        self.correcte = correcte
+        self.init(to: correcte ? .correcte : .avis, alcadaMaxima: alcadaMaxima, contingut: contingut, botons: botons)
+    }
+
+    init(to: ToBaner, alcadaMaxima: CGFloat, @ViewBuilder contingut: () -> Contingut, @ViewBuilder botons: () -> Botons) {
+        self.to = to
         self.alcadaMaxima = alcadaMaxima
         self.contingut = contingut()
         self.botons = botons()
     }
+
+    /// Un bàner sense botons (1.0.7): el de progrés, que no es pot tancar ni cancel·lar.
+    init(to: ToBaner, alcadaMaxima: CGFloat, @ViewBuilder contingut: () -> Contingut) where Botons == EmptyView {
+        self.init(to: to, alcadaMaxima: alcadaMaxima, contingut: contingut, botons: { EmptyView() })
+    }
+
+    /// Sense botons, el text va sol, amb les vores de quan els botons hi van al costat.
+    private var teBotons: Bool { Botons.self != EmptyView.self }
 
     /// L'amplada a partir de la qual el text va al costat dels botons. Més estret (a 680 pt amb l'inspector obert, la columna en
     /// fa uns 140), els botons van a sota del text, en fila o un sota l'altre, i si encara no hi caben, petits: sencers mentre la
@@ -35,6 +50,19 @@ struct Baner<Contingut: View, Botons: View>: View {
     static var ampladaMinimaText: CGFloat { 140 }
 
     var body: some View {
+        Group {
+            if teBotons {
+                ambBotons
+            } else {
+                text(alcadaMaxima)
+                    .padding(.horizontal, 12)
+            }
+        }
+        .padding(.vertical, AlcadaBaners.vora)
+        .background(to.fons)
+    }
+
+    private var ambBotons: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
                 text(alcadaMaxima)
@@ -56,8 +84,6 @@ struct Baner<Contingut: View, Botons: View>: View {
             }
             .padding(.horizontal, 8)
         }
-        .padding(.vertical, AlcadaBaners.vora)
-        .background(correcte ? Color.green.opacity(0.10) : Color.orange.opacity(0.12))
     }
 
     /// El text, amb tota l'amplada que li deixen, i com a molt `maxim` d'alt: el que no hi cap es desplaça.
@@ -84,6 +110,20 @@ struct Baner<Contingut: View, Botons: View>: View {
     private var botonsEnColumna: some View {
         VStack(alignment: .trailing, spacing: 6) {
             botons
+        }
+    }
+}
+
+/// El fons d'un bàner: el verd d'un resultat bo, el taronja d'un avís o d'un resultat que no ha anat bé, i un de neutre (1.0.7)
+/// mentre una feina dura, que encara no és ni una cosa ni l'altra. Sempre amb icona i text, mai només color.
+enum ToBaner: Equatable, Sendable {
+    case correcte, avis, neutre
+
+    var fons: Color {
+        switch self {
+        case .correcte: Color.green.opacity(0.10)
+        case .avis: Color.orange.opacity(0.12)
+        case .neutre: Color.gray.opacity(0.12)
         }
     }
 }

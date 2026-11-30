@@ -788,3 +788,6 @@
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "The links with Warp weren't saved: the editor says why.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Couldn't read Warp (%@): the configuration hasn't changed.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "The configuration hasn't changed: couldn't read Warp.";
+
+/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
+"Warp desa les finestres: pot trigar fins a 30 s." = "Warp is saving its windows: this can take up to 30 s.";

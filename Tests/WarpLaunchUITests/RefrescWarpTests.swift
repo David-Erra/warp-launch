@@ -121,21 +121,6 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
     return l
 }
 
-/// Atura el refresc fins que la prova ho digui.
-private actor Porta {
-    private var oberta = false
-    private var esperant: [CheckedContinuation<Void, Never>] = []
-    func espera() async {
-        if oberta { return }
-        await withCheckedContinuation { esperant.append($0) }
-    }
-    func obre() {
-        oberta = true
-        esperant.forEach { $0.resume() }
-        esperant = []
-    }
-}
-
 @MainActor
 @Suite struct RefrescWarpTests {
     /// Actualització automàtica (docs/disseny.md, secció 11, 3.2): `refrescant` és cert mentre dura el refresc.
@@ -944,5 +929,28 @@ private actor Porta {
         #expect(!refresc.refrescant && ordre.potExecutar)
         #expect(canvis.valor == 2, "i que ha acabat")
         #expect(mon.canvis == [true, false], "l'ordre és la lectura amb finestres: activa l'ajust i el torna a desactivar")
+    }
+
+    /// 1.0.7: la línia de Warp del menú de la icona diu «Warp: llegint…» durant tot el refresc, també després que la lectura de
+    /// cada minut hi acabi enmig i torni l'estat a `.llegit` (abans, deixava de dir-ho); en acabar, el que s'ha llegit.
+    @Test func elMenuDiuLlegintTotElRefresc() async {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa"]) }
+        let porta = Porta()
+        var entorn = mon.entorn
+        entorn.espera = { _ in await porta.espera() }
+        let warp = EstatWarp(lector: { Self.buida })
+        warp.refresc = RefrescWarp(entorn: entorn)
+        let ordre = OrdreActualitzaWarp(warp: warp, consentiment: Self.senseCalPermis(), obertura: nil)
+
+        let feina = Task { await ordre.executa() }
+        await esperaQue { await porta.hiHaQuiEspera }
+        #expect(warp.estat == .llegint && warp.descripcio == "Warp: llegint…")
+        await warp.llegeix()
+        #expect(warp.estat == .llegit(ResumWarp(Self.buida)))
+        #expect(warp.descripcio == "Warp: llegint…", "la lectura de cada minut ha acabat, però el refresc continua")
+        await porta.obre()
+        await feina.value
+        #expect(warp.descripcio.hasPrefix("Warp: 1 finestra · 1 pestanya"), "\(warp.descripcio)")
     }
 }

@@ -1769,11 +1769,11 @@ private let prohibidesArrossegar = [
             """)]).isEmpty)
     }
 
-    /// 1.0.6 (docs/disseny.md, «Bàners»): cap bàner de l'editor (les `struct Baner…` de `WarpLaunchUI`) no fixa l'alçada del seu
-    /// contingut (`fixedSize` vertical, o `fixedSize()`, que fixa les dues): `NavigationSplitView` demana l'alçada mínima de la
-    /// columna amb una amplada gairebé nul·la, i amb la 1.0.5 el text del permís feia les columnes de 4.584 pt i l'editor quedava
-    /// en blanc. Cada bàner passa per `Baner`, que acota el text, i les tres columnes porten la xarxa de seguretat, just a la
-    /// vista de la columna (la llista, després del `safeAreaInset` dels bàners).
+    /// 1.0.6 (docs/disseny.md, «Bàners»; el de progrés, 1.0.7): cap bàner de l'editor (les `struct Baner…` de `WarpLaunchUI`) no
+    /// fixa l'alçada del seu contingut (`fixedSize` vertical, o `fixedSize()`, que fixa les dues): `NavigationSplitView` demana
+    /// l'alçada mínima de la columna amb una amplada gairebé nul·la, i amb la 1.0.5 el text del permís feia les columnes de
+    /// 4.584 pt i l'editor quedava en blanc. Cada bàner passa per `Baner`, que acota el text, i les tres columnes porten la xarxa
+    /// de seguretat, just a la vista de la columna (la llista, després del `safeAreaInset` dels bàners).
     @Test func capBanerNoFixaLAlcada() throws {
         let codi = try fitxers("Sources/WarpLaunchUI")
         var baners: [String: String] = [:]
@@ -1782,13 +1782,16 @@ private let prohibidesArrossegar = [
                 baners[tipus.nom] = tipus.text
             }
         }
-        #expect(baners.keys.sorted() == ["Baner", "BanerDesat", "BanerFormat", "BanerObertura", "BanerPosadaAlDia"], "\(baners.keys.sorted())")
+        #expect(baners.keys.sorted() == ["Baner", "BanerDesat", "BanerFormat", "BanerLlegintWarp", "BanerObertura", "BanerPosadaAlDia"],
+                "\(baners.keys.sorted())")
         for (nom, cos) in baners {
             #expect(try cos.matches(of: Regex(fixaLAlcada)).isEmpty, "\(nom) fixa l'alçada")
         }
+        // Un resultat (`correcte:`) o, el de progrés d'«Actualitza l'estat de Warp» (1.0.7), el to neutre i sense botons.
         for (nom, cos) in baners where nom != "Baner" {
-            #expect(cos.contains("Baner(correcte: "), "\(nom) no passa per Baner")
+            #expect(cos.contains("Baner(correcte: ") || cos.contains("Baner(to: "), "\(nom) no passa per Baner")
         }
+        #expect(baners["BanerLlegintWarp"]?.contains("Baner(to: .neutre, alcadaMaxima: alcadaMaxima) {") == true)
         let baner = try #require(baners["Baner"])
         #expect(baner.contains("ScrollView(.vertical) {") && baner.contains(".frame(height: min(alcadaText.wrappedValue ?? maxim, maxim))"))
         let vista = try #require(codi.first { $0.ruta == "Sources/WarpLaunchUI/VistaEditor.swift" })

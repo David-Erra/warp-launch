@@ -79,6 +79,20 @@ private final class Banc {
 
     deinit { try? FileManager.default.removeItem(at: carpeta) }
 
+    /// L'obertura de l'app, que porta l'editor i `estat.json` a «Actualitza l'estat de Warp». Una sola, i l'editor la sap.
+    private(set) lazy var obertura: Obertura = {
+        let obertura = Obertura(editor: editor, sessions: sessions,
+                                consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                entorn: Obertura.Entorn(
+                                    llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
+                                    fitxers: FitxersLaunchWarp(carpeta: carpeta.appending(path: "warp")),
+                                    transcripcions: LectorTranscripcions(carpeta: carpeta.appending(path: "projects")),
+                                    confianca: LectorConfianca(ruta: carpeta.appending(path: "claude.json")),
+                                    versioWarp: { nil }, inici: inici))
+        editor.obertura = obertura
+        return obertura
+    }()
+
     var estatAlDisc: EstatApp { (try? MagatzemEstat(carpeta: carpeta).carrega()) ?? EstatApp() }
     var copies: [String] { ((try? FileManager.default.contentsOfDirectory(atPath: magatzem.copies.path)) ?? []).sorted() }
     var titols: [[String]] { editor.configuracio.finestres.map { $0.pestanyes.map(\.titol) } }
@@ -289,15 +303,6 @@ private final class Banc {
     /// només fins a la lectura de cada minut, que no llegeix la base.
     @Test func lOrdreDeLAppPosaAlDia() async throws {
         let b = try Banc()
-        let obertura = Obertura(editor: b.editor, sessions: b.sessions,
-                                consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
-                                entorn: Obertura.Entorn(
-                                    llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
-                                    fitxers: FitxersLaunchWarp(carpeta: b.carpeta.appending(path: "warp")),
-                                    transcripcions: LectorTranscripcions(carpeta: b.carpeta.appending(path: "projects")),
-                                    confianca: LectorConfianca(ruta: b.carpeta.appending(path: "claude.json")),
-                                    versioWarp: { nil }, inici: inici))
-        b.editor.obertura = obertura
         let falla = Bandera(false)
         let warp = EstatWarp(lector: { ambUnaNova })
         warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
@@ -311,7 +316,7 @@ private final class Banc {
         let editor = b.editor, sessions = b.sessions
         warp.enLlegir = { sessions.actualitza(amb: $0, configuracio: editor.configuracio) }
         let ordre = OrdreActualitzaWarp(warp: warp, consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
-                                        obertura: obertura)
+                                        obertura: b.obertura)
 
         await ordre.executa()
         #expect(b.titols == [["A", "nova"], ["C"]])
@@ -329,6 +334,77 @@ private final class Banc {
         // La lectura de cada minut (sense la base) va bé: el bàner es queda fins a «D'acord».
         await warp.llegeix()
         #expect(!warp.calPermis && b.editor.resultatWarp?.calPermis == true)
+    }
+
+    // MARK: - L'indicador (1.0.7)
+
+    /// 1.0.7 (la petició de l'autor del 30/11/2026): mentre l'ordre treballa, l'editor ho sap (el bàner de progrés), des que
+    /// comença fins que arriba el resultat. El bàner d'abans desapareix en començar, i el nou surt en acabar.
+    @Test func lIndicadorDuraFinsAlResultat() async throws {
+        let b = try Banc()
+        b.editor.lecturaWarpHaFallat(EstatWarp.ErrorLectura(description: "la d'abans"))
+        #expect(b.editor.resultatWarp != nil && !b.editor.actualitzantWarp)
+
+        let actualitzacio = await ActualitzacioAturada(b) { ambUnaNova }
+        #expect(b.editor.actualitzantWarp)
+        #expect(b.editor.resultatWarp == nil, "el bàner d'abans desapareix en començar")
+        #expect(b.titols == [["A", "B"], ["C"]], "encara no ha canviat res")
+        await actualitzacio.acaba()
+        #expect(!b.editor.actualitzantWarp)
+        #expect(b.editor.resultatWarp?.correcte == true && b.titols == [["A", "nova"], ["C"]])
+    }
+
+    /// L'indicador no es queda mai encallat: torna a fals quan la lectura és bona però `posaAlDiaAmbWarp` la refusa (un full obert
+    /// a l'editor), quan la lectura falla (el permís de macOS, després d'activar l'ajust) i quan la configuració es torna a
+    /// carregar enmig, que no l'atura: la lectura continua, i el bàner en diu el resultat. L'ordre no es pot tornar a demanar
+    /// mentre dura.
+    @Test func lIndicadorNoEsQuedaEncallat() async throws {
+        let b = try Banc()
+
+        let refusada = await ActualitzacioAturada(b) { ambUnaNova }
+        #expect(b.editor.actualitzantWarp && !refusada.ordre.potExecutar)
+        b.editor.demanaImportacio = true
+        await refusada.acaba()
+        #expect(!b.editor.actualitzantWarp)
+        #expect(b.editor.resultatWarp?.text == "Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar.")
+        #expect(b.titols == [["A", "B"], ["C"]])
+        b.editor.demanaImportacio = false
+
+        let falla = Bandera(false)
+        let fallida = await ActualitzacioAturada(b) {
+            if falla.valor { throw ErrorLectura.macOSNoDeixaLlegir }
+            return ambUnaNova
+        }
+        #expect(b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
+        falla.valor = true
+        await fallida.acaba()
+        #expect(!b.editor.actualitzantWarp)
+        #expect(b.editor.resultatWarp?.calPermis == true, "\(String(describing: b.editor.resultatWarp))")
+
+        let tornadaACarregar = await ActualitzacioAturada(b) { ambUnaNova }
+        b.editor.carrega()
+        #expect(b.editor.actualitzantWarp, "tornar a carregar no atura la lectura")
+        await tornadaACarregar.acaba()
+        #expect(!b.editor.actualitzantWarp && b.editor.resultatWarp?.correcte == true)
+        #expect(b.titols == [["A", "nova"], ["C"]])
+    }
+
+    /// Només l'ordre posa l'indicador: el full d'importar llegeix Warp amb les finestres, i l'editor no en diu res (el full té
+    /// el seu).
+    @Test func elFullDImportarNoPosaLIndicador() async throws {
+        let b = try Banc()
+        let porta = Porta()
+        let warp = EstatWarp(lector: { ambUnaNova })
+        warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
+            ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true }, llegeixBase: { ambUnaNova },
+            espera: { _ in await porta.espera() }, segonsDespert: { 0 }))
+        let full = try #require(FullImportacio(editor: b.editor, warp: warp))
+        let lectura = Task { await full.llegeix() }
+        await esperaQue { await porta.hiHaQuiEspera }
+        #expect(warp.llegint && !b.editor.actualitzantWarp)
+        await porta.obre()
+        await lectura.value
+        #expect(!b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
     }
 
     /// El peu del full d'importar refresca només la previsualització: no toca la configuració.
@@ -357,5 +433,37 @@ private final class Banc {
         let bo = Lligam(editor: b.editor, sessions: b.sessions, inici: inici, llegeix: { .success(igual) }, ambRefresc: { true })
         await bo.demana()
         #expect(!bo.calPermis)
+    }
+}
+
+/// «Actualitza l'estat de Warp» a mig fer (1.0.7): l'ordre de l'app, amb Warp obert, aturada a la porta (Warp desant les
+/// finestres, després de llegir la base i activar l'ajust) fins que la prova l'obre (`acaba`). `base`: el que llegeix de la base
+/// de Warp cada cop.
+@MainActor
+private struct ActualitzacioAturada {
+    let ordre: OrdreActualitzaWarp
+    let porta: Porta
+    let feina: Task<Void, Never>
+
+    init(_ b: Banc, base: @escaping @Sendable () throws -> LecturaWarp) async {
+        let porta = Porta()
+        let warp = EstatWarp(lector: { ambUnaNova })
+        warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
+            ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true }, llegeixBase: base,
+            espera: { _ in await porta.espera() }, segonsDespert: { 0 }))
+        // Com l'app: cada lectura posa al dia els lligams.
+        let editor = b.editor, sessions = b.sessions
+        warp.enLlegir = { sessions.actualitza(amb: $0, configuracio: editor.configuracio) }
+        let ordre = OrdreActualitzaWarp(warp: warp, consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                        obertura: b.obertura)
+        self.ordre = ordre
+        self.porta = porta
+        feina = Task { await ordre.executa() }
+        await esperaQue { await porta.hiHaQuiEspera }
+    }
+
+    func acaba() async {
+        await porta.obre()
+        await feina.value
     }
 }
