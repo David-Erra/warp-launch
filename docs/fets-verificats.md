@@ -594,8 +594,10 @@ provat res al Mac:** l'ajust real continua a `false`.
   `reload_all_public_settings`. I `save_app` (`workspace/global_actions.rs`) mira l'ajust a cada desat.
 - **Warp només desa si passa alguna cosa.** `save_app` el criden: moure, redimensionar o tancar una finestra, canviar de finestra
   activa (`app_callbacks` a `lib.rs`), les accions de la finestra de Warp que ho demanen (`should_save_app_state_on_action`) i
-  una pregunta a l'agent de Warp. **Cap temporitzador.** Si ningú no toca Warp mentre l'ajust és actiu, no es desa res.
+  una pregunta a l'agent de Warp. **Cap temporitzador de desat.** Si ningú no toca Warp mentre l'ajust és actiu, no es desa res.
   - Registre real (`warp.log`, una mostra de 23 minuts): de 2 a 32 `save_app` per minut, en 20 dels 23 minuts; i, just després, 5 minuts seguits sense cap.
+  - **Corregit i vist de debò el 07/12/2026** («Actualitza l'estat de Warp» sense tocar Warp, més avall): dos refrescs de 32 i
+    33 s sense cap `save_app`; i sí que hi ha un desat que no ve de l'usuari, cada 57 min de mediana.
 - **Cada canvi va al núvol** si Settings Sync és activat (`is_settings_sync_enabled = true` a `settings.toml`). L'ajust és
   `SyncToCloud::Globally(RespectUserSyncSetting::Yes)`. En recarregar el fitxer, `load_value` emet el canvi, `register_setting_events` el passa a
   `LocalPreferencesUpdated`, i `cloud_preferences_syncer` el puja amb 500 ms d'espera (`PREFERENCES_DEBOUNCE_PERIOD`). Si el valor
@@ -900,6 +902,56 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
 - **`DisposicioEditorTests` ocupa el fil principal dins de la suite:** les proves `async` del model que hi esperen (les de
   l'indicador) triguen fins a 10 o 15 s dins de la suite i centèsimes soles (la revisió). Amb el marge de 5 s d'abans, les esperes
   d'`esperaQue` arribaven a 2,7 s (el 54 %, amb una càrrega d'uns 80), i si s'esgotava, la prova continuava sense dir-ho.
+
+## «Actualitza l'estat de Warp» sense tocar Warp: Warp no desa (07/12/2026, 1.0.7, Warp 0.2026.11.11.08.17)
+
+Només lectura: el registre de l'app, `~/Library/Logs/warp.log` (hores en UTC; comença el 14/11/2026), `warp.sqlite` amb
+`?mode=ro`, `warp-launch llegeix --json`, `ps`, i el codi públic de `warpdotdev/warp` (`master`, commit `2b2ed236`, de
+l'11/11/2026: l'etiqueta de la versió instal·lada no és pública). Res executat a Warp ni a l'app.
+
+- **El que va veure l'autor:** «Actualitza l'estat de Warp» dues vegades seguides (12:13:40 i 12:14:29) i el bàner «Warp no ha
+  desat les finestres a temps: la configuració no s'ha canviat. Si acabes de tancar alguna pestanya o finestra a Warp, espera
+  1 minut…». Al registre de l'app: «no es toca la configuració», 32,7 i 32,8 s (30 esperes d'1 s i 32 lectures de la base).
+- **Warp va rebre l'ajust i no va desar res:** `RestoreSession` a `true` d'11:13:42Z a 11:14:14Z i d'11:14:30Z a 11:15:03Z, i
+  cap `workspace:save_app` entre les 11:11:06Z i les 11:16:05Z. Warp no era l'app activa: «active window changed: None» a les
+  11:11:06Z i «application did become active» a les 11:16:04Z. Només hi ha avisos OSC 777 de Claude (181 en 5 minuts).
+- **La base encara tenia la foto de l'01/12/2026 a les 10:52:07,** l'últim `save_app` amb l'ajust activat: 4 finestres i 49
+  panes, tots vius, contra 56 terminals vius (tots del mateix `terminal-server`). Els 7 que hi falten són posteriors a la foto:
+  5 de l'01/12 a les 15:38:29 (una finestra oberta amb l'app), 1 de les 16:46:08 i 1 del 07/12 a les 11:36:15. El terminal més
+  nou que sí que hi és va començar l'01/12 a les 10:50:56.
+- **Els 11 refrescs del registre de Warp (del 29/11 al 07/12)** van durar 16, 5, 5, 16, 5, 6, 21, 23, 6, 32 i 33 s. Els 4 de 16
+  a 23 s acaben 1 o 2 s després del primer `save_app`, que ve de tornar a Warp («application did become active», als 14, 15, 19
+  i 21 s). Els de 5 i 6 s són `segonsMinim`: la foto ja quadrava. Els dos de 32 i 33 s no tenen cap `save_app`.
+- **Què fa desar Warp** (el codi i el registre diuen el mateix): `save_app` té 42 crides, totes en gestors d'esdeveniments.
+  Entrar a Warp, sortir-ne o canviar-hi de finestra (`on_active_window_changed`, `app/src/lib.rs`); moure o redimensionar una
+  finestra; obrir, tancar o moure una pestanya; prémer sola una tecla modificadora (`SetTabShortcutModifierKey`: el 62 % dels
+  `save_app` del registre); un terminal que canvia de carpeta; una sessió que acaba d'arrencar.
+  - **Recompte del registre (07/12/2026, cap a les 13 h; un `save_app` fins a 1 s després):** passar a Warp des d'una altra app,
+    1.893 de 1.894; canviar de finestra de Warp, 1.955 de 1.955; sortir de Warp, 1.673 de 1.673; una tecla modificadora sola,
+    10.309 de 10.309.
+- **Què no el fa desar:** la sortida d'un procés, acabar una ordre sense canviar de carpeta, ni canviar `restore_session` (cap
+  dels subscriptors de l'ajust desa). **Tampoc canviar de pestanya pel panell de pestanyes verticals** (`FocusPane`, a la llista
+  d'accions que no desen, `workspace/action.rs`): 187 de 1.200 (el 16 %, i sovint amb una tecla o un canvi de finestra al
+  costat). `ActivateTab` sí (8 de 8). Per tant, amb Warp ja al davant, un clic dins de la finestra que té el focus o canviar
+  de pestanya no asseguren el desat; canviar de finestra o prémer ⌘ sola, sí.
+- **Un temps mort en començar:** l'app escriu l'ajust després d'una lectura sencera de la base, i Warp el nota fins a 2 s
+  després de l'ordre (12:13:40,97 i 11:13:42Z; 12:14:29,49 i 11:14:30Z; la línia del registre de Warp porta 500 ms d'espera). Un
+  gest fet abans no desa res.
+- **Un desat que no ve de l'usuari:** el refresc del token d'accés reinicia el servidor MCP «Factory» integrat, i això fa un
+  `save_app` (`app/src/ai/mcp/templatable_manager/native.rs`): 325 vegades en 23 dies, cada 57 min de mediana, també de nit.
+  En un refresc de 32 s, de l'ordre de l'1 % de probabilitat que hi caigui: no s'hi pot basar res.
+- **`save_app` mira l'ajust a cada crida i escriu de seguida** (`workspace/global_actions.rs`; `persistence/sqlite.rs`: un fil
+  que escriu la foto en una transacció, sense retard). Un desat fet abans d'activar l'ajust no escriu res: **l'ordre bo és
+  primer «Actualitza l'estat de Warp» i, mentre llegeix, passar a Warp o canviar-hi de finestra.** `avisFinestresAntigues` ho
+  diu al revés («canvia de finestra a Warp i fes…»).
+- **El consell del bàner no era d'aquest cas:** `tancadaFaPoc` és només «més terminals vius que panes a la foto» (56 > 49), i
+  aquell dia no s'havia tancat cap pestanya (cap `CloseTab` al registre de Warp). El cicle guarda la foto d'abans
+  (`fotoFinestres`) però no diu enlloc si Warp ha desat durant l'espera.
+- **Des de fora no hi ha cap manera neta de fer desar Warp Stable** (codi llegit, res executat): activar-lo el fa desar però li
+  dona el focus; els URL `warp://` obren alguna cosa o roben el focus; no té AppleScript, notificacions entre apps ni control
+  local (`warpctrl` només és a les compilacions internes); moure una finestra per Accessibilitat demanaria un permís nou.
+- **No provat:** que passar a Warp durant l'espera faci acabar bé l'ordre. Surt dels 4 refrescs llargs i del codi públic, que no
+  és exactament la versió instal·lada.
 
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 
