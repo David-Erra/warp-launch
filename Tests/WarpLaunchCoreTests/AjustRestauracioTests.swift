@@ -567,6 +567,60 @@ final class ArrencadaWarpDeProva: @unchecked Sendable {
         #expect(lectura(panes: ["aa"], terminals: ["aa", "bb"]).avisFinestresAntigues.contains("1 pestanya desada i 2 terminals vius"))
     }
 
+    /// L'avís de la foto que no quadra té dues variants des de la 1.0.8, segons si Warp ha desat durant el refresc
+    /// (`fotoSenseCanvis`). Si no ha desat (o no se sap), cal tornar-ho a provar passant a Warp mentre l'app llegeix: no
+    /// «canvia de finestra a Warp i fes "Actualitza…"» (l'ordre al revés de la 1.0.7), ni el nom de cap ordre (l'avís surt al
+    /// menú i als fulls d'importar i de lligar). Si ha desat i encara sobren terminals, cal esperar 1 minut.
+    @Test func lAvisDiuSiWarpHaDesat() {
+        var noHaDesat = lectura(panes: ["aa"], terminals: ["aa", "bb"])
+        let noSeSap = noHaDesat.avisFinestresAntigues
+        noHaDesat.fotoSenseCanvis = true
+        #expect(noHaDesat.avisFinestresAntigues == "Warp no ha desat les finestres: n'hi ha 1 pestanya desada i 2 terminals vius. "
+            + "Pot ser antic: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.")
+        #expect(noSeSap == noHaDesat.avisFinestresAntigues, "sense saber-ho (`nil`), el mateix")
+
+        var haDesat = lectura(panes: ["aa", "bb"], terminals: ["aa"])
+        haDesat.fotoSenseCanvis = false
+        #expect(haDesat.avisFinestresAntigues == "Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha 2 "
+            + "pestanyes desades i 1 terminal viu. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i "
+            + "torna-ho a provar.")
+
+        for avis in [noHaDesat.avisFinestresAntigues, haDesat.avisFinestresAntigues] {
+            #expect(!avis.contains("Actualitza") && !avis.contains("«") && !avis.lowercased().contains("clic"))
+        }
+        #expect(!noHaDesat.avisFinestresAntigues.contains("1 minut") && !noHaDesat.avisFinestresAntigues.contains("canvia de pestanya"))
+
+        // Els plurals, en una altra llengua: cada variant amb les seves dues xifres.
+        Idioma.$deProva.withValue("en") {
+            #expect(noHaDesat.avisFinestresAntigues == "Warp hasn't saved its windows: there's 1 saved tab and 2 live terminals. "
+                + "It may be out of date: try again and, while Warp Launch is reading, switch to Warp or switch windows in it.")
+            #expect(haDesat.avisFinestresAntigues == "The windows Warp has saved don't match what is open: there are 2 saved "
+                + "tabs and 1 live terminal. If you've just closed a tab or a window in Warp, wait 1 minute and try again.")
+        }
+    }
+
+    /// Revisió de la 1.0.8: en coreà, la variant «Warp ha desat» portava els dos punts enganxats al que ve després
+    /// («…맞지 않습니다:탭 1개…»), i l'altra variant, no. En les 10 llengües, darrere d'uns dos punts d'ASCII hi va un espai, a les
+    /// dues variants (el japonès i el xinès fan servir els d'amplada completa, sense espai).
+    @Test func elsDosPuntsDeLAvisPortenUnEspaiDarrere() throws {
+        let enganxats = try Regex(#":[^ ]"#)
+        var noHaDesat = lectura(panes: ["aa"], terminals: ["aa", "bb"])
+        noHaDesat.fotoSenseCanvis = true
+        var haDesat = lectura(panes: ["aa", "bb"], terminals: ["aa"])
+        haDesat.fotoSenseCanvis = false
+        #expect(Idioma.llenguesDisponibles.count == 10)
+        for llengua in Idioma.llenguesDisponibles {
+            Idioma.$deProva.withValue(llengua) {
+                for avis in [noHaDesat.avisFinestresAntigues, haDesat.avisFinestresAntigues] {
+                    #expect(!avis.contains(enganxats) && !avis.hasSuffix(":"), "\(llengua): \(avis)")
+                }
+            }
+        }
+        Idioma.$deProva.withValue("ko") {
+            #expect(haDesat.avisFinestresAntigues.contains("맞지 않습니다: "))
+        }
+    }
+
     @Test func laFotoNoteLesSessionsPeroSiElsTitols() {
         #expect(lectura(panes: ["aa"], terminals: []).fotoFinestres != lectura(panes: ["aa"], terminals: [], titol: "U").fotoFinestres)
     }

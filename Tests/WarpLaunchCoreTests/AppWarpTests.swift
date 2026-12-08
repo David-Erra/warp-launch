@@ -477,6 +477,21 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         #expect(try JSONDecoder().decode(LecturaWarp.self, from: json).warpSenseBase == true)
     }
 
+    /// `fotoSenseCanvis` (1.0.8), com `fotoSenseRefrescar`: només el posa el refresc de l'app, i sense ell (el CLI, `llegeix
+    /// --json`) no surt al JSON, que queda com el d'abans; si hi és, es llegeix, també quan és `false`.
+    @Test func fotoSenseCanvisAlJSON() throws {
+        var lectura = LecturaWarp(finestres: [], sessionsSensePestanya: [], avisos: [])
+        let sense = String(decoding: try JSONEncoder().encode(lectura), as: UTF8.self)
+        #expect(!sense.contains("fotoSenseCanvis") && !sense.contains("fotoSenseRefrescar"))
+        #expect(try JSONDecoder().decode(LecturaWarp.self, from: Data(sense.utf8)).fotoSenseCanvis == nil)
+        for valor in [true, false] {
+            lectura.fotoSenseCanvis = valor
+            let json = try JSONEncoder().encode(lectura)
+            #expect(String(decoding: json, as: UTF8.self).contains(#""fotoSenseCanvis":\#(valor)"#))
+            #expect(try JSONDecoder().decode(LecturaWarp.self, from: json).fotoSenseCanvis == valor)
+        }
+    }
+
     /// Sense res a dir, el JSON no porta el camp, com el d'abans de la 0.29.2, i es llegeix igual.
     @Test func unaLecturaDAbans() throws {
         let json = try JSONEncoder().encode(LecturaWarp(finestres: [], sessionsSensePestanya: [], avisos: ["x"]))

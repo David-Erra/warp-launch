@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "如果权限已打开，请用“−”将Warp Launch从“文件与文件夹”列表中移除，选择“%@”，然后重新打开。";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "目前无法请求Warp保存窗口：配置未更改。请过几秒再试一次。";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "如果你刚在Warp中关闭了标签页或窗口，请等1分钟再试一次：Warp会在这段时间内保留它，以便你恢复。";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp未保存窗口：配置未更改。";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp只有在你对它进行操作时才会保存窗口：请再试一次，并在App读取期间切换到Warp或在Warp中切换窗口。";
 "ordre canviat" = "顺序已更改";
 "La configuració no s'ha canviat: l'editor diu per què." = "配置未更改：原因见编辑器。";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "与Warp的关联未保存：原因见编辑器。";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "无法读取Warp（%@）：配置未更改。";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "配置未更改：无法读取Warp。";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "最多可能需要约30秒。";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "请点按一个Warp窗口。";

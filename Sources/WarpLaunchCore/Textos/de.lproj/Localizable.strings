@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Wenn die Berechtigung schon eingeschaltet ist, entferne Warp Launch mit „−“ aus der Liste „Dateien & Ordner“, wähle „%@“ und schalte sie wieder ein.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Warp konnte gerade nicht gebeten werden, die Fenster zu sichern: Die Konfiguration wurde nicht geändert. Versuche es in ein paar Sekunden erneut.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Wenn du gerade einen Tab oder ein Fenster in Warp geschlossen hast, warte 1 Minute und versuche es erneut: Warp behält sie so lange, falls du sie zurückholen willst.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp hat die Fenster nicht gesichert: Die Konfiguration wurde nicht geändert.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp sichert die Fenster nur, wenn du darin etwas tust: Versuche es erneut und wechsle, während Warp Launch liest, zu Warp oder wechsle dort das Fenster.";
 "ordre canviat" = "Reihenfolge geändert";
 "La configuració no s'ha canviat: l'editor diu per què." = "Die Konfiguration wurde nicht geändert: Der Editor sagt, warum.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Die Verknüpfungen mit Warp wurden nicht gesichert: Der Editor sagt, warum.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Warp konnte nicht gelesen werden (%@): Die Konfiguration wurde nicht geändert.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "Die Konfiguration wurde nicht geändert: Warp konnte nicht gelesen werden.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "Das kann bis zu etwa 30 s dauern.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Klicke auf ein Warp-Fenster.";

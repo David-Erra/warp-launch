@@ -782,12 +782,14 @@
 "Els lligams no s'han desat (%@)." = "Les liens n’ont pas été enregistrés (%@).";
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Si l’autorisation est déjà activée, retirez Warp Launch de la liste Fichiers et dossiers avec « − », choisissez « %@ » et réactivez-la.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Impossible pour l’instant de demander à Warp d’enregistrer les fenêtres : la configuration n’a pas été modifiée. Réessayez dans quelques secondes.";
-"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Si vous venez de fermer un onglet ou une fenêtre dans Warp, attendez 1 minute et réessayez : Warp les conserve pendant ce temps au cas où vous voudriez les récupérer.";
+"Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Si vous venez de fermer un onglet ou une fenêtre dans Warp, attendez 1 minute et réessayez : Warp les conserve pendant ce temps au cas où vous voudriez les récupérer.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp n’a pas enregistré les fenêtres : la configuration n’a pas été modifiée.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp ne les enregistre que lorsque vous y faites quelque chose : réessayez et, pendant que l’app lit, passez à Warp ou changez de fenêtre dans Warp.";
 "ordre canviat" = "ordre modifié";
 "La configuració no s'ha canviat: l'editor diu per què." = "La configuration n’a pas été modifiée : l’éditeur indique pourquoi.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Les liens avec Warp n’ont pas été enregistrés : l’éditeur indique pourquoi.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Impossible de lire Warp (%@) : la configuration n’a pas été modifiée.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "La configuration n’a pas été modifiée : impossible de lire Warp.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "Cela peut prendre jusqu’à 30 s environ.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Cliquez sur une fenêtre de Warp.";

@@ -52,7 +52,7 @@ public struct VistaEditor: View {
                 ProgressView()
             case .senseConfiguracio:
                 SenseConfiguracio(editor: editor, carpetaDeProva: carpetaDeProva, primerUs: primerUs)
-                    .modifier(ProgresSenseLlista(editor: editor))
+                    .modifier(ProgresSenseLlista(editor: editor, warp: warp))
             case let .error(missatge):
                 ContentUnavailableView {
                     Label(t("No es pot obrir la configuració"), systemImage: "exclamationmark.triangle")
@@ -61,9 +61,9 @@ public struct VistaEditor: View {
                 } actions: {
                     Button(t("Torna a carregar")) { editor.carrega() }
                 }
-                .modifier(ProgresSenseLlista(editor: editor))
+                .modifier(ProgresSenseLlista(editor: editor, warp: warp))
             case .oberta:
-                Disposicio(editor: editor, inici: inici, carpetaDeProva: carpetaDeProva)
+                Disposicio(editor: editor, warp: warp, inici: inici, carpetaDeProva: carpetaDeProva)
             }
         }
         .frame(minWidth: Self.ampladaMinima, minHeight: 360)
@@ -125,6 +125,8 @@ struct SenseConfiguracio: View {
 
 private struct Disposicio: View {
     @Bindable var editor: Editor
+    /// Per saber quan toca demanar el gest que fa desar Warp (`EstatWarp.demanaGest`): al bàner de progrés i al full de lligar.
+    let warp: EstatWarp
     let inici: String
     let carpetaDeProva: String?
     /// L'alçada de la columna de la llista (`AlcadaBaners`). Abans de mesurar-la, cap. Sense `@State` (una macro que les Command
@@ -149,7 +151,7 @@ private struct Disposicio: View {
                 .sheet(isPresented: Binding(get: { editor.lligam?.mostraFull == true },
                                             set: { if !$0 { editor.lligam?.cancela() } })) {
                     if let lligam = editor.lligam {
-                        FullLligam(lligam: lligam, inici: inici)
+                        FullLligam(lligam: lligam, warp: warp, inici: inici)
                     }
                 }
         } detail: {
@@ -164,7 +166,7 @@ private struct Disposicio: View {
                         // «Actualitza l'estat de Warp»: mentre treballa, que treballa (1.0.7); en acabar, què ha canviat a la
                         // configuració, o per què no (1.0.5).
                         if editor.actualitzantWarp {
-                            BanerLlegintWarp(alcadaMaxima: alcada)
+                            BanerLlegintWarp(alcadaMaxima: alcada, demanaGest: warp.demanaGest)
                         } else if let resultat = editor.resultatWarp {
                             BanerPosadaAlDia(resultat: resultat, alcadaMaxima: alcada) { editor.descartaResultatWarp() }
                         }
@@ -796,31 +798,29 @@ private struct BanerFormat: View {
 ///
 /// Revisió de la 1.0.7: la segona línia, curta. A la columna més estreta (la llista, 140 pt: el text, 92), «Warp desa les
 /// finestres: pot trigar fins a 30 s.» feia 7 línies en 5 llengües i es desplaçava; ara, com a molt 6 línies entre totes dues
-/// (`AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua`). «Uns» 30 s: el refresc fa fins a 30 voltes d'1 s amb una lectura
-/// de la base cada una (`RefrescWarp.segonsMaxim`), i després encara pot tornar a provar de desactivar l'ajust uns segons. Entre
-/// la xifra i la unitat, un espai que no es parteix (U+00A0): si no, «s.» quedava sol en una línia.
+/// (`AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua`).
+///
+/// **1.0.8: la segona línia demana el gest** («Fes clic a una finestra de Warp.», en lloc de «Pot trigar fins a uns 30 s.»: les
+/// dues no caben a la columna estreta). Warp només desa les finestres quan hi passa alguna cosa, no quan l'app activa l'ajust
+/// (docs/fets-verificats.md, 07/12/2026): si l'usuari es queda a l'editor, el refresc s'acaba als 30 s sense res. Amb l'editor
+/// al davant, Warp no és l'app activa, i el clic l'hi fa passar: és el gest que l'autor ha provat (07/12/2026, 2,4 s). Els
+/// fulls d'importar i de lligar, que fan el mateix refresc, porten la mateixa línia sota el seu «Llegint…»: tots tres, amb la
+/// mateixa vista (`LlegintWarp`).
+///
+/// **La línia del gest, només quan pot servir** (`demanaGest`, d'`EstatWarp.demanaGest`): Warp triga fins a 2 s a notar l'ajust,
+/// i un clic fet abans no desa res. Els primers 2 s del refresc, i sempre que no s'espera cap desat (Warp tancat, una carpeta
+/// de prova…), el bàner només diu «Llegint Warp…».
 struct BanerLlegintWarp: View {
     let alcadaMaxima: CGFloat
+    /// Si ara toca demanar el gest (`EstatWarp.demanaGest`). Qui fa el bàner el llegeix al seu `body`.
+    let demanaGest: Bool
 
     static var titol: String { t("Llegint Warp…") }
-    static var detall: String { t("Pot trigar fins a uns 30\u{00A0}s.") }
-    /// Entre l'indicador i el text.
-    static let separacio: CGFloat = 8
-    /// Entre les dues línies.
-    static let entreLinies: CGFloat = 2
 
     var body: some View {
         Baner(to: .neutre, alcadaMaxima: alcadaMaxima) {
-            HStack(alignment: .top, spacing: Self.separacio) {
-                ProgressView()
-                    .controlSize(.small)
-                VStack(alignment: .leading, spacing: Self.entreLinies) {
-                    Text(Self.titol)
-                    Text(Self.detall)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            LlegintWarp(titol: Self.titol, demanaGest: demanaGest)
+                .accessibilityElement(children: .combine)
         }
     }
 }
@@ -830,6 +830,7 @@ struct BanerLlegintWarp: View {
 /// (revisió de la 1.0.7). La foto nova és per al menú de la icona.
 private struct ProgresSenseLlista: ViewModifier {
     let editor: Editor
+    let warp: EstatWarp
 
     func body(content: Content) -> some View {
         // Amb tota la finestra: un `ContentUnavailableView` fa l'alçada del seu contingut, i el bàner quedaria al mig.
@@ -837,7 +838,7 @@ private struct ProgresSenseLlista: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if editor.actualitzantWarp {
-                    BanerLlegintWarp(alcadaMaxima: AlcadaBaners.textMaxim)
+                    BanerLlegintWarp(alcadaMaxima: AlcadaBaners.textMaxim, demanaGest: warp.demanaGest)
                 }
             }
     }

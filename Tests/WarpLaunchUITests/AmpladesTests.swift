@@ -381,6 +381,13 @@ struct Cas: Sendable {
                 ], separacio: Mides.separacioValor, disponible: lligar, regla: .linies(2)),
                 // Sense el permís d'Arxius i carpetes (decisió 8, 0.36.0): el botó de la pàgina del permís, en una fila.
                 Cas("Full d'importar, permís", [.boto { t("Obre la configuració del sistema") }], disponible: importar),
+                // 1.0.8: mentre el full llegeix Warp, al costat de l'indicador, el text i, a sota, el gest que fa desar Warp
+                // (`LlegintWarp`): cadascun, en una línia. El cas pitjor: amb el gest, que només hi és quan el refresc el demana.
+                Cas("Full d'importar, llegint", [.textos { LlegintWarp.linies(titol: t("Llegint Warp…"), demanaGest: true) }],
+                    disponible: importar - Mides.indicadorPetit - LlegintWarp.separacio),
+                Cas("Full de lligar, llegint",
+                    [.textos { LlegintWarp.linies(titol: t("Llegint Warp i les sessions de Claude…"), demanaGest: true) }],
+                    disponible: lligar - Mides.indicadorPetit - LlegintWarp.separacio),
                 // Els botons del peu.
                 Cas("Full d'importar, botons", [
                     .boto { WarpLaunch.ordreActualitzaEstat }, .boto { t("Cancel·la") }, .botons { [t("Crea"), t("Substitueix")] },
@@ -453,7 +460,7 @@ struct Cas: Sendable {
         #expect(llengues.count == 10)
         let casos = Self.casos
         // La taula sencera: si un lloc desapareix, es veu.
-        #expect(casos.count == 104, "\(casos.count) llocs")
+        #expect(casos.count == 106, "\(casos.count) llocs")
         let claus = Idioma.$deProva.withValue("ca") {
             casos.map { cas in cas.peces.map { "«\($0.amplada().text)»" }.joined(separator: " + ") }
         }
@@ -470,11 +477,16 @@ struct Cas: Sendable {
 
     /// Revisió de la 1.0.7: el bàner de progrés d'«Actualitza l'estat de Warp» (`BanerLlegintWarp`), a la columna més estreta (la
     /// llista, `VistaEditor.llistaMinima`, 140 pt: el text, 92), no es desplaça en cap llengua: les dues línies fan menys de
-    /// `AlcadaBaners.textMaxim`. `DisposicioEditorTests` el dibuixa només en català. Amb el text d'abans («Warp desa les finestres:
-    /// pot trigar fins a 30 s.»), en castellà, francès, alemany, italià i japonès feia 7 línies (114 pt) i es desplaçava, i la mesura
-    /// ho veu (l'alemany d'abans, al final). I entre «30» i «s», un espai que no es parteix: si no, «s.» quedava sol en una línia.
+    /// `AlcadaBaners.textMaxim`. `DisposicioEditorTests` el dibuixa només en català. Amb el primer text de la 1.0.7 («Warp desa
+    /// les finestres: pot trigar fins a 30 s.»), en castellà, francès, alemany, italià i japonès feia 7 línies (114 pt) i es
+    /// desplaçava, i la mesura ho veu (l'alemany d'abans, al final).
+    ///
+    /// 1.0.8: la segona línia ja no és la durada («Pot trigar fins a uns 30 s.»), sinó el gest que fa desar Warp («Fes clic a
+    /// una finestra de Warp.»), amb el mateix límit en les 10 llengües. Ja no porta cap xifra amb unitat: la comprovació de
+    /// l'espai que no es parteix entre «30» i «s» se'n va amb el text. La línia del gest només hi és quan el refresc el demana
+    /// (`RefrescWarp.demanaGest`): aquí es mesura el cas pitjor, amb totes dues (`LlegintWarp.linies`).
     @Test func elBanerDeProgresNoEsDesplacaEnCapLlengua() {
-        let amplada = VistaEditor.llistaMinima - 2 * AlcadaBaners.voraLateral - Mides.indicadorPetit - BanerLlegintWarp.separacio
+        let amplada = VistaEditor.llistaMinima - 2 * AlcadaBaners.voraLateral - Mides.indicadorPetit - LlegintWarp.separacio
         #expect(amplada == 92)
         /// L'alçada d'un text partit en línies a una amplada, com la dona SwiftUI (mesurat el 30/11/2026: amb el text nou, les
         /// mateixes alçades que `DisposicioEditorTests` en les 10 llengües).
@@ -486,20 +498,27 @@ struct Cas: Sendable {
         // També amb 4 pt menys: amb el text d'abans, en coreà, la vista el partia en una línia més que aquí a 92 pt (98 pt i 82), i
         // a 88, igual.
         func total(_ titol: String, _ detall: String) -> CGFloat {
-            [amplada, amplada - 4].map { alcada(titol, $0) + BanerLlegintWarp.entreLinies + alcada(detall, $0) }.max() ?? 0
+            [amplada, amplada - 4].map { alcada(titol, $0) + LlegintWarp.entreLinies + alcada(detall, $0) }.max() ?? 0
         }
         var problemes: [String] = []
         for llengua in Idioma.llenguesDisponibles {
             Idioma.$deProva.withValue(llengua) {
-                let titol = BanerLlegintWarp.titol, detall = BanerLlegintWarp.detall
+                // Les dues línies del bàner quan demana el gest (el cas pitjor): el títol i el gest, el mateix text que als fulls
+                // d'importar i de lligar.
+                let linies = LlegintWarp.linies(titol: BanerLlegintWarp.titol, demanaGest: true)
+                guard linies.count == 2, !linies[1].isEmpty else {
+                    problemes.append("\(llengua): les línies són \(linies)")
+                    return
+                }
+                let titol = linies[0], detall = linies[1]
                 let alt = total(titol, detall)
                 if alt >= AlcadaBaners.textMaxim {
                     problemes.append("\(llengua): «\(titol)» i «\(detall)» fan \(Self.format(alt)) pt a \(Self.format(amplada)) pt d'ample")
                 }
-                if detall.contains("30 s") { problemes.append("\(llengua): «\(detall)»: entre «30» i «s», un espai que es parteix") }
             }
         }
         #expect(problemes.isEmpty, "\(problemes.joined(separator: "\n"))")
+        #expect(LlegintWarp.linies(titol: BanerLlegintWarp.titol, demanaGest: true) == ["Llegint Warp…", "Fes clic a una finestra de Warp."])
         let abans = total("Warp wird gelesen\u{00A0}…", "Warp sichert seine Fenster: Das kann bis zu 30 s dauern.")
         #expect(abans >= AlcadaBaners.textMaxim, "la mesura no veu el text d'abans: \(abans) pt")
     }

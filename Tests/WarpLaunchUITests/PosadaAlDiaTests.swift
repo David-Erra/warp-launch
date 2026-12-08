@@ -189,18 +189,41 @@ private final class Banc {
         var senseFinestres = ambUnaNova
         senseFinestres.finestres = []
         senseFinestres.warpDesaFinestres = false
-        let casos: [(LecturaWarp, Bool, String)] = [
-            (ambUnaNova, false, "Amb una configuració de prova (--config), «Actualitza l'estat de Warp» no canvia la configuració."),
-            (tancat, true, "Warp és tancat: la configuració no s'ha canviat."),
-            (vella, true, "Warp no ha desat les finestres a temps: la configuració no s'ha canviat."),
-            (senseFinestres, true, LecturaWarp.senseFinestres + " La configuració no s'ha canviat."),
+        // 1.0.8: la foto no quadra (un terminal de més) i Warp no ha desat res en tot el refresc.
+        var noHaDesat = ambUnaNova
+        noHaDesat.terminals.append(TerminalViu(pid: 600))
+        noHaDesat.fotoSenseCanvis = true
+        noHaDesat.avisFoto = noHaDesat.avisFinestresAntigues
+        // Warp sí que ha desat, i encara sobra un terminal (revisió de la 1.0.8): la foto desada no quadra, i cal esperar.
+        var haDesat = noHaDesat
+        haDesat.fotoSenseCanvis = false
+        haDesat.avisFoto = haDesat.avisFinestresAntigues
+        // I l'app no ha pogut demanar el desat: mana això, encara que la foto tampoc no quadri.
+        var senseRefrescar = noHaDesat
+        senseRefrescar.fotoSenseCanvis = nil
+        senseRefrescar.fotoSenseRefrescar = true
+        // El text i, des de la 1.0.8, el motiu que queda al registre: un codi fix, sense cap nom.
+        let casos: [(LecturaWarp, Bool, String, String)] = [
+            (ambUnaNova, false, "Amb una configuració de prova (--config), «Actualitza l'estat de Warp» no canvia la configuració.",
+             "configuracio-de-prova"),
+            (tancat, true, "Warp és tancat: la configuració no s'ha canviat.", "warp-tancat"),
+            (vella, true, "Warp no ha desat les finestres a temps: la configuració no s'ha canviat.", "foto-vella"),
+            (noHaDesat, true, "Warp no ha desat les finestres: la configuració no s'ha canviat. Warp només les desa quan hi fas "
+                + "alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.", "warp-no-ha-desat"),
+            (haDesat, true, "La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat. Si acabes de "
+                + "tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si "
+                + "la vols recuperar.", "foto-desada-no-quadra-tancada-fa-poc"),
+            (senseRefrescar, true, "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. "
+                + "Torna-ho a provar d'aquí a uns segons.", "sense-refrescar"),
+            (senseFinestres, true, LecturaWarp.senseFinestres + " La configuració no s'ha canviat.", "sense-finestres"),
         ]
-        for (lectura, ambRefresc, text) in casos {
+        for (lectura, ambRefresc, text, codi) in casos {
             let b = try Banc()
             b.editor.posaAlDiaAmbWarp(lectura, sessions: b.sessions, ambRefresc: ambRefresc)
             #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo)
             #expect(b.editor.resultatWarp == Editor.ResultatWarp(correcte: false, text: text,
                                                                  curt: "La configuració no s'ha canviat: l'editor diu per què."))
+            #expect(b.editor.darrerRegistreWarp == "no es toca la configuració: \(codi)")
             #expect(b.estatAlDisc == lligams)
         }
     }
@@ -336,6 +359,82 @@ private final class Banc {
         #expect(!warp.calPermis && b.editor.resultatWarp?.calPermis == true)
     }
 
+    /// 1.0.8, el defecte que l'autor va veure amb la 1.0.7 (07/12/2026): fa l'ordre i es queda a l'editor. Warp no desa res en
+    /// tot el refresc (només desa quan hi passa alguna cosa), la foto continua sense la pestanya nova, i el bàner deia que
+    /// esperés 1 minut. Ara diu que Warp no ha desat i què cal fer; el registre en porta el codi, i el menú de la icona,
+    /// l'avís amb el mateix consell.
+    @Test func siWarpNoDesaElBanerDiuQueCalPassarHi() async throws {
+        let b = try Banc()
+        // La foto de Warp, d'abans d'obrir la pestanya nova: A i B. Vius, tres terminals.
+        var vella = igual
+        vella.terminals.append(TerminalViu(pid: 600, carpeta: "/x/nova", pane: pane("n")))
+        let foto = vella
+        let esperes = Bandera(false)
+        let warp = EstatWarp(lector: { foto })
+        warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
+            ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true }, llegeixBase: { foto },
+            espera: { _ in esperes.valor = true }, segonsDespert: { 0 }))
+        let editor = b.editor, sessions = b.sessions
+        warp.enLlegir = { sessions.actualitza(amb: $0, configuracio: editor.configuracio) }
+        let ordre = OrdreActualitzaWarp(warp: warp, consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                        obertura: b.obertura)
+
+        await ordre.executa()
+        #expect(esperes.valor, "el refresc ha esperat que Warp desés")
+        #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo && !b.editor.actualitzantWarp)
+        #expect(b.editor.resultatWarp == Editor.ResultatWarp(
+            correcte: false,
+            text: "Warp no ha desat les finestres: la configuració no s'ha canviat. Warp només les desa quan hi fas alguna cosa: "
+                + "torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.",
+            curt: "La configuració no s'ha canviat: l'editor diu per què."))
+        #expect(b.editor.resultatWarp?.text.contains("1 minut") == false)
+        #expect(b.editor.darrerRegistreWarp == "no es toca la configuració: warp-no-ha-desat")
+        #expect(warp.avisFoto == "Warp no ha desat les finestres: n'hi ha 2 pestanyes desades i 3 terminals vius. Pot ser antic: "
+            + "torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.")
+    }
+
+    /// Revisió de la 1.0.8: Warp sí que desa durant el refresc (la foto canvia), però encara hi ha un terminal de més, com quan
+    /// s'acaba de tancar una pestanya, que Warp manté 1 minut. El bàner deia «Warp no ha desat les finestres a temps…», el
+    /// contrari del que ha passat i del que diu l'avís del menú de la icona. Ara cap dels dos no diu que Warp no ha desat: tots
+    /// dos, que el que ha desat no quadra amb el que hi ha obert i que cal esperar 1 minut. El registre en porta el codi.
+    @Test func siWarpDesaIEncaraNoQuadraElBanerIElMenuNoEsContradiuen() async throws {
+        let b = try Banc()
+        // Vius: A, la nova i el de B, acabada de tancar. La foto d'abans, A i B; durant l'espera, Warp desa A i la nova.
+        let vius = [TerminalViu(pid: 500, carpeta: "/x/a", pane: pane("a")), TerminalViu(pid: 501, carpeta: "/x/nova", pane: pane("n")),
+                    TerminalViu(pid: 502, carpeta: "/x/b", pane: pane("b"))]
+        var abans = igual, despres = ambUnaNova
+        abans.terminals = vius
+        despres.terminals = vius
+        let fotoAbans = abans, fotoDespres = despres
+        let haDesat = Bandera(false)
+        let warp = EstatWarp(lector: { fotoDespres })
+        warp.refresc = RefrescWarp(entorn: RefrescWarp.Entorn(
+            ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true }, llegeixBase: { haDesat.valor ? fotoDespres : fotoAbans },
+            espera: { _ in haDesat.valor = true }, segonsDespert: { 0 }))
+        let editor = b.editor, sessions = b.sessions
+        warp.enLlegir = { sessions.actualitza(amb: $0, configuracio: editor.configuracio) }
+        let ordre = OrdreActualitzaWarp(warp: warp, consentiment: ConsentimentRestauracio(magatzem: nil, creaEntornRefresc: nil),
+                                        obertura: b.obertura)
+
+        await ordre.executa()
+        #expect(haDesat.valor, "el refresc ha esperat que Warp desés")
+        #expect(b.editor.configuracio == b.original && !b.editor.undoManager.canUndo && !b.editor.actualitzantWarp)
+        let resultat = try #require(b.editor.resultatWarp)
+        #expect(resultat == Editor.ResultatWarp(
+            correcte: false,
+            text: "La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat. Si acabes de tancar alguna "
+                + "pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar.",
+            curt: "La configuració no s'ha canviat: l'editor diu per què."))
+        #expect(b.editor.darrerRegistreWarp == "no es toca la configuració: foto-desada-no-quadra-tancada-fa-poc")
+        let avis = try #require(warp.avisFoto)
+        #expect(avis == "Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha 2 pestanyes desades i 3 "
+            + "terminals vius. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.")
+        // No es contradiuen: cap dels dos no diu que Warp no ha desat, i tots dos diuen que cal esperar 1 minut.
+        for dit in [resultat.text, avis] {
+            #expect(!dit.contains("no ha desat") && !dit.contains("a temps") && dit.contains("espera 1 minut"), "\(dit)")
+        }
+    }
+
     // MARK: - L'indicador (1.0.7)
 
     /// 1.0.7 (la petició de l'autor del 30/11/2026): mentre l'ordre treballa, l'editor ho sap (el bàner de progrés), des que
@@ -435,6 +534,30 @@ private final class Banc {
         await porta.obre()
         await lectura.value
         #expect(!b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
+    }
+
+    /// Revisió de la 1.0.8: mentre el full d'importar llegeix Warp, la línia del gest («Fes clic a una finestra de Warp.») només
+    /// surt quan el refresc la demana (`FullImportacio.demanaGest`, d'`EstatWarp.demanaGest`): a la volta 1 de l'espera, encara
+    /// no (Warp no ha notat l'ajust, i un clic no desaria res); a la 3, sí; i en acabar, ja no. Sense refresc (una carpeta de
+    /// prova), mai.
+    @Test func elFullDImportarNomesDemanaElGestQuanToca() async throws {
+        let b = try Banc()
+        let abans = Porta(), amb = Porta()
+        let warp = EstatWarp(lector: { ambUnaNova })
+        let full = try #require(FullImportacio(editor: b.editor, warp: warp))
+        #expect(!full.demanaGest, "sense refresc, mai")
+        warp.refresc = refrescAturat(ambUnaNova, a: [1: abans, RefrescWarp.voltesAbansDelGest + 1: amb])
+        let lectura = Task { await full.llegeix() }
+        #expect(await esperaQue { await abans.hiHaQuiEspera }, "el refresc no ha començat a esperar")
+        if case .llegint = full.estat {} else { Issue.record("el full no llegeix: \(full.estat)") }
+        #expect(!full.demanaGest, "a la volta 1, Warp encara no ha notat l'ajust")
+        await abans.obre()
+        #expect(await esperaQue { await amb.hiHaQuiEspera }, "el refresc no ha arribat a la volta 3")
+        #expect(full.demanaGest, "a la volta 3 ja el demana")
+        await amb.obre()
+        await lectura.value
+        #expect(!full.demanaGest, "en acabar, ja no")
+        if case .llest = full.estat {} else { Issue.record("el full no ha acabat: \(full.estat)") }
     }
 
     /// El peu del full d'importar refresca només la previsualització: no toca la configuració.

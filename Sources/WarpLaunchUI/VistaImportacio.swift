@@ -53,10 +53,9 @@ struct VistaImportacio: View {
         switch full.estat {
         case .llegint:
             Section(full.titol) {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(t("Llegint Warp…"))
-                }
+                // 1.0.8: a sota, quan toca (`FullImportacio.demanaGest`), el gest que fa desar Warp, com al bàner de progrés de
+                // l'editor: el full fa el mateix refresc. Cada línia, sencera en les 10 llengües (`AmpladesTests`).
+                LlegintWarp(titol: t("Llegint Warp…"), demanaGest: full.demanaGest)
             }
         case let .error(motiu):
             Section(full.titol) {

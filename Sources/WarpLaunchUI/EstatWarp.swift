@@ -115,6 +115,12 @@ public final class EstatWarp {
     /// `estat` a `.llegit` abans d'hora: per això es mira també el refresc.
     public var llegint: Bool { estat == .llegint || refresc?.refrescant == true }
 
+    /// Si, mentre es llegeix Warp amb les finestres, ara toca demanar el gest que fa desar Warp («Fes clic a una finestra de
+    /// Warp.»): només quan el refresc ja espera el desat i Warp ja ha pogut notar l'ajust (`RefrescWarp.demanaGest`, uns 2 s
+    /// després de començar). El bàner de progrés de l'editor i els fulls d'importar i de lligar en treuen la línia del gest
+    /// (`LlegintWarp`). Sense refresc (una carpeta de prova, o sense el consentiment), mai: allà ningú no demana a Warp que desi.
+    public var demanaGest: Bool { refresc?.demanaGest == true }
+
     /// «Actualitza l'estat de Warp», importar i lligar (D19): també les finestres i els títols. Amb Warp obert, llegeix de
     /// Warp; amb Warp tancat, l'última foto. Pot trigar fins a 30 s. La lectura de cada minut torna als terminals.
     @discardableResult

@@ -189,6 +189,9 @@ public final class Editor {
     @ObservationIgnored public private(set) var desferPlantilla: UndoManager
     /// Quantes vegades s'ha escrit el fitxer. Per a les proves.
     @ObservationIgnored private(set) var escriptures = 0
+    /// L'última línia que la posada al dia amb Warp ha enviat al registre (`registra`). Per a les proves, que no llegeixen el
+    /// registre del sistema.
+    @ObservationIgnored private(set) var darrerRegistreWarp: String?
 
     /// - Parameters:
     ///   - retardDesat: quant s'espera després de l'últim canvi per desar. `nil` vol dir que no es desa sol (les
@@ -526,18 +529,21 @@ public final class Editor {
             resultatWarp = nil
             return
         }
-        func noEsToca(_ text: String) {
+        /// - Parameter codi: el motiu per al registre (1.0.8), fix i en ASCII, sense noms ni rutes; els de la foto, a
+        ///   `PosadaAlDiaWarp.Motiu.codi`.
+        func noEsToca(_ text: String, codi: String) {
             resultatWarp = ResultatWarp(correcte: false, text: text, curt: t("La configuració no s'ha canviat: l'editor diu per què."))
-            Registre.posadaAlDia.notice("no es toca la configuració")
+            registra("no es toca la configuració: \(codi)")
         }
         guard ambRefresc else {
-            return noEsToca(t("Amb una configuració de prova (--config), «\(WarpLaunch.ordreActualitzaEstat)» no canvia la configuració."))
+            return noEsToca(t("Amb una configuració de prova (--config), «\(WarpLaunch.ordreActualitzaEstat)» no canvia la configuració."),
+                            codi: "configuracio-de-prova")
         }
         if let motiu = MotiuSenseFinestres(lectura, ambRefresc: true) {
-            return noEsToca(Idioma.frases(motiu.text, t("La configuració no s'ha canviat.")))
+            return noEsToca(Idioma.frases(motiu.text, t("La configuració no s'ha canviat.")), codi: PosadaAlDiaWarp.Motiu.senseFinestres.codi)
         }
         guard !demanaImportacio, !demanaNovaPestanya, obertura?.mostraFull != true, lligam?.mostraFull != true else {
-            return noEsToca(t("Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar."))
+            return noEsToca(t("Amb un full obert a l'editor, la configuració no es canvia: tanca'l i torna-ho a provar."), codi: "full-obert")
         }
         // El fitxer pot haver canviat fora: sense canvis per desar, es torna a carregar; si n'hi ha, no es toca.
         comprovaCanviExtern()
@@ -546,17 +552,19 @@ public final class Editor {
             return
         }
         guard errorDesat == nil else {
-            return noEsToca(t("La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin."))
+            return noEsToca(t("La configuració té canvis que no s'han pogut desar: no es canvia fins que es desin."), codi: "desat-pendent")
         }
         // Sense `estat.json`, les pestanyes noves no quedarien lligades, i «Obre a Warp…» les tornaria a obrir.
-        if let motiu = sessions.motiuNoEsPotObrir { return noEsToca(t("La configuració no s'ha canviat (\(motiu)).")) }
+        if let motiu = sessions.motiuNoEsPotObrir {
+            return noEsToca(t("La configuració no s'ha canviat (\(motiu))."), codi: "estat-no-disponible")
+        }
         // Un nom a mig escriure, abans: és un altre pas de Desfés.
         acabaNom(desant: true)
         acabaAgrupacio()
 
         switch PosadaAlDiaWarp.calcula(configuracio, lectura: lectura, estat: sessions.estat, inici: inici, nouId: nouId) {
         case let .noEsToca(motiu):
-            noEsToca(motiu.description)
+            noEsToca(motiu.description, codi: motiu.codi)
         case let .posada(resultat):
             if !resultat.esIgual {
                 canvia(Self.nomPosadaAlDia) { $0.finestres = resultat.configuracio.finestres }
@@ -574,11 +582,18 @@ public final class Editor {
                 resultatWarp = ResultatWarp(correcte: true, text: resultat.descripcio, curt: resultat.resum, notes: notes)
             }
             actualitzaAvisos()
-            Registre.posadaAlDia.notice("""
+            registra("""
                 \(resultat.canvis.count) finestres canviades (\(resultat.canvis.filter(\.nova).count) noves), \
                 \(resultat.vincles.count) lligams, \(resultat.notes.count) notes
                 """)
         }
+    }
+
+    /// Una línia de la posada al dia al registre de l'app (`posada-al-dia`): només xifres, paraules fixes i codis en ASCII, cap
+    /// nom, cap ruta ni cap títol; per això pot ser pública. També queda a la memòria (`darrerRegistreWarp`), per a les proves.
+    private func registra(_ linia: String) {
+        darrerRegistreWarp = linia
+        Registre.posadaAlDia.notice("\(linia, privacy: .public)")
     }
 
     /// «Actualitza l'estat de Warp» no ha pogut llegir Warp: el bàner ho diu, també què fer si el permís ja és activat (decisió
@@ -591,7 +606,7 @@ public final class Editor {
         let text = t("No s'ha pogut llegir Warp (\(error.description)): la configuració no s'ha canviat.")
         resultatWarp = ResultatWarp(correcte: false, text: error.calPermis ? Idioma.frases(text, ErrorLectura.siElPermisJaHiEsActivat) : text,
                                     curt: t("La configuració no s'ha canviat: no s'ha pogut llegir Warp."), calPermis: error.calPermis)
-        Registre.posadaAlDia.notice("no es toca la configuració: no s'ha pogut llegir Warp")
+        registra("no es toca la configuració: lectura-fallida")
     }
 
     /// «D'acord» del bàner, i abans de cada «Actualitza l'estat de Warp».

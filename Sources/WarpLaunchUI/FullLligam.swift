@@ -5,6 +5,9 @@ import WarpLaunchCore
 /// que s'han de comprovar (no coincideixen el títol i la carpeta), que es poden desmarcar. Només desa amb «Lliga».
 struct FullLligam: View {
     let lligam: Lligam
+    /// Per saber quan toca demanar el gest que fa desar Warp mentre el full llegeix (`EstatWarp.demanaGest`): `Lligam` només en
+    /// té la lectura.
+    let warp: EstatWarp
     let inici: String
 
     /// També per a la prova de les amplades (F6, `AmpladesTests`).
@@ -37,10 +40,9 @@ struct FullLligam: View {
             EmptyView()
         case .llegint:
             Section(t("Lliga amb Warp")) {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(t("Llegint Warp i les sessions de Claude…"))
-                }
+                // 1.0.8: a sota, quan toca (`EstatWarp.demanaGest`), el gest que fa desar Warp, com al bàner de progrés de
+                // l'editor: el full fa el mateix refresc. Cada línia, sencera en les 10 llengües (`AmpladesTests`).
+                LlegintWarp(titol: t("Llegint Warp i les sessions de Claude…"), demanaGest: warp.demanaGest)
             }
         case let .error(motiu):
             Section(t("No es pot lligar amb Warp")) {

@@ -784,11 +784,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Se l’accesso è già attivo, rimuovi Warp Launch dall’elenco File e cartelle con “−”, scegli “%@” e riattivalo.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Al momento non è stato possibile chiedere a Warp di salvare le finestre: la configurazione non è stata modificata. Riprova tra qualche secondo.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Se hai appena chiuso un pannello o una finestra in Warp, aspetta 1 minuto e riprova: Warp li conserva per questo tempo nel caso tu voglia recuperarli.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp non ha salvato le finestre: la configurazione non è stata modificata.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp le salva solo quando ci fai qualcosa: riprova e, mentre l’app legge, passa a Warp o cambia finestra al suo interno.";
 "ordre canviat" = "ordine cambiato";
 "La configuració no s'ha canviat: l'editor diu per què." = "La configurazione non è stata modificata: l’editor spiega perché.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "I collegamenti con Warp non sono stati salvati: l’editor spiega perché.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Impossibile leggere Warp (%@): la configurazione non è stata modificata.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "La configurazione non è stata modificata: impossibile leggere Warp.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "Può richiedere fino a circa 30 s.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Fai clic su una finestra di Warp.";

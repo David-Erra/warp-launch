@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Se a permissão já estiver ativada, remova o Warp Launch da lista Arquivos e Pastas com “−”, escolha “%@” e ative-a de novo.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Agora não foi possível pedir ao Warp que salvasse as janelas: a configuração não foi alterada. Tente novamente daqui a alguns segundos.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Se você acabou de fechar alguma aba ou janela no Warp, espere 1 minuto e tente novamente: o Warp a mantém esse tempo caso você queira recuperá-la.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "O Warp não salvou as janelas: a configuração não foi alterada.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "O Warp só as salva quando você faz algo nele: tente novamente e, enquanto o app lê, passe para o Warp ou mude de janela nele.";
 "ordre canviat" = "ordem alterada";
 "La configuració no s'ha canviat: l'editor diu per què." = "A configuração não foi alterada: o editor diz por quê.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Os vínculos com o Warp não foram salvos: o editor diz por quê.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Não foi possível ler o Warp (%@): a configuração não foi alterada.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "A configuração não foi alterada: não foi possível ler o Warp.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "Pode levar até cerca de 30 s.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Clique em uma janela do Warp.";

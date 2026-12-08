@@ -34,10 +34,21 @@ public enum PosadaAlDiaWarp {
         /// Warp és tancat: la foto és la de l'última vegada que va desar, i no diu què hi ha obert.
         case warpTancat
         /// L'app no ha pogut demanar a Warp que desés les finestres (`LecturaWarp.fotoSenseRefrescar`): la foto és la d'abans.
+        /// Va abans que la foto vella: si l'app no ha pogut demanar el desat, no es pot dir que Warp no hagi desat.
         case senseRefrescar
-        /// La foto pot ser antiga (`LecturaWarp.avisFoto`) o no quadra amb els terminals vius. `tancadaFaPoc`: hi ha més
-        /// terminals vius que panes a la foto, com quan s'acaba de tancar una pestanya o una finestra a Warp, que en manté el
-        /// shell 1 minut per si es vol recuperar (docs/fets-verificats.md, «Processos»).
+        /// La foto no quadra amb els terminals vius, i Warp no ha desat res en tot el refresc (`LecturaWarp.fotoSenseCanvis`,
+        /// 1.0.8): Warp només desa quan hi passa alguna cosa, i no quan l'app activa l'ajust (docs/fets-verificats.md,
+        /// 07/12/2026). Cal tornar-ho a provar i, mentre l'app llegeix, passar a Warp o canviar-hi de finestra.
+        case warpNoHaDesat
+        /// La foto no quadra amb els terminals vius, i Warp sí que ha desat, ara o en un refresc de fa poc
+        /// (`LecturaWarp.fotoSenseCanvis` a `false`, 1.0.8): la foto és fresca, i el text no pot dir que Warp no ha desat (ho
+        /// diria al revés que l'avís del menú, `LecturaWarp.avisFinestresAntigues`). `tancadaFaPoc`: hi ha més terminals vius que
+        /// panes a la foto, com quan s'acaba de tancar una pestanya o una finestra a Warp, que en manté el shell 1 minut per si
+        /// es vol recuperar (docs/fets-verificats.md, «Processos»): llavors el text diu que cal esperar.
+        case fotoDesadaNoQuadra(tancadaFaPoc: Bool)
+        /// La foto pot ser antiga (`LecturaWarp.avisFoto`) o no quadra amb els terminals vius, i no se sap si Warp ha desat
+        /// (`LecturaWarp.fotoSenseCanvis` a `nil`: l'espera s'ha tallat, o la lectura no ve d'un refresc). Si se sap, el motiu és
+        /// `warpNoHaDesat` o `fotoDesadaNoQuadra`. `tancadaFaPoc`, com a `fotoDesadaNoQuadra`.
         case fotoVella(tancadaFaPoc: Bool)
         /// Una pestanya oberta, segons els processos (un Claude dins de Warp, un terminal que en diu el pane o el shell viu que
         /// en recorda `estat.json`), no surt a la foto o no s'hi reconeix: «finestra › pestanya», si és de la configuració.
@@ -118,11 +129,20 @@ public enum PosadaAlDiaWarp {
                                nouId: () -> UUID) -> Sortida {
         guard lectura.warpDesaFinestres != false else { return .noEsToca(.senseFinestres) }
         guard lectura.warpObert == true else { return .noEsToca(.warpTancat) }
-        // Més terminals vius que panes a la foto: potser s'acaba de tancar una pestanya o una finestra, que Warp manté 1 minut.
-        let panesALaFoto = Set(lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).map { net($0.uuid) })
-        let fotoVella = Motiu.fotoVella(tancadaFaPoc: lectura.terminals.count > panesALaFoto.count)
-        guard lectura.avisFoto == nil else { return .noEsToca(fotoVella) }
+        // Abans que la foto vella (1.0.8): si l'app no ha pogut demanar a Warp que desés, el motiu és aquest, quadri o no.
         guard lectura.fotoSenseRefrescar != true else { return .noEsToca(.senseRefrescar) }
+        // Si la foto no quadra amb el que hi ha viu, el motiu surt del que el refresc sap del desat (1.0.8,
+        // `fotoSenseCanvis`): Warp no ha desat res en tota l'espera; Warp ha desat i encara no quadra; o no se sap. En aquests
+        // dos últims, si hi ha més terminals vius que panes a la foto, potser s'acaba de tancar una pestanya o una finestra, que
+        // Warp manté 1 minut. Només canvia el motiu: no s'accepta cap foto que no quadri.
+        let panesALaFoto = Set(lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).map { net($0.uuid) })
+        let tancadaFaPoc = lectura.terminals.count > panesALaFoto.count
+        let noQuadra: Motiu = switch lectura.fotoSenseCanvis {
+        case true?: .warpNoHaDesat
+        case false?: .fotoDesadaNoQuadra(tancadaFaPoc: tancadaFaPoc)
+        case nil: .fotoVella(tancadaFaPoc: tancadaFaPoc)
+        }
+        guard lectura.avisFoto == nil else { return .noEsToca(noQuadra) }
 
         // Les pestanyes de Warp, en pla, i la pestanya de cada pane.
         struct DeWarp {
@@ -187,7 +207,7 @@ public enum PosadaAlDiaWarp {
                 ?? pestanyes.first { shellsVius[$0.id]?.pane.map { panes.contains(net($0)) } == true }?.id
             return .noEsToca(.fotoIncompleta(lloc: deLaConfiguracio.flatMap(lloc)))
         }
-        guard lectura.finestresQuadrenAmbTerminals else { return .noEsToca(fotoVella) }
+        guard lectura.finestresQuadrenAmbTerminals else { return .noEsToca(noQuadra) }
 
         // 1. Quina pestanya de la configuració és cada pestanya de Warp. Primer el que és segur.
         var mapa: [UUID: (warp: Int, prova: Prova, vincle: VincleImportat?)] = [:]
@@ -452,13 +472,46 @@ extension PosadaAlDiaWarp.Motiu: CustomStringConvertible {
         case .warpTancat: t("Warp és tancat: la configuració no s'ha canviat.")
         case .senseRefrescar:
             t("Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons.")
+        // Ni «canvia de pestanya» (pel panell de pestanyes verticals, Warp no desa) ni «fes clic» (amb Warp ja al davant, un
+        // clic a la finestra que té el focus tampoc): passar-hi des d'una altra app o canviar-hi de finestra, sí.
+        case .warpNoHaDesat:
+            Idioma.frases(t("Warp no ha desat les finestres: la configuració no s'ha canviat."),
+                          t("Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra."))
+        // Warp sí que ha desat (1.0.8): la primera frase no diu «Warp no ha desat», com tampoc l'avís del menú
+        // (`LecturaWarp.avisFinestresAntigues`). És la de `fotoIncompleta(nil)`: la foto no quadra amb el que hi ha obert.
+        case let .fotoDesadaNoQuadra(tancadaFaPoc):
+            Idioma.frases(t("La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat."),
+                          tancadaFaPoc ? Self.esperaUnMinut : "")
+        // Des de la 1.0.8 només surt quan no se sap si Warp ha desat (l'espera s'ha tallat, o la lectura no ve d'un refresc).
         case let .fotoVella(tancadaFaPoc):
-            Idioma.frases(t("Warp no ha desat les finestres a temps: la configuració no s'ha canviat."), tancadaFaPoc
-                ? t("Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar.")
-                : "")
+            Idioma.frases(t("Warp no ha desat les finestres a temps: la configuració no s'ha canviat."),
+                          tancadaFaPoc ? Self.esperaUnMinut : "")
         case let .fotoIncompleta(lloc?):
             t("La foto de Warp no inclou «\(lloc)», que és oberta: la configuració no s'ha canviat.")
         case .fotoIncompleta(nil): t("La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat.")
+        }
+    }
+
+    /// La segona frase quan sobren terminals (`tancadaFaPoc`), igual a `fotoDesadaNoQuadra` i a `fotoVella`.
+    private static var esperaUnMinut: String {
+        t("Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar.")
+    }
+}
+
+extension PosadaAlDiaWarp.Motiu {
+    /// El motiu per al registre de l'app (`posada-al-dia`, 1.0.8): un codi fix en ASCII, que no es tradueix i no porta cap nom
+    /// (tampoc el de la pestanya que falta a la foto).
+    public var codi: String {
+        switch self {
+        case .senseFinestres: "sense-finestres"
+        case .warpTancat: "warp-tancat"
+        case .senseRefrescar: "sense-refrescar"
+        case .warpNoHaDesat: "warp-no-ha-desat"
+        case .fotoDesadaNoQuadra(tancadaFaPoc: true): "foto-desada-no-quadra-tancada-fa-poc"
+        case .fotoDesadaNoQuadra(tancadaFaPoc: false): "foto-desada-no-quadra"
+        case .fotoVella(tancadaFaPoc: true): "foto-vella-tancada-fa-poc"
+        case .fotoVella(tancadaFaPoc: false): "foto-vella"
+        case .fotoIncompleta: "foto-incompleta"
         }
     }
 }

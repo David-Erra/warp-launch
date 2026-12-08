@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "Si el permiso ya está activado, quita Warp Launch de la lista de Archivos y carpetas con “−”, elige “%@” y actívalo de nuevo.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Ahora no se ha podido pedir a Warp que guarde las ventanas: la configuración no ha cambiado. Vuelve a intentarlo dentro de unos segundos.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Si acabas de cerrar alguna pestaña o ventana en Warp, espera 1 minuto y vuelve a intentarlo: Warp la mantiene ese tiempo por si quieres recuperarla.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp no ha guardado las ventanas: la configuración no ha cambiado.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp solo las guarda cuando haces algo en él: vuelve a intentarlo y, mientras la app lee, pasa a Warp o cambia de ventana en él.";
 "ordre canviat" = "orden cambiado";
 "La configuració no s'ha canviat: l'editor diu per què." = "La configuración no ha cambiado: el editor dice por qué.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Los vínculos con Warp no se han guardado: el editor dice por qué.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "No se ha podido leer Warp (%@): la configuración no ha cambiado.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "La configuración no ha cambiado: no se ha podido leer Warp.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "Puede tardar hasta unos 30 s.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Haz clic en una ventana de Warp.";

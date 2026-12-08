@@ -36,6 +36,17 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
     /// pestanya encara que quadri amb els terminals vius. «Actualitza l'estat de Warp» no hi posa al dia la configuració
     /// (1.0.5, `PosadaAlDiaWarp`). `nil`: s'ha refrescat, o no hi ha hagut cap refresc (el CLI, una carpeta de prova).
     public var fotoSenseRefrescar: Bool? = nil
+    /// Si Warp ha desat les finestres durant el refresc (`RefrescWarp`, 1.0.8). Warp només desa quan hi passa alguna cosa
+    /// (passar-hi des d'una altra app, canviar-hi de finestra…), no quan canvia l'ajust (docs/fets-verificats.md, 07/12/2026).
+    /// `true`: l'app ha activat l'ajust i ha esperat, la foto no ha canviat gens en tota l'espera i tampoc no havia canviat en
+    /// un refresc de fa poc que acabés sense quadrar (`RefrescWarp.segonsDesatRecent`): Warp no ha desat. `false`: la foto ha
+    /// canviat, ara o en un refresc de fa poc que va acabar sense quadrar amb els terminals vius; si encara no quadra, sol
+    /// ser que sobren terminals (una pestanya acabada de tancar). Un refresc que acaba quadrant no es recorda: si després
+    /// s'obre una pestanya i es torna a llegir sense tocar Warp, és `true` (Warp no ha desat), no `false`.
+    /// `nil`: no se sap. El refresc no ha pogut activar l'ajust (`fotoSenseRefrescar`), Warp és tancat o no té la base, el
+    /// refresc s'ha tallat (també si el tall arriba quan l'espera ja s'ha acabat, abans de la lectura final), o no hi ha
+    /// hagut cap refresc (el CLI, una carpeta de prova). Només a la memòria: no es desa enlloc.
+    public var fotoSenseCanvis: Bool? = nil
 
     /// Per què no es pot importar ni lligar res amb la restauració de sessió desactivada.
     public static var senseFinestres: String {

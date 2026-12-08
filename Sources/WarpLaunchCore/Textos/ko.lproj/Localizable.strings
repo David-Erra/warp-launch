@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "권한이 이미 켜져 있다면 ‘−’로 ‘파일 및 폴더’ 목록에서 Warp Launch를 제거하고, ‘%@’을(를) 선택한 다음 다시 켜십시오.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "지금은 Warp에 윈도우 저장을 요청할 수 없었습니다: 구성이 변경되지 않았습니다. 몇 초 후에 다시 시도하십시오.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Warp에서 탭이나 윈도우를 방금 닫았다면 1분 기다린 후 다시 시도하십시오: Warp는 되돌릴 수 있도록 그동안 보관합니다.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp가 윈도우를 저장하지 않았습니다: 구성이 변경되지 않았습니다.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp는 Warp에서 무언가를 할 때만 윈도우를 저장합니다: 다시 시도하고, 앱이 읽는 동안 Warp로 전환하거나 Warp에서 윈도우를 전환하십시오.";
 "ordre canviat" = "순서 변경";
 "La configuració no s'ha canviat: l'editor diu per què." = "구성이 변경되지 않았습니다: 이유는 편집기에 표시됩니다.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Warp와의 연결이 저장되지 않았습니다: 이유는 편집기에 표시됩니다.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Warp를 읽을 수 없습니다(%@): 구성이 변경되지 않았습니다.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "구성이 변경되지 않았습니다: Warp를 읽을 수 없습니다.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "최대 30초 정도 걸릴 수 있습니다.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Warp 윈도우를 클릭하십시오.";

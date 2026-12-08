@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "If the permission is already on, remove Warp Launch from the Files & Folders list with “−”, choose “%@” and turn it back on.";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "Warp couldn't be asked to save its windows just now: the configuration hasn't changed. Try again in a few seconds.";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "If you've just closed a tab or a window in Warp, wait 1 minute and try again: Warp keeps it that long in case you want it back.";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warp hasn't saved its windows: the configuration hasn't changed.";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warp only saves them when you do something in it: try again and, while Warp Launch is reading, switch to Warp or switch windows in it.";
 "ordre canviat" = "order changed";
 "La configuració no s'ha canviat: l'editor diu per què." = "The configuration hasn't changed: the editor says why.";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "The links with Warp weren't saved: the editor says why.";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Couldn't read Warp (%@): the configuration hasn't changed.";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "The configuration hasn't changed: couldn't read Warp.";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "This can take up to about 30 s.";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Click a Warp window.";

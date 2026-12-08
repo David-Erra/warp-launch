@@ -1,5 +1,6 @@
 import Foundation
 import WarpLaunchCore
+@testable import WarpLaunchUI
 
 // Dades de prova compartides per les proves del model de l'editor.
 
@@ -71,6 +72,26 @@ actor Porta {
         esperant.forEach { $0.resume() }
         esperant = []
     }
+}
+
+/// Un refresc de prova (`RefrescWarp`) que la prova atura mentre espera que Warp desi (1.0.8): Warp obert, la base sempre igual
+/// (`lectura`), i l'ajust, de mentida. L'espera de cada volta de `aturades` (1, 2…) no acaba fins que se n'obre la porta; les
+/// altres, de seguida. A la volta 1, el refresc encara no demana el gest (`RefrescWarp.demanaGest`); a la
+/// `RefrescWarp.voltesAbansDelGest + 1`, ja el demana. Cap Warp ni cap fitxer de debò.
+@MainActor
+func refrescAturat(_ lectura: LecturaWarp, a aturades: [Int: Porta]) -> RefrescWarp {
+    let voltes = Voltes()
+    return RefrescWarp(entorn: RefrescWarp.Entorn(
+        ajust: { false }, posa: { _ in .jaHiEra }, warpObert: { true }, llegeixBase: { lectura },
+        espera: { _ in await aturades[voltes.seguent()]?.espera() }, segonsDespert: { 0 }))
+}
+
+/// Compta les voltes de l'espera d'un refresc de prova, des de qualsevol fil.
+final class Voltes: @unchecked Sendable {
+    private let pany = NSLock()
+    private var n = 0
+    /// La volta que comença ara: 1, 2…
+    func seguent() -> Int { pany.withLock { n += 1; return n } }
 }
 
 /// Espera que `condicio` es compleixi, mirant-ho cada mil·lisegon, com a molt `segons` (1.0.7): sense cap `sleep` llarg, i sense

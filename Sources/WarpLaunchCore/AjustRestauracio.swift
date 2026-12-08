@@ -465,9 +465,29 @@ extension LecturaWarp {
         t("Warp és tancat: és la foto de l'última vegada que va desar, potser antiga. Sense sessions vives, no se sap on hi havia Claude obert: en importar, cap pestanya conserva la seva ordre.")
     }
 
-    /// L'avís quan la base no diu el mateix que els terminals vius (D19).
+    /// L'avís quan la base no diu el mateix que els terminals vius (D19): al menú de la icona i als fulls d'importar i de
+    /// lligar. Des de la 1.0.8 té dues variants, segons si Warp ha desat durant el refresc (`fotoSenseCanvis`), i no
+    /// contradiu el bàner d'«Actualitza l'estat de Warp» (`PosadaAlDiaWarp.Motiu`) quan se sap què ha passat:
+    /// - **Warp no ha desat** (`true`): cal tornar-ho a provar i, mentre l'app llegeix, passar a Warp o canviar-hi de
+    ///   finestra. En aquest ordre: un desat fet abans d'activar l'ajust no escriu res (docs/fets-verificats.md, 07/12/2026;
+    ///   fins a la 1.0.7 ho deia al revés). Ni «canvia de pestanya» (pel panell de pestanyes verticals, Warp no desa) ni «fes
+    ///   clic» (amb Warp ja al davant, un clic a la finestra que té el focus tampoc). El bàner, `Motiu.warpNoHaDesat`, amb el
+    ///   mateix consell.
+    /// - **Warp ha desat i encara no quadra** (`false`): sol ser que sobren terminals, com quan s'acaba de tancar una pestanya
+    ///   o una finestra, que Warp manté 1 minut. El bàner, `Motiu.fotoDesadaNoQuadra`: cap dels dos no diu que Warp no ha desat.
+    ///   L'avís diu sempre «Si acabes de tancar…»; el bàner, només si hi ha més terminals vius que panes a la foto.
+    /// - **No se sap** (`nil`: l'app no ha pogut demanar el desat, l'espera s'ha tallat, o no hi ha hagut cap refresc): la
+    ///   mateixa variant que amb `true`, perquè tornar-ho a provar passant a Warp és el que cal en tots els casos. El bàner hi
+    ///   diu el seu motiu, que no és el mateix text: `Motiu.senseRefrescar` («Ara no s'ha pogut demanar a Warp que desi les
+    ///   finestres…») o `Motiu.fotoVella` («Warp no ha desat les finestres a temps…»).
+    ///
+    /// «Torna-ho a provar» i no el nom d'una ordre: al menú és «Actualitza l'estat de Warp»; al full d'importar, el seu botó; i
+    /// al de lligar, tornar-lo a obrir.
     public var avisFinestresAntigues: String {
         let pestanyes = finestres.flatMap(\.pestanyes).flatMap(\.panes).count
-        return t("Warp no ha desat les finestres: n'hi ha \(pestanyes) pestanyes desades i \(terminals.count) terminals vius. Pot ser antic: canvia de finestra a Warp i fes «\(WarpLaunch.ordreActualitzaEstat)».")
+        if fotoSenseCanvis == false {
+            return t("Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha \(pestanyes) pestanyes desades i \(terminals.count) terminals vius. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.")
+        }
+        return t("Warp no ha desat les finestres: n'hi ha \(pestanyes) pestanyes desades i \(terminals.count) terminals vius. Pot ser antic: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.")
     }
 }

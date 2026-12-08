@@ -783,11 +783,13 @@
 "Si el permís ja hi és activat, treu Warp Launch de la llista d'Arxius i carpetes amb «−», fes «%@» i torna'l a activar." = "許可がすでにオンの場合は、“−”で“ファイルとフォルダ”のリストからWarp Launchを削除し、“%@”を選んでから、再びオンにしてください。";
 "Ara no s'ha pogut demanar a Warp que desi les finestres: la configuració no s'ha canviat. Torna-ho a provar d'aquí a uns segons." = "今はWarpにウインドウの保存を依頼できませんでした：構成は変更されていません。数秒後にもう一度試してください。";
 "Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar." = "Warpでタブやウインドウを閉じたばかりの場合は、1分待ってからもう一度試してください：Warpは元に戻せるように、その間それを保持します。";
+"Warp no ha desat les finestres: la configuració no s'ha canviat." = "Warpはウインドウを保存していません：構成は変更されていません。";
+"Warp només les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra." = "Warpは、Warpで何か操作したときにだけウインドウを保存します：もう一度試して、アプリの読み取り中にWarpに切り替えるか、Warpでウインドウを切り替えてください。";
 "ordre canviat" = "順序を変更";
 "La configuració no s'ha canviat: l'editor diu per què." = "構成は変更されていません：理由はエディタに表示されます。";
 "Els lligams amb Warp no s'han desat: l'editor diu per què." = "Warpとのリンクは保存されませんでした：理由はエディタに表示されます。";
 "No s'ha pogut llegir Warp (%@): la configuració no s'ha canviat." = "Warpを読み取れませんでした（%@）：構成は変更されていません。";
 "La configuració no s'ha canviat: no s'ha pogut llegir Warp." = "構成は変更されていません：Warpを読み取れませんでした。";
 
-/* VistaEditor: el bàner de progrés d'«Actualitza l'estat de Warp» (1.0.7) */
-"Pot trigar fins a uns 30 s." = "最大30秒ほどかかることがあります。";
+/* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
+"Fes clic a una finestra de Warp." = "Warpのウインドウをクリックしてください。";

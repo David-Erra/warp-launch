@@ -51,6 +51,10 @@ public final class FullImportacio {
     /// ni mentre s'aplica una actualització (`Obertura.impedeixRefresc`). Els botons del full es desactiven.
     public var potLlegir: Bool { editor.obertura?.impedeixRefresc != true }
 
+    /// Si, mentre el full llegeix Warp, ara toca demanar el gest que fa desar Warp (`EstatWarp.demanaGest`): la vista en treu la
+    /// segona línia del seu «Llegint Warp…» (`LlegintWarp`). Sense refresc (una carpeta de prova), mai.
+    public var demanaGest: Bool { warp.demanaGest }
+
     /// Per què el full no ha pogut llegir Warp en obrir-se (`potLlegir`).
     static var motiuNoEsPotLlegir: String {
         t("ara mateix s'està obrint alguna finestra a Warp, o Warp Launch s'està actualitzant. Torna-ho a provar quan acabi.")

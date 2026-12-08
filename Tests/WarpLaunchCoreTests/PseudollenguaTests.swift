@@ -110,6 +110,16 @@ private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletin
         let pestanya = Pestanya(id: UUID(), titol: "7", carpeta: "/1/2", claude: ClaudePestanya())
         let lloc = "12 › 7"
         let modes = ClaudePestanya.modesPermisos
+        // Una foto de Warp que no quadra amb els terminals vius (1 pane i 2 terminals), per als dos avisos de la 1.0.8.
+        var fotoVella = LecturaWarp(finestres: [FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: [
+            PestanyaLlegida(posicio: 0, titol: "1", color: nil, panes: [
+                PaneLlegit(uuid: "11", carpeta: "/1", origenCarpeta: .pane, carpetaExisteix: true),
+            ]),
+        ])], sessionsSensePestanya: [], avisos: [])
+        fotoVella.terminals = [TerminalViu(pid: 1), TerminalViu(pid: 2)]
+        var fotoDesada = fotoVella
+        fotoDesada.fotoSenseCanvis = false
+        let senseDesar = fotoVella, desada = fotoDesada
         let casos: [(String, () -> String, [String])] = [
             ("XifresObertura", { XifresObertura(pestanyes: 9, ambClaude: 6, reprenen: 4, terminal: 3, jaObertes: 14, excloses: 1).text }, []),
             ("XifresObertura, una", { XifresObertura(pestanyes: 1, ambClaude: 1, reprenen: 0, terminal: 0, jaObertes: 0, excloses: 0).text }, []),
@@ -150,6 +160,15 @@ private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletin
             ("PosadaAlDiaWarp.Motiu, sense finestres", { PosadaAlDiaWarp.Motiu.senseFinestres.description }, []),
             ("PosadaAlDiaWarp.Motiu, tancada fa poc", { PosadaAlDiaWarp.Motiu.fotoVella(tancadaFaPoc: true).description }, []),
             ("PosadaAlDiaWarp.Motiu, sense refrescar", { PosadaAlDiaWarp.Motiu.senseRefrescar.description }, []),
+            ("PosadaAlDiaWarp.Motiu, Warp no ha desat", { PosadaAlDiaWarp.Motiu.warpNoHaDesat.description }, []),
+            ("PosadaAlDiaWarp.Motiu, la foto desada no quadra", {
+                PosadaAlDiaWarp.Motiu.fotoDesadaNoQuadra(tancadaFaPoc: true).description
+            }, []),
+            ("PosadaAlDiaWarp.Motiu, la foto desada no quadra, sense res per esperar", {
+                PosadaAlDiaWarp.Motiu.fotoDesadaNoQuadra(tancadaFaPoc: false).description
+            }, []),
+            ("LecturaWarp.avisFinestresAntigues, Warp no ha desat", { senseDesar.avisFinestresAntigues }, []),
+            ("LecturaWarp.avisFinestresAntigues, Warp ha desat", { desada.avisFinestresAntigues }, []),
             ("PosadaAlDiaWarp, només l'ordre", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
                 PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", reordenada: true)], origens: [:], notes: []).descripcio }, []),
             ("PosadaAlDiaWarp.resum", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [

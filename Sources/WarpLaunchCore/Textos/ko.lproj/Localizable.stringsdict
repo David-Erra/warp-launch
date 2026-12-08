@@ -463,10 +463,33 @@
 			<string>[general] 헤더 %lld개</string>
 		</dict>
 	</dict>
-	<key>Warp no ha desat les finestres: n'hi ha %lld pestanyes desades i %lld terminals vius. Pot ser antic: canvia de finestra a Warp i fes «%@».</key>
+	<key>Warp no ha desat les finestres: n'hi ha %lld pestanyes desades i %lld terminals vius. Pot ser antic: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>Warp가 윈도우를 저장하지 않았습니다: %#@p@, %#@t@가 있습니다. 오래된 정보일 수 있습니다: Warp에서 윈도우를 전환한 다음 ‘%@’을(를) 선택하십시오.</string>
+		<string>Warp가 윈도우를 저장하지 않았습니다: %#@p@, %#@t@가 있습니다. 오래된 정보일 수 있습니다: 다시 시도하고, 앱이 읽는 동안 Warp로 전환하거나 Warp에서 윈도우를 전환하십시오.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>저장된 탭 %lld개</string>
+		</dict>
+		<key>t</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>실행 중인 터미널 %lld개</string>
+		</dict>
+	</dict>
+	<key>Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha %lld pestanyes desades i %lld terminals vius. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Warp가 저장한 윈도우는 열려 있는 것과 맞지 않습니다: %#@p@, %#@t@가 있습니다. Warp에서 탭이나 윈도우를 방금 닫았다면 1분 기다린 후 다시 시도하십시오.</string>
 		<key>p</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

@@ -531,9 +531,156 @@ private func titols(_ c: Configuracio) -> [String] {
         // El refresc no ha pogut demanar a Warp que desés (`settings.toml` acabava de canviar…): la foto és la d'abans.
         l.fotoSenseRefrescar = true
         #expect(calcula(c, l) == .noEsToca(.senseRefrescar))
+        // 1.0.8: també si, a més, la foto no quadra i porta l'avís (abans guanyava la foto vella, «Warp no ha desat a
+        // temps»): si l'app no ha pogut demanar el desat, no es pot dir que Warp no hagi desat.
+        l.avisFoto = l.avisFinestresAntigues
+        #expect(calcula(c, l) == .noEsToca(.senseRefrescar))
+        l.avisFoto = nil
         l.fotoSenseRefrescar = nil
         l.warpDesaFinestres = false
         #expect(calcula(c, l) == .noEsToca(.senseFinestres))
+    }
+
+    /// El cas real del 07/12/2026 amb la 1.0.7: la foto de Warp té 4 finestres i 49 panes, i hi ha 56 terminals vius (els 7 de
+    /// més són de després de la foto: no s'ha tancat res). Warp no ha desat en tot el refresc, perquè l'autor s'ha quedat a
+    /// l'editor (`fotoSenseCanvis`): el motiu és que Warp no ha desat, i el text no diu que calgui esperar 1 minut. Si Warp sí
+    /// que ha desat i encara sobren terminals, la foto desada no quadra (`fotoDesadaNoQuadra`); si no se sap, el text d'abans.
+    @Test func siWarpNoHaDesatNoDiuQueCalEsperar() {
+        func paneN(_ n: Int) -> String { String(format: "%032d", n) }
+        let foto = [13, 12, 12, 12].enumerated().map { f, quantes in
+            (0..<quantes).map { DeWarp(titol: "T\(f)-\($0)", carpeta: "/x/f\(f)/p\($0)", pane: paneN(f * 100 + $0)) }
+        }
+        let c = configuracio([("F1", [pestanya(1, "T0-0", "/x/f0/p0")])])
+        var l = lectura(foto)
+        #expect(l.finestres.count == 4 && l.terminals.count == 49)
+        l.terminals += (0..<7).map { TerminalViu(pid: Int32(2000 + $0), carpeta: "/x/nova/p\($0)", pane: paneN(900 + $0)) }
+        #expect(l.terminals.count == 56 && !l.finestresQuadrenAmbTerminals)
+
+        // Com la deixa el refresc (`RefrescWarp`): amb `fotoSenseCanvis` i, després, l'avís de la foto.
+        l.fotoSenseCanvis = true
+        l.avisFoto = l.avisFinestresAntigues
+        #expect(calcula(c, l) == .noEsToca(.warpNoHaDesat))
+        let text = PosadaAlDiaWarp.Motiu.warpNoHaDesat.description
+        #expect(text == "Warp no ha desat les finestres: la configuració no s'ha canviat. Warp només les desa quan hi fas alguna "
+            + "cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.")
+        #expect(!text.contains("1 minut") && !text.contains("a temps"))
+        #expect(!text.contains("pestanya") && !text.lowercased().contains("clic"), "ni «canvia de pestanya» ni «fes clic»")
+
+        l.fotoSenseCanvis = false
+        l.avisFoto = l.avisFinestresAntigues
+        #expect(calcula(c, l) == .noEsToca(.fotoDesadaNoQuadra(tancadaFaPoc: true)))
+        l.fotoSenseCanvis = nil
+        l.avisFoto = l.avisFinestresAntigues
+        #expect(calcula(c, l) == .noEsToca(.fotoVella(tancadaFaPoc: true)))
+
+        // Sense l'avís (una lectura que no ve del refresc), la salvaguarda dels terminals diu el mateix: 7 terminals de més
+        // que no diuen el seu pane (sense fills).
+        var senseAvis = lectura(foto)
+        senseAvis.terminals += (0..<7).map { TerminalViu(pid: Int32(2000 + $0)) }
+        senseAvis.fotoSenseCanvis = true
+        #expect(calcula(c, senseAvis) == .noEsToca(.warpNoHaDesat))
+        senseAvis.fotoSenseCanvis = false
+        #expect(calcula(c, senseAvis) == .noEsToca(.fotoDesadaNoQuadra(tancadaFaPoc: true)))
+        senseAvis.fotoSenseCanvis = nil
+        #expect(calcula(c, senseAvis) == .noEsToca(.fotoVella(tancadaFaPoc: true)))
+        // Si la foto quadra, `fotoSenseCanvis` no impedeix res: no hi havia res per desar.
+        var quadra = lectura(foto)
+        quadra.fotoSenseCanvis = true
+        guard case .posada = calcula(c, quadra) else {
+            Issue.record("havia de posar-la al dia")
+            return
+        }
+    }
+
+    /// Warp ha desat durant el refresc, o fa poc, i la foto encara no quadra (`fotoSenseCanvis` a `false`; revisió de la
+    /// 1.0.8): el bàner no pot dir «Warp no ha desat les finestres a temps», que és el contrari del que ha passat i del que
+    /// diu l'avís del menú («Les finestres que Warp ha desat no quadren…»). Diu que la foto no quadra i, només si sobren
+    /// terminals (una pestanya acabada de tancar, que Warp manté 1 minut), que cal esperar. No s'accepta cap foto que abans
+    /// es refusés: només canvia el motiu.
+    @Test func siWarpHaDesatIEncaraNoQuadraElBanerNoDiuQueNoHaDesat() {
+        let c = configuracio([("F1", [pestanya(1, "A", "/x/a"), pestanya(2, "B", "/x/b")])])
+        // Un terminal de més que panes a la foto: com una pestanya acabada de tancar.
+        var sobren = lectura([[DeWarp(titol: "A", carpeta: "/x/a", pane: pane("a"))]],
+                             terminals: [TerminalViu(pid: 1, carpeta: "/x/a", pane: pane("a")), TerminalViu(pid: 2)])
+        sobren.fotoSenseCanvis = false
+        // Menys terminals que panes (la foto encara porta una pestanya que ja no té terminal): no quadra, i no hi ha res per
+        // esperar.
+        var falten = lectura([[DeWarp(titol: "A", carpeta: "/x/a", pane: pane("a")), DeWarp(titol: "B", carpeta: "/x/b", pane: pane("b"))]],
+                             terminals: [TerminalViu(pid: 1, carpeta: "/x/a", pane: pane("a"))])
+        falten.fotoSenseCanvis = false
+        #expect(!sobren.finestresQuadrenAmbTerminals && !falten.finestresQuadrenAmbTerminals)
+
+        let casos: [(LecturaWarp, PosadaAlDiaWarp.Motiu, String)] = [
+            (sobren, .fotoDesadaNoQuadra(tancadaFaPoc: true), """
+                La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat. Si acabes de tancar alguna \
+                pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest temps per si la vols recuperar.
+                """),
+            (falten, .fotoDesadaNoQuadra(tancadaFaPoc: false),
+             "La foto de Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat."),
+        ]
+        for (base, motiu, text) in casos {
+            // Amb l'avís de la foto, com la deixa el refresc (`RefrescWarp`), i sense (la salvaguarda dels terminals).
+            var ambAvis = base
+            ambAvis.avisFoto = ambAvis.avisFinestresAntigues
+            for l in [base, ambAvis] {
+                #expect(calcula(c, l) == .noEsToca(motiu))
+            }
+            #expect(motiu.description == text)
+            // Ni el bàner ni l'avís (el menú de la icona i els fulls d'importar i de lligar) no diuen que Warp no ha desat.
+            let avis = base.avisFinestresAntigues
+            #expect(avis.hasPrefix("Les finestres que Warp ha desat no quadren amb el que hi ha obert"), "\(avis)")
+            for dit in [motiu.description, avis] {
+                #expect(!dit.contains("no ha desat") && !dit.contains("a temps"), "\(dit)")
+                #expect(!dit.contains("passa a Warp"), "no demana el gest: Warp ja ha desat")
+            }
+        }
+        // En cada llengua: la primera frase és la de la foto que no quadra, no la de «Warp no ha desat les finestres a temps»;
+        // i la segona, la mateixa de `fotoVella`, amb el separador de la llengua (en japonès i en xinès, cap).
+        for llengua in Idioma.llenguesDisponibles {
+            Idioma.$deProva.withValue(llengua) {
+                let senseEsperar = PosadaAlDiaWarp.Motiu.fotoDesadaNoQuadra(tancadaFaPoc: false).description
+                let esperant = PosadaAlDiaWarp.Motiu.fotoDesadaNoQuadra(tancadaFaPoc: true).description
+                let aTemps = PosadaAlDiaWarp.Motiu.fotoVella(tancadaFaPoc: false).description
+                let aTempsEsperant = PosadaAlDiaWarp.Motiu.fotoVella(tancadaFaPoc: true).description
+                #expect(senseEsperar == PosadaAlDiaWarp.Motiu.fotoIncompleta(lloc: nil).description, "\(llengua)")
+                #expect(senseEsperar != aTemps && !esperant.hasPrefix(aTemps), "\(llengua): \(esperant)")
+                #expect(esperant == senseEsperar + aTempsEsperant.dropFirst(aTemps.count), "\(llengua): \(esperant)")
+                #expect(esperant.count > senseEsperar.count, "\(llengua)")
+            }
+        }
+        Idioma.$deProva.withValue("en") {
+            #expect(PosadaAlDiaWarp.Motiu.fotoDesadaNoQuadra(tancadaFaPoc: true).description == "Warp's snapshot doesn't match what "
+                + "is open: the configuration hasn't changed. If you've just closed a tab or a window in Warp, wait 1 minute and try "
+                + "again: Warp keeps it that long in case you want it back.")
+        }
+
+        // Sense saber si Warp ha desat (`nil`), el motiu d'abans; i si se sap que no (`true`), que Warp no ha desat.
+        var noSeSap = sobren
+        noSeSap.fotoSenseCanvis = nil
+        #expect(calcula(c, noSeSap) == .noEsToca(.fotoVella(tancadaFaPoc: true)))
+        var noHaDesat = sobren
+        noHaDesat.fotoSenseCanvis = true
+        #expect(calcula(c, noHaDesat) == .noEsToca(.warpNoHaDesat))
+    }
+
+    /// El motiu al registre de l'app (1.0.8): un codi fix per motiu, en ASCII, que no canvia amb la llengua i no porta el nom
+    /// de cap pestanya.
+    @Test func elCodiDeCadaMotiuPerAlRegistre() {
+        let motius: [PosadaAlDiaWarp.Motiu] = [.senseFinestres, .warpTancat, .senseRefrescar, .warpNoHaDesat,
+                                               .fotoDesadaNoQuadra(tancadaFaPoc: false), .fotoDesadaNoQuadra(tancadaFaPoc: true),
+                                               .fotoVella(tancadaFaPoc: false), .fotoVella(tancadaFaPoc: true),
+                                               .fotoIncompleta(lloc: "F1 › Secreta"), .fotoIncompleta(lloc: nil)]
+        let codis = motius.map(\.codi)
+        #expect(codis == ["sense-finestres", "warp-tancat", "sense-refrescar", "warp-no-ha-desat", "foto-desada-no-quadra",
+                          "foto-desada-no-quadra-tancada-fa-poc", "foto-vella", "foto-vella-tancada-fa-poc", "foto-incompleta",
+                          "foto-incompleta"])
+        #expect(Set(codis).count == codis.count - 1, "un codi per motiu (els dos de la foto incompleta, el mateix)")
+        for codi in codis {
+            #expect(codi.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || $0 == "-" }, "\(codi)")
+        }
+        Idioma.$deProva.withValue("ja") {
+            #expect(motius.map(\.codi) == codis)
+        }
     }
 
     /// Si s'acaba de tancar una pestanya, Warp en manté el shell 1 minut (docs/fets-verificats.md, «Processos»): hi ha més
@@ -612,6 +759,17 @@ private func titols(_ c: Configuracio) -> [String] {
         }
         #expect(PosadaAlDiaWarp.Motiu.warpTancat.description == "Warp és tancat: la configuració no s'ha canviat.")
         #expect(PosadaAlDiaWarp.Motiu.senseFinestres.description.hasPrefix(LecturaWarp.senseFinestres))
+        // 1.0.8: Warp no ha desat. Dues frases, amb l'espai de la llengua (en japonès, cap).
+        Idioma.$deProva.withValue("en") {
+            #expect(PosadaAlDiaWarp.Motiu.warpNoHaDesat.description == "Warp hasn't saved its windows: the configuration hasn't "
+                + "changed. Warp only saves them when you do something in it: try again and, while Warp Launch is reading, "
+                + "switch to Warp or switch windows in it.")
+        }
+        Idioma.$deProva.withValue("ja") {
+            let text = PosadaAlDiaWarp.Motiu.warpNoHaDesat.description
+            #expect(text.hasPrefix("Warpはウインドウを保存していません：構成は変更されていません。Warpは、"))
+            #expect(text.hasSuffix("。") && !text.contains("。 "))
+        }
     }
 
     /// Decisió 4: què fer si el permís ja surt activat. Diu quina llista (Privacitat i seguretat en té diverses amb «−») i amb

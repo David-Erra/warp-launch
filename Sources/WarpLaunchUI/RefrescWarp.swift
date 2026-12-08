@@ -26,6 +26,20 @@ import WarpLaunchCore
 /// (`AjustRestauracio.Escriptura.quanSObriWarp`), perquè Warp no se salti la migració d'arrencada. Tampoc no és cap error:
 /// no hi ha cap avís, el menú ho diu (`nota`), i la vigilància de cada minut el crea quan Warp és obert amb algun terminal
 /// (`Lector.warpHaAcabatDArrencar`).
+///
+/// **El refresc sap si Warp ha desat (1.0.8).** Warp només desa quan hi passa alguna cosa (passar-hi des d'una altra app,
+/// canviar-hi de finestra, prémer sola una tecla modificadora), no quan canvia l'ajust (docs/fets-verificats.md, 07/12/2026):
+/// si l'usuari es queda a l'editor, la foto no canvia en tota l'espera. El cicle ho anota (`LecturaWarp.fotoSenseCanvis`)
+/// comparant amb la foto d'abans totes les lectures de l'espera, també les que no quadren amb els terminals, i la final; i
+/// recorda quan va ser l'últim refresc amb canvi que ha acabat sense quadrar (`segonsDesatRecent`), perquè una ordre
+/// repetida de seguida no digui que Warp no desa quan ja ho havia fet. Un refresc que acaba quadrant esborra aquesta memòria:
+/// el que no quadri després (una pestanya oberta de nou) ja és un altre cas. L'avís de la foto (`avisant`) i el bàner
+/// d'«Actualitza l'estat de Warp» (`PosadaAlDiaWarp.Motiu.warpNoHaDesat` i `fotoDesadaNoQuadra`) en depenen. No canvia quan
+/// s'activa ni es desactiva l'ajust, ni quant s'espera.
+///
+/// **El gest, només quan pot servir (`demanaGest`).** Warp triga fins a 2 s a notar l'ajust (docs/fets-verificats.md,
+/// 07/12/2026, «Un temps mort en començar»), i un gest fet abans no desa res: el bàner de progrés i els fulls d'importar i
+/// de lligar només demanen el clic quan l'espera ja porta `voltesAbansDelGest` voltes, i deixen de demanar-lo quan s'acaba.
 @MainActor
 @Observable
 public final class RefrescWarp {
@@ -62,7 +76,8 @@ public final class RefrescWarp {
 
     public typealias Resultat = Result<LecturaWarp, EstatWarp.ErrorLectura>
 
-    /// Com a màxim, l'estona que l'ajust queda activat.
+    /// Com a màxim, les voltes que l'ajust queda activat: cada volta és 1 s d'espera i una lectura de la base. No són 30 s
+    /// justos: amb les lectures (i la d'abans i la de després), al Mac de l'autor el refresc sencer en dura 32 o 33.
     public static let segonsMaxim = 30
     /// Si no hi ha cap canvi, l'estona mínima: a la prova, Warp va desar en menys de 5 s.
     public static let segonsMinim = 5
@@ -73,6 +88,16 @@ public final class RefrescWarp {
     /// (`Pendent.acabaDeCanviar`), el menú ho diu (`avisNoParaDeCanviar`, decisió 3 d'en David, 08/11/2026). Abans, res: es
     /// torna a provar sol. Com que la vigilància és de cada minut, l'avís surt entre els 5 i els 6 minuts.
     public static let segonsAvisMesTard: TimeInterval = 5 * 60
+    /// Si la foto ha canviat en un refresc de fa menys d'aquesta estona (comptada amb el Mac despert) que ha acabat sense
+    /// quadrar amb els terminals, Warp «ha desat fa poc» (1.0.8, `LecturaWarp.fotoSenseCanvis`): un refresc repetit de seguida
+    /// que no veu cap canvi no vol dir que Warp no desi, sinó que ja ho havia fet. Warp manté 60 s el shell d'una pestanya
+    /// tancada (docs/fets-verificats.md, «Processos»), més el marge d'un refresc. Després d'un refresc que acaba quadrant no
+    /// val (`fotoCanviadaA`): no hi quedava cap pestanya tancada per esperar.
+    public static let segonsDesatRecent: TimeInterval = 90
+    /// Quantes voltes de l'espera (1 s cada una) han de passar abans de demanar el gest que fa desar Warp (`demanaGest`):
+    /// Warp triga fins a 2 s a notar l'ajust (docs/fets-verificats.md, 07/12/2026, «Un temps mort en començar»), i un clic fet
+    /// abans el fa passar al davant sense desar res. No canvia quan s'activa l'ajust ni quant s'espera.
+    public static let voltesAbansDelGest = 2
 
     /// «Restaura Warp i surt…» no ha pogut posar l'ajust: `settings.toml` acabava de canviar, i no s'hi ha escrit res.
     public struct MesTard: Error, Equatable, CustomStringConvertible {
@@ -112,6 +137,12 @@ public final class RefrescWarp {
     /// (`Pendent`). Passats 5 minuts seguits sense poder, hi ha també l'`avis` (`avisNoParaDeCanviar`). La vigilància de cada minut ho torna a provar. S'observa: el menú en treu la `nota`.
     public private(set) var pendent: Pendent?
     public var desactivacioPendent: Bool { pendent != nil }
+    /// Si ara és el moment de demanar a l'usuari el gest que fa desar Warp («Fes clic a una finestra de Warp.»): l'ajust és
+    /// activat, Warp ja l'ha pogut notar (`voltesAbansDelGest` voltes de l'espera, uns 2 s) i el refresc encara espera el desat.
+    /// Fals abans (un clic massa ràpid no desa res), en sortir de l'espera, abans de tornar a desactivar l'ajust, i sempre que
+    /// el refresc no espera: sense poder activar l'ajust, amb Warp tancat o sense la base, aturat o retirat. S'observa: el
+    /// bàner de progrés i els fulls d'importar i de lligar en treuen la línia del gest (`EstatWarp.demanaGest`).
+    public private(set) var demanaGest = false
     /// Si Warp, en arrencar ara, faria servir la restauració de sèrie, activada, perquè l'app encara no l'hi ha pogut
     /// desactivar: sense `settings.toml`, i amb Warp tancat o encara arrencant (ronda 5, `Pendent.quanSObriWarp`). Llavors
     /// pot restaurar les finestres d'abans, sense Claude, i no n'obre cap de buida: els fulls d'obrir ho diuen (`Obertura`).
@@ -161,6 +192,12 @@ public final class RefrescWarp {
     /// Des de quan l'ajust no es pot desactivar perquè `settings.toml` no para de canviar: des que `pendent` ha passat a
     /// `.acabaDeCanviar`, sense haver estat res més entremig. Només val mentre `pendent` és `.acabaDeCanviar`.
     @ObservationIgnored private var mesTardDes: TimeInterval?
+    /// Quan ha acabat l'últim refresc en què la foto de Warp ha canviat (Warp ha desat) i que no ha acabat quadrant amb els
+    /// terminals, en segons amb el Mac despert (`Entorn.segonsDespert`, no l'hora del rellotge). Només a la memòria. `nil`:
+    /// en cap, des que l'app és oberta o des de l'últim refresc que ha acabat quadrant. Un refresc que quadra l'esborra: si
+    /// després s'obre una pestanya i l'ordre es repeteix sense tocar Warp, la foto no canvia perquè Warp no ha desat, no
+    /// perquè ja ho hagués fet, i dir «espera 1 minut» seria el defecte del 07/12/2026.
+    @ObservationIgnored private var fotoCanviadaA: TimeInterval?
     /// L'app està sortint: cap cicle pot tornar a activar l'ajust (`atura`).
     @ObservationIgnored private var aturat = false
     /// «Deixa de fer servir Warp Launch» (`retira`): ni la vigilància de cada minut, ni cap cicle, ni sortir de l'app no
@@ -213,6 +250,8 @@ public final class RefrescWarp {
     /// tot seguit. Si `settings.toml` acabava de canviar, l'ajust pot haver quedat activat: després, `acabaDeDesactivar`.
     public func tanca() {
         enCurs?.cancel()
+        // El refresc tallat ja no espera cap desat: el gest tampoc no es demana (`demanaGest`), sense esperar que el cicle surti.
+        if demanaGest { demanaGest = false }
         desactiva()
     }
 
@@ -258,6 +297,8 @@ public final class RefrescWarp {
         guard !retirat else { return }
         retirat = true
         enCurs?.cancel()
+        // Com a `tanca`: el refresc que s'atura ja no demana el gest (`demanaGest`).
+        if demanaGest { demanaGest = false }
         guard let valor else { return }
         do {
             switch try entorn.posa(valor) {
@@ -305,16 +346,66 @@ public final class RefrescWarp {
             Registre.refresc.error("\(String(describing: error), privacy: .public)")
             return senseRefrescar(avisant(inicial, warpTancat: false))
         }
+        // Si Warp ha desat durant l'espera (1.0.8): alguna lectura, quadri o no amb els terminals, o la final, té una foto
+        // diferent de la d'abans. Warp només desa quan hi passa alguna cosa, no quan canvia l'ajust.
+        var fotoHaCanviat = false
+        var voltes = 0
+        // `tanca`, `atura` o `retira` han tallat l'espera, o Warp s'ha tancat: no es pot dir que Warp no hagi desat.
+        var tallat = false
         for segon in 1...Self.segonsMaxim {
-            do { try await entorn.espera(.seconds(1)) } catch { break }
-            guard !Task.isCancelled, entorn.warpObert() else { break }
-            guard case let .success(lectura) = await base(), lectura.finestresQuadrenAmbTerminals else { continue }
+            do { try await entorn.espera(.seconds(1)) } catch { tallat = true; break }
+            guard !Task.isCancelled, entorn.warpObert() else { tallat = true; break }
+            voltes = segon
+            // Warp ja ha pogut notar l'ajust: ara sí que un clic a Warp el fa desar (`demanaGest`). Abans, no.
+            if segon >= Self.voltesAbansDelGest, !demanaGest { demanaGest = true }
+            guard case let .success(lectura) = await base() else { continue }
+            if lectura.fotoFinestres != abans { fotoHaCanviat = true }
+            guard lectura.finestresQuadrenAmbTerminals else { continue }
             if lectura.fotoFinestres != abans || segon >= Self.segonsMinim { break }
         }
+        // Surti com surti de l'espera (Warp ha desat, s'han acabat les voltes, s'ha tallat o Warp s'ha tancat), el gest ja no
+        // serveix: l'ajust es desactiva tot seguit, i el que queda (tornar-ho a provar si `settings.toml` acaba de canviar i
+        // la lectura final) pot durar uns segons més. Per això, abans de `desactiva`.
+        if demanaGest { demanaGest = false }
         desactiva()
         // Si `settings.toml` acabava de canviar, d'aquí a un segon i no d'aquí a un minut: com menys estona activat, millor.
         await acabaDeDesactivar()
-        return avisant(await base(), warpTancat: !entorn.warpObert())
+        var final = await base()
+        let warpObert = entorn.warpObert()
+        if case let .success(lectura) = final, lectura.fotoFinestres != abans { fotoHaCanviat = true }
+        let ara = entorn.segonsDespert()
+        if case let .success(lectura) = final, lectura.finestresQuadrenAmbTerminals {
+            // La foto final quadra: no hi queda cap pestanya tancada per esperar, i el desat d'ara ja no explica res del que no
+            // quadri després (una pestanya oberta de nou sense tornar a tocar Warp). La memòria s'esborra.
+            fotoCanviadaA = nil
+        } else if fotoHaCanviat {
+            // Es recorda encara que la lectura final falli o el refresc s'hagi tallat: Warp ha desat igualment.
+            fotoCanviadaA = ara
+        }
+        if case var .success(lectura) = final {
+            // Abans de l'avís (`avisant`), que en depèn. Només si s'ha esperat fins al final amb Warp obert i la foto hi és. Si
+            // aquest refresc ha vist el canvi, és fals, quadri o no; si no n'ha vist cap, només compta el desat de fa poc d'un
+            // refresc que no va acabar quadrant (`fotoCanviadaA`).
+            if !tallat, !Task.isCancelled, warpObert, lectura.warpDesaFinestres != false {
+                let desatFaPoc = fotoCanviadaA.map { ara - $0 <= Self.segonsDesatRecent } ?? false
+                lectura.fotoSenseCanvis = !fotoHaCanviat && !desatFaPoc
+                final = .success(lectura)
+            }
+            // Només xifres i paraules fixes: cap nom, cap ruta ni cap títol.
+            let panes = lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).count
+            Registre.refresc.notice("""
+                refresc: \(voltes) voltes, la foto \(fotoHaCanviat ? "ha canviat" : "no ha canviat", privacy: .public), \
+                \(panes) panes, \(lectura.terminals.count) terminals, \
+                \(lectura.finestresQuadrenAmbTerminals ? "quadra" : "no quadra", privacy: .public)\
+                \(tallat ? ", tallat" : "", privacy: .public)
+                """)
+        } else {
+            Registre.refresc.notice("""
+                refresc: \(voltes) voltes, la foto \(fotoHaCanviat ? "ha canviat" : "no ha canviat", privacy: .public), \
+                sense la lectura final
+                """)
+        }
+        return avisant(final, warpTancat: !warpObert)
     }
 
     /// Amb Warp obert, l'app no ha pogut demanar a Warp que desés les finestres: la foto és la d'abans

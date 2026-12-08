@@ -121,6 +121,57 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
     return l
 }
 
+/// El refresc d'un `Mon`, anotant què diu `RefrescWarp.demanaGest` (1.0.8) mentre dura: en començar cada espera i just abans de
+/// cada desactivació de l'ajust. Al fil principal, com el refresc.
+@MainActor
+private final class Gest {
+    private(set) var refresc: RefrescWarp?
+    /// `demanaGest` en començar cada espera: la de la volta 1, la de la 2…
+    private(set) var enEsperar: [Bool] = []
+    /// `demanaGest` just abans de cada `posa(false)`.
+    private(set) var enDesactivar: [Bool] = []
+
+    /// - Parameter abansDEsperar: el que passa en començar l'espera de cada volta (1, 2…), abans de la del `Mon`: per aturar-hi
+    ///   el refresc amb una `Porta`.
+    init(_ mon: Mon, abansDEsperar: @escaping @Sendable (Int) async -> Void = { _ in }) {
+        var entorn = mon.entorn
+        let espera = entorn.espera, posa = entorn.posa
+        entorn.espera = { [self] durada in
+            let volta = await MainActor.run {
+                enEsperar.append(refresc?.demanaGest == true)
+                return enEsperar.count
+            }
+            await abansDEsperar(volta)
+            try await espera(durada)
+        }
+        // `posa` és sincrònic, i el refresc el crida des del fil principal.
+        entorn.posa = { [self] nou in
+            if !nou { MainActor.assumeIsolated { enDesactivar.append(refresc?.demanaGest == true) } }
+            return try posa(nou)
+        }
+        refresc = RefrescWarp(entorn: entorn)
+    }
+}
+
+/// El refresc, per a un tancament de l'entorn que s'ha de crear abans que ell.
+private final class CaixaRefresc: @unchecked Sendable {
+    var refresc: RefrescWarp?
+}
+
+/// Com es talla un refresc en curs: abans d'engegar Warp o de sortir (`tanca`), en demanar sortir (`atura`) o amb «Restaura Warp
+/// i surt…» (`retira`).
+enum TallDelRefresc: String, CaseIterable, Sendable {
+    case tanca, atura, retira
+
+    @MainActor func fes(_ refresc: RefrescWarp) throws {
+        switch self {
+        case .tanca: refresc.tanca()
+        case .atura: refresc.atura()
+        case .retira: try refresc.retira(posant: false)
+        }
+    }
+}
+
 @MainActor
 @Suite struct RefrescWarpTests {
     /// Actualització automàtica (docs/disseny.md, secció 11, 3.2): `refrescant` és cert mentre dura el refresc.
@@ -148,6 +199,7 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
         let lectura = try await r.refresca().get()
         #expect(lectura.finestres[0].pestanyes.count == 2)
         #expect(lectura.avisos.isEmpty)
+        #expect(lectura.fotoSenseCanvis == false, "Warp ha desat (1.0.8)")
         #expect(mon.canvis == [true, false])
         #expect(mon.esperes == 2)
         #expect(!mon.ajust)
@@ -170,6 +222,389 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
         #expect(mon.esperes == RefrescWarp.segonsMaxim)
         #expect(!mon.ajust)
         #expect(lectura.avisos == [lectura.avisFinestresAntigues])
+    }
+
+    // MARK: - Si Warp ha desat durant el refresc (1.0.8)
+
+    /// El defecte de la 1.0.7 (07/12/2026): Warp només desa quan hi passa alguna cosa, i si l'usuari es queda a l'editor la
+    /// foto no canvia en tota l'espera. La lectura ho diu (`fotoSenseCanvis`), i l'avís demana tornar-ho a provar passant a
+    /// Warp mentre l'app llegeix: no «espera 1 minut» (no s'ha tancat res), ni l'ordre al revés de la 1.0.7.
+    @Test func siWarpNoDesaEnTotaLEsperaHoDiu() async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        let lectura = try await RefrescWarp(entorn: mon.entorn).refresca().get()
+        #expect(mon.esperes == RefrescWarp.segonsMaxim && mon.canvis == [true, false])
+        #expect(lectura.fotoSenseCanvis == true)
+        #expect(lectura.fotoSenseRefrescar == nil, "l'ajust sí que s'ha activat")
+        let avis = try #require(lectura.avisFoto)
+        #expect(avis == """
+            Warp no ha desat les finestres: n'hi ha 1 pestanya desada i 2 terminals vius. Pot ser antic: torna-ho a provar i, \
+            mentre l'app llegeix, passa a Warp o canvia-hi de finestra.
+            """)
+        #expect(!avis.contains("1 minut") && !avis.contains("Actualitza"))
+        #expect(lectura.avisos == [avis])
+    }
+
+    /// Warp sí que desa (la foto canvia), però encara hi ha un terminal de més, com quan s'acaba de tancar una pestanya, que
+    /// Warp manté viva 1 minut: llavors sí que cal esperar, i l'avís no diu que Warp no ha desat.
+    @Test func siWarpDesaIEncaraNoQuadraDiuQueCalEsperar() async throws {
+        let mon = Mon()
+        mon.base { _, segons in amb(segons >= 2 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb", "cc"]) }
+        let lectura = try await RefrescWarp(entorn: mon.entorn).refresca().get()
+        #expect(mon.esperes == RefrescWarp.segonsMaxim && mon.canvis == [true, false])
+        #expect(lectura.fotoSenseCanvis == false)
+        let avis = try #require(lectura.avisFoto)
+        #expect(avis == """
+            Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha 2 pestanyes desades i 3 terminals vius. \
+            Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.
+            """)
+        #expect(lectura.avisos == [avis])
+    }
+
+    /// Dues ordres seguides: a la primera Warp desa; la segona, idèntica, ja no veu cap canvi (Warp ja havia desat). Dins
+    /// dels 90 s no diu que Warp no desa; passats, sí. Amb els segons del Mac despert, que la prova mou sense esperar.
+    @Test func duesOrdresSeguidesRecordenQueWarpHaDesat() async throws {
+        let mon = Mon()
+        mon.base { _, segons in amb(segons >= 2 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb", "cc"]) }
+        let r = RefrescWarp(entorn: mon.entorn)
+        let primera = try await r.refresca().get()
+        #expect(primera.fotoSenseCanvis == false)
+
+        mon.base { _, _ in amb(foto(["aa", "bb"]), terminals: ["aa", "bb", "cc"]) }
+        mon.ara += RefrescWarp.segonsDesatRecent
+        let segona = try await r.refresca().get()
+        #expect(segona.fotoSenseCanvis == false, "Warp ha desat fa poc: la foto ja no havia de canviar")
+        #expect(segona.avisFoto?.contains("espera 1 minut") == true)
+
+        // La segona no ha vist cap canvi: els 90 s compten des de la primera.
+        mon.ara += 1
+        let tercera = try await r.refresca().get()
+        #expect(tercera.fotoSenseCanvis == true, "fa més de 90 s de l'últim desat")
+        #expect(tercera.avisFoto?.contains("Warp no ha desat les finestres") == true)
+        #expect(tercera.avisFoto?.contains("1 minut") == false)
+    }
+
+    /// Un canvi vist només en una lectura que no quadra amb els terminals també compta: fins a la 1.0.7, aquestes lectures
+    /// no es comparaven amb la foto d'abans. Aquí Warp desa al segon 3 (un títol nou) i al 4 torna a desar el d'abans: la
+    /// lectura final és igual que la inicial, però Warp ha desat.
+    @Test func unCanviEnUnaLecturaQueNoQuadraTambeCompta() async throws {
+        let mon = Mon()
+        mon.base { _, segons in amb(foto(["aa"], titol: segons == 3 ? "U" : "T"), terminals: ["aa", "bb"]) }
+        let lectura = try await RefrescWarp(entorn: mon.entorn).refresca().get()
+        #expect(mon.esperes == RefrescWarp.segonsMaxim, "no canvia quant s'espera")
+        #expect(lectura.finestres[0].pestanyes[0].titol == "T")
+        #expect(lectura.fotoSenseCanvis == false)
+        #expect(lectura.avisFoto?.contains("espera 1 minut") == true)
+    }
+
+    /// Quan l'app no ha pogut demanar el desat (`settings.toml` acaba de canviar, o un error), o el refresc no ha arribat al
+    /// final (Warp tancat, o que es tanca enmig), no se sap si Warp ha desat: `nil`, i l'avís és el de «no ha desat».
+    @Test func senseHaverEsperatNoSeSapSiWarpHaDesat() async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        let r = RefrescWarp(entorn: mon.entorn)
+        mon.mesTard = 1
+        let mesTard = try await r.refresca().get()
+        #expect(mesTard.fotoSenseRefrescar == true && mesTard.fotoSenseCanvis == nil)
+        #expect(mesTard.avisFoto?.contains("Warp no ha desat les finestres") == true)
+        mon.fallades = 1
+        let fallada = try await r.refresca().get()
+        #expect(fallada.fotoSenseRefrescar == true && fallada.fotoSenseCanvis == nil)
+        #expect(mon.esperes == 0 && mon.canvis.isEmpty)
+
+        mon.enEsperar = { [unowned mon] n in if n == 3 { mon.obert = false } }
+        let tancatEnmig = try await r.refresca().get()
+        #expect(tancatEnmig.fotoSenseCanvis == nil && tancatEnmig.avisFoto == LecturaWarp.avisFotoWarpTancat)
+        let tancat = try await r.refresca().get()
+        #expect(tancat.fotoSenseCanvis == nil && tancat.fotoSenseRefrescar == nil)
+    }
+
+    /// Una foto que quadra amb els terminals no porta cap avís, hagi desat Warp (una pestanya nova) o no (res per desar).
+    @Test func unaFotoQueQuadraNoPortaCapAvis() async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa"]) }
+        let igual = try await RefrescWarp(entorn: mon.entorn).refresca().get()
+        #expect(igual.avisFoto == nil && igual.avisos.isEmpty && igual.fotoSenseRefrescar == nil)
+        #expect(igual.finestresQuadrenAmbTerminals)
+
+        let altre = Mon()
+        altre.base { _, segons in amb(segons >= 2 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb"]) }
+        let desada = try await RefrescWarp(entorn: altre.entorn).refresca().get()
+        #expect(desada.avisFoto == nil && desada.avisos.isEmpty && desada.fotoSenseCanvis == false)
+    }
+
+    /// Un refresc que acaba quadrant no es recorda (revisió de la 1.0.8): Warp ha desat i la foto quadra; tot seguit s'obre
+    /// una pestanya més i l'ordre es repeteix, dins dels 90 s, sense tocar Warp. La foto no canvia perquè Warp no ha desat, no
+    /// perquè ja ho hagués fet: ha de dir «Warp no ha desat» i demanar el gest, no «espera 1 minut» (no s'ha tancat res: seria
+    /// el defecte del 07/12/2026). Amb la memòria dels 90 s també després d'un refresc que quadra, deia el contrari.
+    @Test func unRefrescQueAcabaQuadrantNoEsRecorda() async throws {
+        let mon = Mon()
+        mon.base { _, segons in amb(segons >= 2 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb"]) }
+        let r = RefrescWarp(entorn: mon.entorn)
+        let primera = try await r.refresca().get()
+        #expect(primera.fotoSenseCanvis == false && primera.finestresQuadrenAmbTerminals && primera.avisFoto == nil)
+
+        // Una pestanya nova («cc»), i la mateixa ordre al cap de 10 s: Warp no desa res.
+        mon.base { _, _ in amb(foto(["aa", "bb"]), terminals: ["aa", "bb", "cc"]) }
+        mon.ara += 10
+        let segona = try await r.refresca().get()
+        #expect(mon.esperes == 2 + RefrescWarp.segonsMaxim, "no canvia quant s'espera")
+        #expect(segona.fotoSenseCanvis == true, "el desat d'abans, que ja quadrava, no explica que ara no quadri")
+        let avis = try #require(segona.avisFoto)
+        #expect(avis == """
+            Warp no ha desat les finestres: n'hi ha 2 pestanyes desades i 3 terminals vius. Pot ser antic: torna-ho a provar i, \
+            mentre l'app llegeix, passa a Warp o canvia-hi de finestra.
+            """)
+        #expect(!avis.contains("1 minut"))
+    }
+
+    /// El desat es recorda encara que la lectura final falli (el permís de macOS, just en acabar): Warp ha desat igualment, i
+    /// l'ordre repetida de seguida, que ja no veu cap canvi, no diu que Warp no desa.
+    @Test func elDesatEsRecordaEncaraQueLaLecturaFinalFalli() async throws {
+        let mon = Mon()
+        mon.base { _, segons in amb(segons >= 2 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb", "cc"]) }
+        var entorn = mon.entorn
+        let llegeix = entorn.llegeixBase
+        let falla = Bandera(true)
+        // La lectura final: després de l'espera, amb l'ajust ja desactivat.
+        entorn.llegeixBase = { [unowned mon] in
+            if falla.valor, !mon.ajust, mon.esperes > 0 { throw ErrorLectura.macOSNoDeixaLlegir }
+            return try llegeix()
+        }
+        let r = RefrescWarp(entorn: entorn)
+        guard case .failure = await r.refresca() else {
+            Issue.record("la lectura final havia de fallar")
+            return
+        }
+        #expect(mon.esperes == RefrescWarp.segonsMaxim && !mon.ajust)
+
+        falla.valor = false
+        mon.base { _, _ in amb(foto(["aa", "bb"]), terminals: ["aa", "bb", "cc"]) }
+        mon.ara += 10
+        let segona = try await r.refresca().get()
+        #expect(segona.fotoSenseCanvis == false, "Warp ha desat fa poc")
+        #expect(segona.avisFoto?.contains("espera 1 minut") == true)
+    }
+
+    /// La lectura final també es compara amb la foto d'abans (revisió de la 1.0.8): Warp pot desar just quan s'acaba l'espera,
+    /// i el canvi només es veu a la lectura de després de desactivar l'ajust. Aquí la base no canvia en cap de les 30 voltes
+    /// (l'ajust, activat) i sí a la lectura final: Warp ha desat, quadri la foto o no.
+    @Test func elCanviQueNomesEsVeuALaLecturaFinalTambeCompta() async throws {
+        let mon = Mon()
+        mon.base { ajust, segons in
+            amb(!ajust && segons > 0 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb", "cc"])
+        }
+        let lectura = try await RefrescWarp(entorn: mon.entorn).refresca().get()
+        #expect(mon.esperes == RefrescWarp.segonsMaxim && mon.canvis == [true, false])
+        #expect(lectura.finestres[0].pestanyes.count == 2)
+        #expect(lectura.fotoSenseCanvis == false, "Warp ha desat: la foto final no és la d'abans")
+        #expect(lectura.avisFoto?.hasPrefix("Les finestres que Warp ha desat no quadren amb el que hi ha obert") == true)
+        #expect(lectura.avisFoto?.contains("Warp no ha desat") == false)
+
+        // I si la foto final ja quadra, tampoc no diu que Warp no ha desat (i no porta cap avís).
+        let altre = Mon()
+        altre.base { ajust, segons in amb(!ajust && segons > 0 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb"]) }
+        let quadra = try await RefrescWarp(entorn: altre.entorn).refresca().get()
+        #expect(altre.esperes == RefrescWarp.segonsMaxim)
+        #expect(quadra.fotoSenseCanvis == false && quadra.avisFoto == nil && quadra.finestresQuadrenAmbTerminals)
+    }
+
+    /// Un refresc tallat amb Warp obert (`tanca`, abans d'engegar Warp o de sortir; `atura`; `retira`) no ha esperat fins al
+    /// final: no se sap si Warp hauria desat, i `fotoSenseCanvis` queda a `nil`. Fins ara només es provava amb Warp tancat
+    /// enmig, que ja ho deixa a `nil` per un altre camí (l'avís de Warp tancat). Aquí Warp és obert tota l'estona i la foto no
+    /// canvia: sense mirar si s'ha tallat, diria que Warp no ha desat (`true`) després de 3 voltes.
+    @Test(arguments: TallDelRefresc.allCases)
+    func unRefrescTallatAmbWarpObertNoDiuSiWarpHaDesat(tall: TallDelRefresc) async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        let porta = Porta()
+        let gest = Gest(mon) { volta in if volta == 4 { await porta.espera() } }
+        let r = try #require(gest.refresc)
+        let tasca = Task { await r.refresca() }
+        #expect(await esperaQue { await porta.hiHaQuiEspera }, "el refresc no ha arribat a la volta 4")
+        #expect(mon.ajust && mon.esperes == 3)
+        try tall.fes(r)
+        #expect(!mon.ajust)
+        await porta.obre()
+        let lectura = try await tasca.value.get()
+        #expect(mon.obert && mon.esperes < RefrescWarp.segonsMaxim, "Warp és obert, i l'espera s'ha tallat")
+        #expect(lectura.fotoSenseCanvis == nil, "\(tall): no s'ha esperat fins al final")
+        #expect(lectura.fotoSenseRefrescar == nil, "l'ajust sí que s'havia activat")
+        #expect(!mon.ajust)
+    }
+
+    /// El mateix si Warp es tanca a mig refresc i ja torna a ser obert quan s'acaba (l'usuari el reinicia): l'espera s'ha
+    /// tallat a la volta 3, i que Warp sigui obert al final no vol dir que s'hagi esperat. Ni la tasca cancel·lada ni «Warp
+    /// tancat» ho veuen: només que l'espera s'ha tallat.
+    @Test func siWarpEsTancaIEsTornaAObrirEnmigNoDiuSiWarpHaDesat() async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        mon.enEsperar = { [unowned mon] n in if n == 3 { mon.obert = false } }
+        var entorn = mon.entorn
+        let posa = entorn.posa
+        // Quan el refresc desactiva l'ajust, Warp ja torna a ser obert.
+        entorn.posa = { [unowned mon] nou in
+            if !nou { mon.obert = true }
+            return try posa(nou)
+        }
+        let lectura = try await RefrescWarp(entorn: entorn).refresca().get()
+        #expect(mon.esperes == 3 && mon.obert && !mon.ajust)
+        #expect(lectura.avisFoto == lectura.avisFinestresAntigues, "Warp és obert i la foto no quadra")
+        #expect(lectura.fotoSenseCanvis == nil, "l'espera s'ha tallat a la volta 3: no se sap si Warp hauria desat")
+    }
+
+    /// Warp es tanca quan l'espera ja ha fet les 30 voltes, mentre l'app desactiva l'ajust i abans de la lectura final: res no
+    /// ha tallat l'espera, i només que Warp ja no sigui obert deixa `fotoSenseCanvis` a `nil` («Warp és tancat»). Sense
+    /// mirar-ho, la lectura diria alhora «Warp és tancat» i que Warp no ha desat (`true`).
+    @Test func siWarpEsTancaEnAcabarLEsperaNoDiuSiWarpHaDesat() async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        var entorn = mon.entorn
+        let posa = entorn.posa
+        // Quan el refresc desactiva l'ajust, Warp ja és tancat.
+        entorn.posa = { [unowned mon] nou in
+            if !nou { mon.obert = false }
+            return try posa(nou)
+        }
+        let lectura = try await RefrescWarp(entorn: entorn).refresca().get()
+        #expect(mon.esperes == RefrescWarp.segonsMaxim && !mon.obert && !mon.ajust)
+        #expect(lectura.avisFoto == LecturaWarp.avisFotoWarpTancat)
+        #expect(lectura.fotoSenseCanvis == nil, "Warp s'ha tancat en acabar l'espera")
+    }
+
+    /// El tall (`tanca`, `atura` o `retira`) arriba quan l'espera ja ha fet les 30 voltes, mentre l'app desactiva l'ajust: res
+    /// no ha tallat l'espera, i només la tasca cancel·lada deixa `fotoSenseCanvis` a `nil`, com en qualsevol altre tall.
+    @Test(arguments: TallDelRefresc.allCases)
+    func unTallQuanLEsperaJaSHaAcabatNoDiuSiWarpHaDesat(tall: TallDelRefresc) async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        var entorn = mon.entorn
+        let posa = entorn.posa
+        let fet = Bandera(false)
+        let caixa = CaixaRefresc()
+        // `posa` és sincrònic, i el refresc el crida des del fil principal: el tall, dins de la primera desactivació.
+        entorn.posa = { nou in
+            if !nou, !fet.valor {
+                fet.valor = true
+                try MainActor.assumeIsolated { if let r = caixa.refresc { try tall.fes(r) } }
+            }
+            return try posa(nou)
+        }
+        let r = RefrescWarp(entorn: entorn)
+        caixa.refresc = r
+        let lectura = try await r.refresca().get()
+        #expect(fet.valor && mon.esperes == RefrescWarp.segonsMaxim && mon.obert && !mon.ajust)
+        #expect(lectura.fotoSenseCanvis == nil, "\(tall): tallat després de l'espera sencera")
+    }
+
+    // MARK: - El gest, només quan pot servir (1.0.8)
+
+    /// Revisió de la 1.0.8: Warp triga fins a 2 s a notar l'ajust (docs/fets-verificats.md, 07/12/2026, «Un temps mort en
+    /// començar»), i un clic fet abans no desa res. `demanaGest` és fals fins que la volta 2 de l'espera ha passat; cert des
+    /// de llavors, mentre el refresc espera; i fals en sortir de l'espera, abans de desactivar l'ajust. S'observa: les vistes
+    /// (el bàner de progrés i els fulls d'importar i de lligar) en treuen la línia «Fes clic a una finestra de Warp.».
+    @Test func elGestNomesEsDemanaQuanWarpJaHaNotatLAjust() async throws {
+        #expect(RefrescWarp.voltesAbansDelGest == 2)
+        // Warp no desa en tota l'espera: les 30 voltes.
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        let gest = Gest(mon)
+        let r = try #require(gest.refresc)
+        #expect(!r.demanaGest, "abans de cap refresc")
+        let canvis = Comptador()
+        withObservationTracking { _ = r.demanaGest } onChange: { canvis.suma() }
+        _ = try await r.refresca().get()
+        // En començar l'espera de les voltes 1 i 2, encara no; des de la 3 (la 2 ja ha passat), sí.
+        #expect(gest.enEsperar == [false, false] + Array(repeating: true, count: RefrescWarp.segonsMaxim - 2))
+        #expect(gest.enDesactivar == [false], "abans de desactivar l'ajust, el gest ja no es demana")
+        #expect(!r.demanaGest, "en acabar")
+        #expect(canvis.valor == 1, "les vistes se n'han d'assabentar")
+
+        // Warp desa a la volta 3 i tot quadra: surt de seguida, i tampoc no queda demanant el gest.
+        let altre = Mon()
+        altre.base { _, segons in amb(segons >= 3 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb"]) }
+        let curt = Gest(altre)
+        _ = try await #require(curt.refresc).refresca().get()
+        #expect(curt.enEsperar == [false, false, true] && curt.enDesactivar == [false])
+        #expect(curt.refresc?.demanaGest == false)
+
+        // Warp desa abans que passi la volta 2 (ja el tocaven): el gest no s'arriba a demanar.
+        let rapid = Mon()
+        rapid.base { _, segons in amb(segons >= 1 ? foto(["aa", "bb"]) : foto(["aa"]), terminals: ["aa", "bb"]) }
+        let aviat = Gest(rapid)
+        let senseCanvis = Comptador()
+        withObservationTracking { _ = aviat.refresc?.demanaGest } onChange: { senseCanvis.suma() }
+        _ = try await #require(aviat.refresc).refresca().get()
+        #expect(aviat.enEsperar == [false] && aviat.enDesactivar == [false] && senseCanvis.valor == 0)
+    }
+
+    /// Quan el refresc no espera cap desat, el gest no es demana mai: sense poder activar l'ajust (`settings.toml` acaba de
+    /// canviar, o un error), amb Warp tancat, sense la base de Warp, amb l'app sortint (`atura`) o retirat. Un clic a Warp no hi
+    /// serviria de res.
+    @Test func senseEsperarCapDesatElGestNoEsDemana() async throws {
+        /// Un refresc sencer amb `mon`: cap canvi de `demanaGest`, cap espera.
+        func senseGest(_ mon: Mon, _ cas: String, prepara: (RefrescWarp) throws -> Void = { _ in }) async throws {
+            let gest = Gest(mon)
+            let r = try #require(gest.refresc)
+            try prepara(r)
+            let canvis = Comptador()
+            withObservationTracking { _ = r.demanaGest } onChange: { canvis.suma() }
+            _ = await r.refresca()
+            #expect(canvis.valor == 0 && !r.demanaGest, "\(cas)")
+            #expect(gest.enEsperar.isEmpty && mon.esperes == 0, "\(cas): no ha esperat")
+            #expect(gest.enDesactivar.allSatisfy { !$0 }, "\(cas)")
+        }
+        func mon(_ canvia: (Mon) -> Void = { _ in }) -> Mon {
+            let mon = Mon()
+            mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+            canvia(mon)
+            return mon
+        }
+        try await senseGest(mon { $0.mesTard = 1 }, "settings.toml acaba de canviar")
+        try await senseGest(mon { $0.fallades = 1 }, "no es pot activar")
+        try await senseGest(mon { $0.obert = false }, "Warp tancat")
+        try await senseGest(mon(), "l'app surt") { $0.atura() }
+        try await senseGest(mon(), "retirat") { try $0.retira(posant: nil) }
+        let senseBase = Mon()
+        senseBase.base { _, _ in
+            var lectura = LecturaWarp(finestres: [], sessionsSensePestanya: [], avisos: [], warpObert: true,
+                                      terminals: [TerminalViu(pid: 51)], warpDesaFinestres: false)
+            lectura.warpSenseBase = true
+            return lectura
+        }
+        try await senseGest(senseBase, "sense la base de Warp")
+    }
+
+    /// Tallar el refresc (`tanca`, `atura`, `retira`) quan ja demana el gest: en acabar la crida ja no el demana, sense esperar
+    /// que el cicle surti de l'espera. L'ajust ja és desactivat, i un clic a Warp ja no serviria. `EstatWarp.demanaGest`, que
+    /// és el que miren les vistes, diu el mateix que el refresc, i sense refresc (una carpeta de prova), mai.
+    @Test(arguments: TallDelRefresc.allCases)
+    func enTallarElRefrescJaNoEsDemanaElGest(tall: TallDelRefresc) async throws {
+        let mon = Mon()
+        mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa", "bb"]) }
+        let porta = Porta()
+        let gest = Gest(mon) { volta in if volta == 4 { await porta.espera() } }
+        let r = try #require(gest.refresc)
+        let warp = EstatWarp(lector: { amb(foto(["aa"]), terminals: ["aa", "bb"]) })
+        #expect(!warp.demanaGest, "sense refresc, mai")
+        warp.refresc = r
+        #expect(!warp.demanaGest)
+        let canvis = Comptador()
+        withObservationTracking { _ = warp.demanaGest } onChange: { canvis.suma() }
+
+        let tasca = Task { await warp.llegeixAmbFinestres() }
+        #expect(await esperaQue { await porta.hiHaQuiEspera }, "el refresc no ha arribat a la volta 4")
+        #expect(gest.enEsperar == [false, false, true, true])
+        #expect(r.demanaGest && warp.demanaGest && mon.ajust, "a la volta 4, amb l'ajust activat, el demana")
+        #expect(canvis.valor == 1, "les vistes se n'han d'assabentar")
+
+        try tall.fes(r)
+        #expect(!r.demanaGest && !warp.demanaGest, "\(tall): en acabar la crida ja no el demana")
+        #expect(!mon.ajust)
+        await porta.obre()
+        await tasca.value
+        #expect(!r.demanaGest && !warp.demanaGest)
+        #expect(gest.enDesactivar.allSatisfy { !$0 }, "cap desactivació amb el gest encara demanat: \(gest.enDesactivar)")
     }
 
     /// Warp tancat: es llegeix el que hi ha i no s'escriu res: amb l'ajust activat, en obrir-se restauraria les finestres.
@@ -236,6 +671,7 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
         let lectura = try await RefrescWarp(entorn: mon.entorn).refresca().get()
         #expect(mon.esperes == 3 && !mon.ajust)
         #expect(lectura.avisFoto == LecturaWarp.avisFotoWarpTancat)
+        #expect(lectura.fotoSenseCanvis == nil, "no s'ha esperat fins al final: no se sap si Warp hauria desat (1.0.8)")
     }
 
     /// Dos refrescos alhora són un de sol.
@@ -435,6 +871,7 @@ private func amb(_ lectura: LecturaWarp, terminals: [String]) -> LecturaWarp {
         let lectura = try await r.refresca().get()
         #expect(lectura.avisFoto == lectura.avisFinestresAntigues)
         #expect(lectura.fotoSenseRefrescar == true)
+        #expect(lectura.fotoSenseCanvis == nil, "sense demanar el desat, no se sap si Warp desa (1.0.8)")
         #expect(mon.canvis.isEmpty && mon.esperes == 0 && mon.posats == 1 && r.avis == nil)
         mon.mesTard = 1
         mon.base { _, _ in amb(foto(["aa"]), terminals: ["aa"]) }

@@ -100,8 +100,9 @@ private final class Banc {
     let warp: EstatWarp
     var obertura: Obertura!
     var finestra: FinestraForaDeLaPantalla?
-    /// «Actualitza l'estat de Warp» a mig fer (1.0.7, `comencaLActualitzacio`): la porta on espera, i la feina.
-    private var actualitzacio: (porta: Porta, feina: Task<Void, Never>)?
+    /// «Actualitza l'estat de Warp» a mig fer (1.0.7, `comencaLActualitzacio`): les portes on espera el refresc (a la volta 1,
+    /// abans que es demani el gest, i a la 3, quan ja es demana: 1.0.8, `RefrescWarp.demanaGest`), i la feina.
+    private var actualitzacio: (abansDelGest: Porta, ambElGest: Porta, feina: Task<Void, Never>)?
 
     /// Tres finestres de cinc pestanyes, totes lligades a un pane a `estat.json`. Amb `ambAvisosDeFormat`, al fitxer hi falta el
     /// bloc `claude` d'una pestanya: en carregar-lo surt el bàner del format.
@@ -204,7 +205,12 @@ private final class Banc {
 
     func tanca() {
         // Si la prova s'ha aturat amb l'actualització a mig fer, que acabi.
-        if let porta = actualitzacio?.porta { Task { await porta.obre() } }
+        if let actualitzacio {
+            Task {
+                await actualitzacio.abansDelGest.obre()
+                await actualitzacio.ambElGest.obre()
+            }
+        }
         finestra?.orderOut(nil)
         finestra?.close()
         finestra = nil
@@ -371,10 +377,31 @@ private final class Banc {
     /// «Actualitza l'estat de Warp» comença (1.0.7): l'editor treballa (`Editor.ambActualitzacioWarp`, el mateix que fa l'ordre)
     /// fins a `acabaLActualitzacio`, sense resultat. La tasca és del fil principal, i no corre mentre la prova en fa girar el
     /// bucle d'execució (la cua principal no torna a entrar): la prova l'espera amb `await`.
-    func comencaLActualitzacio(sourceLocation: SourceLocation = #_sourceLocation) async {
-        let porta = Porta(), editor = self.editor
-        actualitzacio = (porta, Task { await editor.ambActualitzacioWarp { await porta.espera() } })
-        #expect(await esperaQue { editor.actualitzantWarp }, "l'actualització no ha començat", sourceLocation: sourceLocation)
+    ///
+    /// 1.0.8: la feina és la lectura amb les finestres, amb un refresc de prova (`refrescAturat`: Warp obert, la foto igual que
+    /// la configuració), aturat mentre espera que Warp desi. Amb `demanantElGest` (el cas pitjor: el bàner amb les dues línies),
+    /// a la volta 3, quan el refresc ja demana el gest; sense, a la volta 1, quan encara no (només «Llegint Warp…»), fins a
+    /// `demanaElGest`.
+    func comencaLActualitzacio(demanantElGest: Bool = true, sourceLocation: SourceLocation = #_sourceLocation) async {
+        let abans = Porta(), amb = Porta(), editor = self.editor, warp = self.warp
+        warp.refresc = refrescAturat(lectura(), a: [1: abans, RefrescWarp.voltesAbansDelGest + 1: amb])
+        actualitzacio = (abans, amb, Task { await editor.ambActualitzacioWarp { await warp.llegeixAmbFinestres() } })
+        #expect(await esperaQue { await abans.hiHaQuiEspera }, "el refresc no ha començat a esperar", sourceLocation: sourceLocation)
+        #expect(editor.actualitzantWarp && !warp.demanaGest, "a la volta 1 encara no es demana el gest", sourceLocation: sourceLocation)
+        if demanantElGest {
+            await demanaElGest(sourceLocation: sourceLocation)
+        } else {
+            estabilitza(sourceLocation: sourceLocation)
+        }
+    }
+
+    /// El refresc passa de la volta 2: ja demana el gest, i s'atura a la 3.
+    func demanaElGest(sourceLocation: SourceLocation = #_sourceLocation) async {
+        guard let actualitzacio else { return }
+        await actualitzacio.abansDelGest.obre()
+        #expect(await esperaQue { await actualitzacio.ambElGest.hiHaQuiEspera }, "el refresc no ha arribat a la volta 3",
+                sourceLocation: sourceLocation)
+        #expect(editor.actualitzantWarp && warp.demanaGest, "a la volta 3 ja es demana el gest", sourceLocation: sourceLocation)
         estabilitza(sourceLocation: sourceLocation)
     }
 
@@ -382,9 +409,10 @@ private final class Banc {
     func acabaLActualitzacio(sourceLocation: SourceLocation = #_sourceLocation) async {
         guard let actualitzacio else { return }
         self.actualitzacio = nil
-        await actualitzacio.porta.obre()
+        await actualitzacio.abansDelGest.obre()
+        await actualitzacio.ambElGest.obre()
         await actualitzacio.feina.value
-        #expect(!editor.actualitzantWarp, sourceLocation: sourceLocation)
+        #expect(!editor.actualitzantWarp && !warp.demanaGest, sourceLocation: sourceLocation)
         estabilitza(sourceLocation: sourceLocation)
     }
 
@@ -534,14 +562,24 @@ private extension Mides {
 
         // 1.0.7: «Actualitza l'estat de Warp» torna a començar. El bàner de progrés, al lloc del resultat d'abans, sense botons; i
         // en acabar (aquí, sense resultat), cap.
-        await b.comencaLActualitzacio()
+        // 1.0.8: els primers 2 s (Warp encara no ha notat l'ajust), només «Llegint Warp…»: menys alt que amb les dues línies.
+        await b.comencaLActualitzacio(demanantElGest: false)
         #expect(b.editor.actualitzantWarp && b.editor.resultatWarp == nil)
+        let abansDelGest = b.mesura("\(nom): llegint Warp, abans del gest")
+        comprova(abansDelGest, botons: [], baners: 1, senseBotons: 1)
+        // Després, també el gest: el cas pitjor.
+        await b.demanaElGest()
         let llegint = b.mesura("\(nom): llegint Warp")
         comprova(llegint, botons: [], baners: 1, senseBotons: 1)
         // Les dues línies, senceres: no es desplacen. Aquí, en català (els textos de la vista surten en la llengua de les proves);
         // en les 10 llengües, `AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua`.
         #expect(llegint.baners.first.map { $0.text.height >= 2 * AlcadaBaners.textMinim && $0.text.height < AlcadaBaners.textMaxim } == true,
                 "\(llegint)")
+        // La línia del gest és el que hi ha de més: sense ella, el text fa menys que amb ella (una línia menys, com a mínim).
+        if let sense = abansDelGest.baners.first?.text.height, let amb = llegint.baners.first?.text.height {
+            #expect(sense >= AlcadaBaners.textMinim && amb - sense >= AlcadaBaners.textMinim - 0.5,
+                    "abans del gest \(sense) pt, amb el gest \(amb) pt")
+        }
         await b.acabaLActualitzacio()
         comprova(b.mesura("\(nom): llegit"), botons: [], baners: 0)
 
@@ -623,7 +661,14 @@ private extension Mides {
         let nom = ambError ? "amb un error" : "sense configuració"
         #expect(b.textosDeBaner(nom).isEmpty)
 
-        await b.comencaLActualitzacio()
+        // 1.0.8: abans que el refresc demani el gest, una sola línia («Llegint Warp…»), a dalt de tot.
+        await b.comencaLActualitzacio(demanantElGest: false)
+        let abansDelGest = b.textosDeBaner("\(nom): llegint Warp, abans del gest")
+        try #require(abansDelGest.count == 1, "\(abansDelGest)")
+        #expect(abansDelGest[0].height >= AlcadaBaners.textMinim && abansDelGest[0].height < 2 * AlcadaBaners.textMinim,
+                "\(abansDelGest)")
+        // I quan el demana, les dues: el cas pitjor.
+        await b.demanaElGest()
         let textos = b.textosDeBaner("\(nom): llegint Warp")
         try #require(textos.count == 1, "\(textos)")
         let text = textos[0], visible = try #require(b.finestra?.contentLayoutRect)
