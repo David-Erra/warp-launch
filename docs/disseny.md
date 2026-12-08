@@ -53,19 +53,70 @@ desat que ha fallat (`BanerDesat`) i els avisos del format (`BanerFormat`). Amb 
   fora d'un `Form`; també una crida partida en línies o amb una variable a `vertical:`).
 - **El bàner de progrés (1.0.7).** Mentre «Actualitza l'estat de Warp» treballa (`Editor.actualitzantWarp`), al lloc del de la posada
   al dia, que el substitueix en acabar: un indicador indeterminat petit (`ProgressView`, 16 pt, en lloc de la icona), «Llegint
-  Warp…» i, a sota i en gris, «Pot trigar fins a uns 30 s.». Fons neutre (`ToBaner.neutre`, gris), ni el verd d'un resultat bo ni
+  Warp…» i, a sota i en gris, una segona línia: des de la 1.0.8, «Fes clic a una finestra de Warp.», només mentre el refresc
+  la demana (revisió de la 1.0.8, a sota: des d'uns 2 s després de començar fins que s'acaba l'espera; a la 1.0.7, «Pot trigar
+  fins a uns 30 s.», tota l'estona). Fons neutre (`ToBaner.neutre`, gris), ni el verd d'un resultat bo ni
   el taronja d'un avís: encara no és ni una cosa ni l'altra. Sense botons ni comptador: el refresc no es pot cancel·lar, perquè
   sempre ha de tornar a desactivar la restauració (D19). Sense botons, el text va sol amb les vores de quan els botons hi van al
   costat (12 pt, `AlcadaBaners.voraLateral`); el seu mínim és una línia i les vores (32 pt). Amb Warp tancat, la lectura és
   instantània i el bàner surt una fracció de segon: no s'hi posa cap retard.
-  - **La segona línia, curta (revisió de la 1.0.7).** Era «Warp desa les finestres: pot trigar fins a 30 s.». A la columna més
+  - **La segona línia demana el gest (1.0.8).** Warp només desa les finestres quan hi passa alguna cosa, no quan l'app activa
+    l'ajust (`docs/fets-verificats.md`, 07/12/2026): si la foto no quadrava i l'usuari es queda mirant el bàner, el refresc fa
+    les 30 voltes i acaba sense res (secció 7, «Posar al dia amb Warp», «Si Warp no desa»). «Fes clic a una finestra de Warp.»
+    (`LlegintWarp.gest`; fins a la revisió, `BanerLlegintWarp.gest`): amb l'editor al davant, Warp no és l'app activa, i el clic
+    l'hi fa passar. És el gest que l'autor ha provat (07/12/2026, amb la 1.0.7: l'ordre acaba en 2,4 s). El títol no canvia.
+    - **Es perd «Pot trigar fins a uns 30 s.»: les dues línies no hi caben.** A la columna més estreta (el text, 92 pt), el
+      títol i el gest fan de 50 pt (coreà) a 82 (castellà, francès, italià, portuguès i japonès); en català, 66 (el gest, tres
+      línies). Amb la durada a sota, de 100 a 148 pt (el francès): en 7 de les 10 llengües passaria dels 112 i es desplaçaria
+      (mesurat el 07/12/2026, `docs/fets-verificats.md`). Entre dir quant pot trigar i dir què cal fer perquè no trigui, queda el
+      segon: sense el gest, l'espera és la d'abans (32 o 33 s) i el resultat diu per què. Ja no hi ha cap xifra amb unitat, i la
+      comprovació de l'espai entre «30» i «s» se'n va amb el text.
+    - **Només quan pot servir (revisió de la 1.0.8; `RefrescWarp.demanaGest`).** Fins a la revisió, la línia sortia des del
+      segon 0, i també quan el refresc no esperava res (Warp tancat, una carpeta de prova amb `--config`, `settings.toml`
+      acabat de canviar). Però Warp triga fins a 2 s a notar l'ajust (`docs/fets-verificats.md`, 07/12/2026, «Un temps mort en
+      començar»): un clic fet abans fa passar Warp al davant sense desar res, i després el resultat demana el que l'usuari ja
+      ha fet. Ara `RefrescWarp` (que ja era `@Observable`) porta `demanaGest`, de només lectura des de fora i fals de sèrie:
+      - **Cert** quan la volta 2 de l'espera (`RefrescWarp.voltesAbansDelGest`) ha passat la seva espera d'1 s i les guardes
+        (Warp obert, sense cancel·lar): uns 2 s després d'activar l'ajust, més la lectura de la base de la volta 1.
+      - **Fals** en sortir de l'espera, abans de desactivar l'ajust, per tots els camins (Warp ha desat, s'han acabat les
+        voltes, l'espera s'ha tallat o Warp s'ha tancat): el que queda del refresc (tornar a provar de desactivar i la lectura
+        final) pot durar uns segons, i un clic ja no hi faria res. També de seguida a `tanca()` (i, per tant, a `atura()`) i a
+        `retira(posant:)`, sense esperar que el cicle surti.
+      - **Sempre fals** quan el refresc no espera cap desat: sense poder activar l'ajust (`.mesTard` o un error), amb Warp
+        tancat o sense la base, aturat o retirat. I sense refresc (una carpeta de prova, o sense el permís de la restauració),
+        `EstatWarp.demanaGest` (`refresc?.demanaGest == true`) és fals.
+      - Si Warp desa abans de la volta 2 (algú ja el tocava), la línia no arriba a sortir.
+      - No canvia quan s'activa ni es desactiva l'ajust, les sortides de l'espera, `segonsMaxim` ni `segonsMinim`. Els 2 s
+        surten de les dues ordres del migdia del 07/12/2026 (`docs/fets-verificats.md`), no d'una mesura nova.
+    - **Una sola vista als tres llocs (`LlegintWarp`, revisió).** L'indicador, el títol i, només si toca, el gest
+      (`LlegintWarp(titol:demanaGest:)`; l'única tria és a `LlegintWarp.linies(titol:demanaGest:)`, que les proves miren). La
+      fan servir el bàner de progrés (`BanerLlegintWarp(alcadaMaxima:demanaGest:)`, que en conserva el `titol`; amb la llista i
+      sense, `ProgresSenseLlista`) i els fulls d'importar (`VistaImportacio`, amb `FullImportacio.demanaGest`) i de lligar
+      (`FullLligam`, que ara rep `warp: EstatWarp`: `Lligam` només en té la lectura), sota el seu «Llegint Warp…» i «Llegint
+      Warp i les sessions de Claude…»: fan el mateix refresc. El text del gest només és a `LlegintWarp.swift`. Cada línia,
+      sencera en les 10 llengües (`AmpladesTests`, dos llocs nous a la 1.0.8: 106; abans, 104; s'hi mesura el cas pitjor, amb
+      el gest), sense cap `fixedSize`. Els fulls d'obrir, no: llegeixen pels processos.
+    - **El bàner creix a mig refresc (revisió).** Abans del gest, el text fa una línia (16 pt); amb el gest, 34 pt (16, 2 de
+      separació i 16) i, a la columna més estreta, 66 (en català, el gest fa tres línies): segons qui ho ha aplicat, mesurat a
+      `DisposicioEditorTests`. Quan surt la línia, uns 2 s després de començar l'ordre, la llista baixa la diferència (18 pt;
+      a la columna més estreta, 50 en català). No s'ha vist a l'app; si molesta, és una decisió de disseny de l'autor.
+    - **«Fes clic» només aquí.** Amb Warp ja al davant (l'ordre des del menú de la icona, treballant a Warp), un clic a la
+      finestra que té el focus no desa, ni canviar de pestanya pel panell de pestanyes verticals: els textos del resultat i de
+      l'avís diuen «passa a Warp o canvia-hi de finestra» (secció 7). El menú de la icona, mentre dura, només diu «Warp:
+      llegint…».
+    - **No vist a l'app:** ni el bàner amb el gest ni la línia dels fulls, ni que la línia surti uns 2 s després de començar
+      i desaparegui en acabar l'espera; només se n'ha mesurat el text.
+  - **La segona línia de la 1.0.7, curta (revisió de la 1.0.7; substituïda a la 1.0.8).** Primer era «Warp desa les finestres:
+    pot trigar fins a 30 s.». A la columna més
     estreta (la llista, 140 pt: el text, 92, sense les vores, l'indicador i la separació), les dues línies feien 114 pt (7 línies)
-    en castellà, francès, alemany, italià i japonès: passaven dels 112 i es desplaçaven. Ara, com a molt 98 pt (el francès); en
+    en castellà, francès, alemany, italià i japonès: passaven dels 112 i es desplaçaven. Amb «Pot trigar fins a uns 30 s.», com a
+    molt 98 pt (el francès); en
     català, 50. Entre «30» i «s», un espai que no es parteix (U+00A0, també a la clau catalana: `\u{00A0}` al codi): si no, «s.»
     quedava sol en una línia. «Uns» 30 s, i no «fins a 30 s»: el refresc fa fins a 30 voltes d'1 s amb una lectura de la base
     cada una (`RefrescWarp.segonsMaxim`), i després, si `settings.toml` acabava de canviar, encara torna a provar de desactivar
     l'ajust fins a 3 s (`segonsTornaAProvar`) i llegeix la base un cop més; cada lectura pot esperar fins a 3 s si la base és
-    ocupada (`busy_timeout`). Sol ser de 5 a 6 s.
+    ocupada (`busy_timeout`). Sol ser de 5 a 6 s quan la foto ja quadrava (`segonsMinim`); si no quadra, dura fins que Warp
+    desa: 32 o 33 s si ningú no el toca (07/12/2026).
   - **Sense la llista (revisió de la 1.0.7).** Sense configuració (el primer ús) o amb el fitxer que no es pot llegir, l'ordre del
     menú Arxiu també treballa uns segons i no hi posa res al dia (`posaAlDiaAmbWarp`, sense configuració, no diu res): el mateix
     bàner va a dalt de tota la finestra (`ProgresSenseLlista`, un `safeAreaInset` de l'estat buit o de l'error, amb tota l'alçada:
@@ -107,9 +158,16 @@ desat que ha fallat (`BanerDesat`) i els avisos del format (`BanerFormat`). Amb 
   a dalt de tot, d'una vora a l'altra, i en acabar, cap); i la barra lateral
   eixamplada a 320 pt a 680, amb l'inspector i sense (i obert després, sense animació: a la
   finestra de la prova, les animacions d'AppKit no avancen). La barra lateral es mou amb `setPosition`, amb els límits d'AppKit, no
-  amb el ratolí. El de progrés en les 10 llengües, a `AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua` (amb `NSFont`, a
-  l'amplada del text de la columna més estreta, 92 pt, i a 88, perquè CoreText i la vista no parteixen ben bé igual el coreà): amb
-  el text d'ara, dona les mateixes alçades que aquesta prova executada amb `WARP_LAUNCH_IDIOMA` en cada llengua (30/11/2026).
+  amb el ratolí. **Des de la revisió de la 1.0.8,** el bàner de progrés es dibuixa amb un refresc de prova de debò, aturat mentre
+  espera que Warp desi (`refrescAturat` i `Voltes`, a `AjudesDeProva.swift`: Warp obert, la base sempre igual i l'ajust de
+  mentida): a la volta 1, abans del gest (una línia), i a la 3, amb el gest (les dues: el cas pitjor). `capBanerNoBuidaLEditor` i
+  `elBanerDeProgresSenseLlista` el mesuren de les dues maneres (amb el gest, el text fa una línia més, com a mínim);
+  `elBanerDeProgresAmbElsAltres`, amb el gest; i en acabar, `demanaGest` torna a ser fals.
+  El de progrés en les 10 llengües, a `AmpladesTests.elBanerDeProgresNoEsDesplacaEnCapLlengua` (amb `NSFont`, a
+  l'amplada del text de la columna més estreta, 92 pt, i a 88, perquè CoreText i la vista no parteixen ben bé igual el coreà; des
+  de la revisió, el cas pitjor, amb el gest: `LlegintWarp.linies(…, demanaGest: true)`): amb
+  el text de la 1.0.7, donava les mateixes alçades que aquesta prova executada amb `WARP_LAUNCH_IDIOMA` en cada llengua
+  (30/11/2026); amb el de la 1.0.8 (el gest), la comparació amb la vista en cada llengua no s'ha tornat a fer.
   **Quant triga:** amb la 1.0.6, uns 8 s sola (de 7,5 a 8,3 en cinc execucions) i uns 9 dins de la suite, que afegien uns 7 s a les
   proves de la interfície (sense, de 1,6 a 2,2 s; amb, 8,8). Amb la revisió de la 1.0.7 (el bàner de progrés a cada cas i dues proves
   més), de 13,5 a 14,8 s sola en tres execucions, amb el Mac carregat (una càrrega d'uns 21; amb la mateixa càrrega, la 1.0.6 en
@@ -1228,10 +1286,15 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
   ni importar o lligar.
 - **Quan no es toca res** (el bàner diu per què): amb una carpeta de prova (sense el refresc de la foto, D19, encara que Warp
   desés les finestres); si la lectura no té les finestres (`MotiuSenseFinestres`, amb el seu text); amb Warp tancat (la foto és
-  l'última que va desar); amb una foto que pot ser antiga (`avisFoto`; si hi ha més terminals vius que panes, el text diu que, si
-  s'acaba de tancar una pestanya o una finestra, cal esperar 1 minut: Warp en manté el shell per poder-la recuperar); si el refresc
+  l'última que va desar); si el refresc
   no ha pogut demanar a Warp que desés (`LecturaWarp.fotoSenseRefrescar`: `settings.toml` acabava de canviar, l'ajust no s'ha pogut
-  activar o l'app sortia; la foto quadraria amb els terminals, però l'ordre i la finestra de cada pestanya podrien ser vells); amb
+  activar o l'app sortia; la foto quadraria amb els terminals, però l'ordre i la finestra de cada pestanya podrien ser vells; des
+  de la 1.0.8 es mira abans que la foto vella); amb una foto que no quadra amb els terminals vius (`avisFoto`): des de la 1.0.8,
+  si Warp no ha desat res en tot el refresc, el text ho diu i demana tornar-ho a provar passant a Warp (`Motiu.warpNoHaDesat`; a
+  sota, «Si Warp no desa»); si ha desat i encara no quadra, diu que la foto no quadra amb el que hi ha obert
+  (`Motiu.fotoDesadaNoQuadra`, revisió de la 1.0.8); si no se sap, «Warp no ha desat les finestres a temps» (`Motiu.fotoVella`);
+  i en aquests dos, si hi ha més terminals vius que panes, també que, si
+  s'acaba de tancar una pestanya o una finestra, cal esperar 1 minut (Warp en manté el shell per poder-la recuperar); amb
   un full obert (importar, lligar, obrir o la carpeta d'una pestanya nova); amb un desat que ha fallat o el fitxer canviat fora amb
   canvis sense desar; si `estat.json` no es pot fer servir (les noves no quedarien lligades i «Obre a Warp…» les tornaria a obrir).
   Si la lectura falla, també el bàner (i, si és el permís de macOS, la línia de la decisió 4, que el menú manté fins a «D'acord»:
@@ -1292,7 +1355,8 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
   tancada i com a nova: perd les seves opcions de Claude (⌘Z la torna).
 - **Mentre treballa (1.0.7, petició de l'autor del 30/11/2026).** Amb la 1.0.6, l'autor va fer «Actualitza l'estat de Warp» des de
   l'editor després d'afegir una pestanya a Warp, no va veure res, i una estona després va sortir el bàner amb la pestanya nova: amb
-  Warp obert, el refresc dura de 5 a uns 30 s (D19; el cas pitjor, a «Bàners», secció 1) i l'editor no ho deia. Ara:
+  Warp obert, el refresc dura de 5 a uns 30 s (D19; el cas pitjor, a «Bàners», secció 1; quant dura depèn de quan Warp desa, i
+  Warp només desa si algú el toca: 1.0.8, a sota) i l'editor no ho deia. Ara:
   - **L'editor:** `Editor.actualitzantWarp`, cert des que l'ordre comença fins que arriba el resultat. Només el posa l'ordre
     (`OrdreActualitzaWarp.executa` → `Editor.ambActualitzacioWarp`, que treu el bàner d'abans, el marca i el desmarca amb un `defer`):
     no el full d'importar (que té el seu «Llegint Warp…»), ni «Lliga amb Warp…», ni la lectura de cada minut. Torna a fals en tots els
@@ -1310,9 +1374,254 @@ l'agent: **proposta, pendent de l'autor** (D21, a «Decisions obertes»).
     també compta `RefrescWarp.refrescant`). Abans, la lectura de cada minut hi podia acabar enmig, tornava l'estat a `.llegit` i la
     línia deixava de dir-ho abans d'hora. La línia curta del resultat no hi és mentre dura (el resultat d'abans s'ha tret).
   - **El registre** (categoria `posada-al-dia`): «l'ordre comença» en començar i «l'ordre acaba en 12.3 s» al final (amb punt: el format del registre), també quan la
-    lectura falla o es refusa; entremig, la línia de sempre amb el resultat. Sense rutes ni noms. Les proves hi escriuen amb el
+    lectura falla o es refusa; entremig, la línia de sempre amb el resultat (des de la 1.0.8, si no es toca res, amb el motiu en
+    un codi fix: a sota). Sense rutes ni noms. Les proves hi escriuen amb el
     mateix subsistema (procés `swiftpm-testing-helper`, també aquestes dues línies): per llegir només les de l'app, `process ==
     "WarpLaunch"` (`CLAUDE.md`, `scripts/mesura-reinici.sh`; revisió de la 1.0.7).
+- **Si Warp no desa (1.0.8, 07/12/2026).** L'opció A de tres, proposada i triada per l'agent; l'autor no n'ha triat cap
+  explícitament (`docs/especificacio.md`, fila del 07/12/2026 i D22). Només proves i codi llegit: no s'ha vist a l'app.
+  **Revisió (mateix dia):** després d'una revisió amb verificació, sis correccions dins de la mateixa opció A, també de
+  l'agent i sense cap decisió de l'autor (a sota, marcades «revisió»): la línia del gest, només quan pot servir; la memòria
+  dels 90 s, només després d'un refresc que no acaba quadrant; un motiu propi per a «Warp ha desat i encara no quadra»; un
+  espai al coreà; «mentre l'app llegeix»; i les proves que faltaven. Tampoc no s'han vist a l'app.
+  - **El defecte (l'autor, 07/12/2026, amb la 1.0.7).** L'ordre des de l'editor, dues vegades (32,7 i 32,8 s), i el bàner «Warp
+    no ha desat les finestres a temps: la configuració no s'ha canviat. Si acabes de tancar alguna pestanya o finestra a Warp,
+    espera 1 minut…», sense haver tancat res. Warp només desa les finestres quan hi passa alguna cosa (passar-hi des d'una altra
+    app, canviar-hi de finestra, prémer sola una tecla modificadora), no quan canvia l'ajust (`docs/fets-verificats.md`,
+    07/12/2026): amb l'usuari a l'editor, la foto no canvia en tota l'espera (aquell dia, la de l'01/12: 4 finestres i 49 panes,
+    contra 56 terminals vius). La frase de l'«1 minut» sortia sempre que hi havia més terminals vius que panes a la foto. I
+    l'avís del menú deia l'ordre al revés («canvia de finestra a Warp i fes «Actualitza l'estat de Warp»»): un desat fet abans
+    d'activar l'ajust no escriu res.
+  - **El gest funciona (l'autor, 07/12/2026, 13:20, 1.0.7):** l'ordre des de l'editor i, tot seguit, un clic a una finestra de
+    Warp. Acaba en 2,4 s amb «2 finestres canviades (0 noves), 2 lligams, 0 notes», i la base queda amb 5 finestres i 56 panes,
+    com els 56 terminals vius.
+  - **El refresc sap si Warp ha desat (`RefrescWarp.cicle`, `LecturaWarp.fotoSenseCanvis`).** El cicle ja guardava la foto
+    d'abans (`fotoFinestres` de la lectura inicial), però només la comparava quan la lectura quadrava amb els terminals. Ara
+    anota si és diferent alguna lectura de l'espera (també les que no quadren, que abans sortien pel `continue` sense comparar
+    res) o la final, la de després de desactivar. `fotoSenseCanvis` és opcional i només a la memòria, com `fotoSenseRefrescar`:
+    sense valor no surt al JSON de `llegeix --json`, i no es desa enlloc.
+    - `true`: l'app ha activat l'ajust i ha esperat fins al final sense que res tallés el refresc, tampoc després de
+      l'espera; la foto no ha canviat gens i tampoc no havia canviat en un refresc dels últims 90 s que acabés sense quadrar
+      (revisió, a sota). Warp no ha desat.
+    - `false`: la foto ha canviat, ara o en un refresc de fa poc que va acabar sense quadrar. Si encara no quadra, sol ser
+      que sobren terminals (una pestanya tancada fa poc), però no sempre: «Casos límit», «Warp ha desat (`false`) i no
+      sobren terminals».
+    - `nil`: no se sap. L'ajust no s'ha pogut activar (`fotoSenseRefrescar`: `.mesTard`, un error, l'app que surt o el permís
+      retirat), Warp és tancat o no té la base, l'espera s'ha tallat (Warp es tanca enmig, encara que torni a ser obert quan
+      s'acaba el refresc; `tanca`, `atura` o `retira`), el tall o el tancament de Warp arriben quan l'espera ja s'ha acabat,
+      mentre es desactiva l'ajust i abans de la lectura final (segona revisió, a «Proves»), o no hi ha hagut cap refresc (el
+      CLI, una carpeta de prova).
+    - Es posa abans de calcular l'avís (`avisant`), que en depèn.
+    - Per què es compara també la lectura final: Warp pot desar just quan s'acaba l'espera, i llavors el canvi només es veu
+      a la lectura de després de desactivar l'ajust (la prova d'aquest cas és de la revisió).
+  - **Dues ordres seguides: 90 s (`RefrescWarp.segonsDesatRecent`).** «Abans» és la foto de just abans de cada ordre, no l'última
+    que Warp havia desat. Amb una pestanya tancada fa menys d'1 minut, la primera ordre, amb el gest, fa desar Warp: la foto
+    canvia, encara sobra un terminal, i el text diu que cal esperar 1 minut (bé). Una segona ordre dins del mateix minut parteix
+    de la foto ja fresca: Warp torna a desar, la foto queda idèntica, i sense memòria el text passaria a «Warp no ha desat» just
+    després del gest. Per això `RefrescWarp` recorda quan ha acabat l'últim refresc en què la foto ha canviat i que no ha
+    acabat quadrant (`fotoCanviadaA`, a la memòria, amb `entorn.segonsDespert()` i no l'hora del rellotge: el Mac adormit no
+    compta): fins a 90 s després, un refresc sense cap canvi dona `false`; passats, `true`. Un refresc sense canvi no allarga
+    el termini. 90 s: els 60 que Warp manté el shell d'una pestanya tancada (`docs/fets-verificats.md`, «Processos»: llegit al
+    codi públic de Warp, no vist amb la restauració desactivada), més el marge d'un refresc. La memòria és de cada
+    `RefrescWarp`: es perd en reiniciar l'app.
+    - **Només després d'un refresc que no acaba quadrant (revisió).** A la 1.0.8, d'entrada, `fotoCanviadaA` es posava sempre
+      que la foto canviava. Si una ordre acabava bé (la foto nova quadra), l'usuari obria una pestanya i repetia l'ordre sense
+      tocar Warp abans d'uns 58 s (els 90, menys el que dura el refresc), sortia `false` i el text «espera 1 minut» sense haver
+      tancat res: el defecte del 07/12/2026. Ara, al final del cicle: si la lectura final és bona i quadra amb els terminals
+      (`finestresQuadrenAmbTerminals`), la memòria s'esborra (`fotoCanviadaA = nil`: no hi queda cap pestanya tancada per
+      esperar, i el desat d'ara no explica res del que no quadri després); si no, i la foto ha canviat, es recorda
+      (`fotoCanviadaA = ara`), també si la lectura final falla o l'espera s'ha tallat: Warp ha desat igualment. Dins del
+      mateix refresc no canvia res: si ha vist el canvi, `fotoSenseCanvis` és `false`, quadri o no. En aquell cas, la segona
+      ordre dona ara `true`, «Warp no ha desat…», i demana el gest.
+  - **L'ordre de les guardes (`PosadaAlDiaWarp.calcula`).** Sense finestres; Warp tancat; **`fotoSenseRefrescar`, ara abans que
+    la foto vella** (si l'app no ha pogut demanar el desat, no es pot dir que Warp no hagi desat: el motiu és `senseRefrescar`,
+    quadri la foto o no; abans guanyava «Warp no ha desat a temps»); i, si la foto no quadra (`avisFoto`, i també la guarda de
+    `finestresQuadrenAmbTerminals` de més avall, per a una lectura que no ve del refresc): `Motiu.warpNoHaDesat` si
+    `fotoSenseCanvis == true`; `fotoDesadaNoQuadra(tancadaFaPoc:)` si és `false` (revisió: abans, `fotoVella`); i
+    `fotoVella(tancadaFaPoc:)` només amb `nil`. Si la foto quadra, `fotoSenseCanvis` no impedeix res: no hi havia res per
+    desar. La salvaguarda (`fotoIncompleta(lloc:)`) continua entre les dues guardes: una lectura sense `avisFoto` amb un
+    terminal que diu un pane que no és a la foto la dona abans, i la seva primera frase, sense el lloc, és la del motiu nou.
+  - **El text del bàner (`Motiu.warpNoHaDesat`):** «Warp no ha desat les finestres: la configuració no s'ha canviat. Warp només
+    les desa quan hi fas alguna cosa: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.» (dues
+    frases, amb `Idioma.frases`; «mentre l'app llegeix» des de la revisió: «mentre llegeix» no deia qui llegeix). Mai «canvia
+    de pestanya» (pel panell de pestanyes verticals, Warp no desa) ni «fes clic» (amb Warp ja al davant, un clic a la finestra
+    que té el focus tampoc).
+  - **Quan Warp sí que ha desat i encara no quadra (revisió; `Motiu.fotoDesadaNoQuadra(tancadaFaPoc:)`).** A la 1.0.8,
+    d'entrada, amb `fotoSenseCanvis == false` el bàner era el de `fotoVella`, «Warp no ha desat les finestres a temps…»,
+    mentre l'avís del menú deia «Les finestres que Warp ha desat no quadren…»: es contradeien. Ara el bàner diu «La foto de
+    Warp no quadra amb el que hi ha obert: la configuració no s'ha canviat.» (la clau que ja feia servir
+    `fotoIncompleta(nil)`) i, només si hi ha més terminals vius que panes a la foto (`tancadaFaPoc`), la segona frase de
+    sempre: «Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a provar: Warp la manté aquest
+    temps per si la vols recuperar.». Cap text nou. `fotoVella` queda per a `nil` (no se sap), amb el text d'abans («Warp no
+    ha desat les finestres a temps…»): pel codi, una espera tallada o un refresc retirat, amb Warp obert al final. No
+    s'accepta cap foto que abans es refusés: només canvia el motiu.
+  - **L'avís del menú de la icona i dels fulls d'importar i de lligar (`LecturaWarp.avisFinestresAntigues`),** amb la mateixa
+    distinció, perquè no contradigui el bàner, i amb els plurals de sempre (`Localizable.stringsdict`):
+    - Warp no ha desat, o no se sap (`true` o `nil`): «Warp no ha desat les finestres: n'hi ha 49 pestanyes desades i 56
+      terminals vius. Pot ser antic: torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.»
+    - Warp ha desat i encara no quadra (`false`): «Les finestres que Warp ha desat no quadren amb el que hi ha obert: n'hi ha 2
+      pestanyes desades i 3 terminals vius. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut i torna-ho a
+      provar.»
+    - «Torna-ho a provar», sense el nom de cap ordre: al menú és «Actualitza l'estat de Warp»; al full d'importar, el seu botó;
+      al de lligar, que no en té, tornar-lo a obrir. Abans enviava sempre a «Actualitza l'estat de Warp», que des de la 1.0.5
+      canvia la configuració.
+    - **Amb el bàner (revisió).** Amb `true`, tots dos diuen «Warp no ha desat» i donen el mateix consell. Amb `false`, cap dels
+      dos no ho diu (`fotoDesadaNoQuadra`); l'avís diu sempre «Si acabes de tancar…», i el bàner, només si sobren terminals.
+      Amb `nil`, l'avís és la variant «Warp no ha desat…», perquè tornar-ho a provar passant a Warp és el que cal en tots els
+      casos, i el bàner diu el seu motiu, que no és el mateix text: `senseRefrescar` («Ara no s'ha pogut demanar a Warp que
+      desi les finestres…») o `fotoVella` («Warp no ha desat les finestres a temps…»). No s'han igualat: si cal, ho decideix
+      l'autor (D22 d).
+    - **Coreà (revisió).** A la variant «Warp ha desat», els dos punts anaven enganxats al que segueix («…맞지 않습니다:%#@p@…»);
+      ara porten l'espai, com a les altres.
+  - **Mentre l'app llegeix, demana el gest, i només quan pot servir (revisió):** el bàner de progrés i els fulls d'importar i
+    de lligar diuen «Fes clic a una finestra de Warp.» des d'uns 2 s després de començar (`RefrescWarp.demanaGest`, quan la
+    volta 2 de l'espera ha passat: Warp triga fins a 2 s a notar l'ajust) fins que s'acaba l'espera, tots tres amb la mateixa
+    vista (`LlegintWarp`). Abans, i quan el refresc no espera cap desat, només el seu «Llegint…» (secció 1, «Bàners»).
+  - **El registre.** A `refresc`, una línia al final de cada refresc que ha esperat, només amb xifres i paraules fixes: «refresc:
+    30 voltes, la foto no ha canviat, 49 panes, 56 terminals, no quadra» (i «, tallat» si l'espera s'ha tallat; «sense la lectura
+    final» si aquesta ha fallat). Fins ara, un refresc que anava bé no hi deixava res. A `posada-al-dia`, quan no es toca la
+    configuració, el motiu amb un codi fix en ASCII, que no es tradueix ni porta cap nom: «no es toca la configuració:
+    warp-no-ha-desat». Els de la foto (`Motiu.codi`): `sense-finestres`, `warp-tancat`, `sense-refrescar`, `warp-no-ha-desat`,
+    `foto-desada-no-quadra` i `foto-desada-no-quadra-tancada-fa-poc` (els dos de la revisió), `foto-vella`,
+    `foto-vella-tancada-fa-poc` i `foto-incompleta`; els de l'editor: `configuracio-de-prova`, `full-obert`,
+    `desat-pendent`, `estat-no-disponible` i `lectura-fallida` (abans, «…: no s'ha pogut llegir Warp»). Les línies de l'editor
+    s'escriuen com una sola cadena pública (`Editor.registra`), i l'última queda a la memòria per a les proves
+    (`darrerRegistreWarp`). `scripts/mesura-reinici.sh` no en depèn: només filtra la categoria `obertura`.
+  - **No canvia:** quan ni com s'activa i es desactiva l'ajust, les condicions de sortida del bucle, `segonsMaxim` (30) ni
+    `segonsMinim` (5), ni cap format desat (`configuracio.json`, `estat.json`, `preferencies.json`, `actualitzacio.json`). La 1.0.8
+    no accepta cap foto que abans es refusés: només canvia quin text de refús surt. `segonsMaxim` són voltes, no segons justos:
+    cada volta és 1 s d'espera i una lectura de la base, i al Mac de l'autor el refresc sencer en dura 32 o 33. La revisió
+    tampoc no en canvia res: `demanaGest` només s'observa (cap decisió del cicle no en depèn), el motiu nou fa servir claus que
+    ja hi eren, i no hi ha cap text nou.
+  - **Casos límit** (raonats sobre el codi; cap de vist a l'app):
+    - **Una pestanya oberta després de l'última foto i tancada fa menys d'1 minut.** El seu shell encara és viu i no és a la
+      foto. Amb el gest, Warp desa, però la foto queda idèntica (la pestanya ja no hi és): una foto idèntica no prova que Warp
+      no hagi desat, i el text diu «Warp no ha desat… torna-ho a provar passant a Warp» quan el que cal és esperar. Com a molt
+      1 minut; després, la foto quadra. Si un refresc dels últims 90 s havia vist un canvi i no havia acabat quadrant, ja diu
+      «espera 1 minut».
+    - **La foto canvia sense cap desat de finestres.** Amb l'ajust activat, Warp desa el bloc de cada ordre que acaba, sense
+      passar per `save_app`, i la carpeta d'un pane que la base té a `~` surt de `blocks.pwd` (`docs/fets-verificats.md`,
+      07/12/2026, codi llegit). Una ordre que acaba en un altre directori durant el refresc canvia `fotoFinestres`: dona `false`,
+      i el text, «La foto de Warp no quadra amb el que hi ha obert…» (amb «espera 1 minut», si sobren terminals), encara que
+      Warp no hagi desat les finestres. Rar.
+    - **Warp ha desat i encara no quadra perquè s'han obert pestanyes després del desat,** sense tancar-ne cap: el text diu «Si
+      acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut…». És condicional, però no n'és la causa. Com abans.
+    - **Dins dels 90 s d'un refresc amb canvi que no ha acabat quadrant (revisió),** una ordre feta sense el gest dona
+      `false`: el resultat diu «La foto de Warp no quadra… espera 1 minut» i no demana el gest (mentre llegia, la línia del
+      bàner de progrés sí que l'ha demanat). Si el que sobra és una pestanya tancada fa poc, és el que cal; si entremig se
+      n'ha obert una de nova, el que cal és el gest, i el resultat no ho diu fins que passen els 90 s. La memòria que
+      s'esborra (a dalt) és només la d'un refresc que acaba quadrant: aquest cas queda com era.
+    - **Warp ha desat (`false`) i no sobren terminals: el menú diu «espera 1 minut» i el bàner no.** Amb tants panes a la
+      foto com terminals vius, o més (per exemple, dins dels 90 s d'un refresc amb canvi, una pestanya tancada després
+      d'aquell desat i amb el shell ja acabat), el bàner diu només «La foto de Warp no quadra amb el que hi ha obert: la
+      configuració no s'ha canviat.», i el menú de la icona i els fulls d'importar i de lligar, «…Si acabes de tancar alguna
+      pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.», que aquí no arregla res: cal tornar a fer l'ordre
+      passant a Warp. Passats els 90 s, l'avís ja ho diu. No s'han igualat: seria un plural nou en les 10 llengües, i ho
+      decideix l'autor (D22 d).
+    - **Un clic fet abans que surti la línia del gest (revisió).** Si arriba abans que Warp hagi notat l'ajust (fins a 2 s),
+      es continua perdent: Warp passa al davant sense desar res, i l'editor, on la línia surt després, queda darrere. Mentre
+      dura l'espera, es recupera tornant a l'editor (sortir de Warp també el fa desar), canviant de finestra a Warp o prement
+      sola una tecla modificadora (`docs/fets-verificats.md`, 07/12/2026, «Què fa desar Warp»); si no, als 32 o 33 s el
+      resultat demana tornar-ho a provar. No sempre es perd: a la prova de l'autor amb la 1.0.7, el clic fet tot seguit va
+      servir (Warp passa al davant i nota l'ajust al mateix segon, 12:20:24Z). Qui espera la línia per fer el clic triga uns
+      2 s més que els 2,4 s d'aquella prova.
+    - **La línia del gest continua després del desat si la foto encara no quadra.** `demanaGest` no mira si la foto ja ha
+      canviat: amb una pestanya tancada fa menys d'1 minut, l'usuari fa el clic, Warp desa, i el bàner continua dient «Fes
+      clic a una finestra de Warp.» fins que s'acaben les voltes (32 o 33 s), quan el resultat diu que cal esperar 1 minut.
+      Abans de la revisió ja era així (la línia hi era tota l'estona). Sortir abans de les 30 voltes és D22 b.
+    - **Warp ja al davant** (l'ordre des del menú de la icona, treballant a Warp): el bàner de progrés és a l'editor, que no es
+      veu, i un clic a la finestra que té el focus no desa. Sí que desen canviar de finestra de Warp o prémer sola una tecla
+      modificadora (`docs/fets-verificats.md`, 07/12/2026). No provat.
+    - **Warp minimitzat.** «Fes clic a una finestra de Warp» no es pot fer, i el camí natural, la icona del Dock, fa que Warp
+      obri una finestra nova si no en té cap de visible (codi públic de Warp, llegit i no vist: `docs/fets-verificats.md`,
+      07/12/2026). Si és una sola pestanya a `~` sense Claude, no entra a la configuració (decisió 2), però queda oberta. Amb
+      Warp amagat o en un altre escriptori, no s'ha mirat.
+    - **Una foto vella que ja quadra es dona per bona als 5 s.** Si la foto d'abans té tants panes com terminals vius hi ha, i
+      tots els coneguts hi són, el cicle surt a `segonsMinim` sense cap desat, sense avís, i la configuració es posa al dia amb
+      aquella foto: una pestanya moguda a una altra finestra, reordenada o amb el títol canviat no es veuria. És com abans de la
+      1.0.8 (la salvaguarda dels shells d'`estat.json` en tapa una part); si l'usuari fa el gest que demana el bàner, Warp desa
+      i la foto és fresca. `fotoSenseCanvis` hi val `true`, i ningú no el mira.
+    - **`nil` amb Warp obert:** el menú i els fulls diuen la variant «Warp no ha desat… torna-ho a provar», i el bàner, «Ara no
+      s'ha pogut demanar a Warp que desi les finestres…» (`senseRefrescar`) o, si l'espera s'ha tallat, el text d'abans
+      (`fotoVella`, «Warp no ha desat les finestres a temps…»). Des de la revisió, `fotoVella` només surt aquí. Si aquest
+      text s'ha de quedar com és, ho decideix l'autor (D22 d).
+    - **L'avís del menú de la icona, en una sola línia (revisió).** Un ítem de menú no es parteix, i l'avís és llarg: amb 49
+      pestanyes i 56 terminals i la lletra del menú (13 pt), el text sol fa fins a 1.436 pt en alemany, a la variant «Warp ha
+      desat» (la de «Warp no ha desat», 1.316; el text de la 1.0.7, 1.114), i passa dels 1.000 pt en 9 de les 10 llengües
+      (mesurat el 07/12/2026, `docs/fets-verificats.md`). Amb la icona i les vores de l'ítem, en alemany pot passar de
+      l'amplada d'una pantalla de 13 polzades. No s'ha vist a l'app què en fa macOS: pendent de la revisió visual (F7).
+  - **Proves** (27 de noves, cap d'esborrada; dades fictícies). **Les 11 de la 1.0.8:** `RefrescWarpTests` (Warp no desa en
+    tota l'espera; desa i encara no quadra; dues ordres seguides, dins dels 90 s i passats, movent `segonsDespert` sense
+    esperar; un canvi vist només en una lectura que no quadra; sense haver esperat, `nil`; una foto que quadra no porta cap
+    avís); `PosadaAlDiaWarpTests` (la forma del cas real, 4 finestres i 49 panes amb 56 terminals: `true` dona `warpNoHaDesat`
+    sense «1 minut»; des de la revisió, `false` dona `fotoDesadaNoQuadra(tancadaFaPoc: true)` i `nil`,
+    `fotoVella(tancadaFaPoc: true)`; `fotoSenseRefrescar` guanya `avisFoto`; el codi de cada motiu); `PosadaAlDiaTests` (l'ordre
+    sencera amb un refresc que no desa mai: el bàner nou, el codi al registre i l'avís del menú); `AjustRestauracioTests` (les
+    dues variants, amb els plurals, en català i en anglès); `AppWarpTests` (el camp al JSON); `AmpladesTests` i
+    `PseudollenguaTests` (els textos nous). Segons qui ho ha implementat, `scripts/test.sh` passava sencer i, traient quatre
+    peces de la lògica (la comparació dins de l'espera, la memòria dels 90 s, l'ordre de les guardes i la variant de l'avís),
+    en fallaven 6.
+    **Les 14 de la revisió** (12 a `WarpLaunchUITests` i 2 a `WarpLaunchCoreTests`). Segons qui les ha escrit, cadascuna falla
+    si es treu el que protegeix, provat en una còpia del repo i no a l'arbre:
+    - **El gest** (`RefrescWarpTests`): `elGestNomesEsDemanaQuanWarpJaHaNotatLAjust` (fals en començar l'espera de les voltes 1
+      i 2, cert des de la 3, i fals abans de desactivar; si Warp desa abans que passi la volta 2, no s'arriba a demanar),
+      `senseEsperarCapDesatElGestNoEsDemana` (`.mesTard`, un error en activar, Warp tancat, `atura`, retirat i sense la base)
+      i `enTallarElRefrescJaNoEsDemanaElGest` (`tanca`, `atura` i `retira`). `PosadaAlDiaTests`:
+      `elFullDImportarNomesDemanaElGestQuanToca`. `LlegintWarpTests` (fitxer nou): `laLiniaDelGestNomesQuanEsDemana`, en les
+      10 llengües, i `elBanerIElsDosFullsDemanenElGestAmbLaMateixaVista`, una guarda que llegeix el codi de
+      `Sources/WarpLaunchUI` (els fulls no es dibuixen a les proves, i `GuardaTests.swift` no s'ha tocat): fixa les crides
+      exactes dels dos fulls i dels dos bàners, que el text del gest només sigui a `LlegintWarp.swift` i que ningú no passi
+      `demanaGest: true`. Si es reanomena `full` o `warp` en aquelles vistes, cal posar-la al dia.
+    - **Els 90 s** (`RefrescWarpTests`): `unRefrescQueAcabaQuadrantNoEsRecorda` (la segona ordre dona `true` i l'avís «Warp no
+      ha desat…», sense «1 minut») i `elDesatEsRecordaEncaraQueLaLecturaFinalFalli`.
+      `duesOrdresSeguidesRecordenQueWarpHaDesat`, on la primera acaba sense quadrar, continua valent.
+    - **El motiu nou:** `PosadaAlDiaWarpTests.siWarpHaDesatIEncaraNoQuadraElBanerNoDiuQueNoHaDesat` (el text exacte i, en les 10
+      llengües, que ni el bàner ni l'avís diuen «no ha desat») i
+      `PosadaAlDiaTests.siWarpDesaIEncaraNoQuadraElBanerIElMenuNoEsContradiuen` (de punta a punta, amb `RefrescWarp` i
+      l'ordre). Canviades: `siWarpNoHaDesatNoDiuQueCalEsperar`, `elCodiDeCadaMotiuPerAlRegistre` (els dos codis nous),
+      `quanNoEsTocaRes` (un cas nou) i `PseudollenguaTests` (dos casos nous).
+    - **El coreà:** `FotoFinestresTests.elsDosPuntsDeLAvisPortenUnEspaiDarrere` (les 10 llengües, les dues variants).
+    - **Les que faltaven** (`RefrescWarpTests`): `elCanviQueNomesEsVeuALaLecturaFinalTambeCompta` (una base que només canvia
+      després de desactivar l'ajust dona `false`), `unRefrescTallatAmbWarpObertNoDiuSiWarpHaDesat` (`tanca`, `atura` i `retira`
+      amb Warp obert tota l'estona: `nil`; fins ara només es provava amb Warp tancat enmig, i `!tallat` i `warpObert` es
+      tapaven l'un a l'altre) i `siWarpEsTancaIEsTornaAObrirEnmigNoDiuSiWarpHaDesat`.
+    - **Canviades:** `DisposicioEditorTests` dibuixa el bàner de progrés amb un refresc de prova de debò, abans del gest i amb
+      el gest, i `AmpladesTests` en continua mesurant el cas pitjor, amb el gest (secció 1, «Bàners»; 106 llocs, igual).
+    - **Quan l'espera ja s'ha acabat** (segona revisió, 08/12/2026; 2 proves més a `RefrescWarpTests`): `tallat` només es
+      posa dins del bucle, i el que passa després, mentre l'app desactiva l'ajust i fa la lectura final, només ho veuen
+      `warpObert` i `!Task.isCancelled`. `siWarpEsTancaEnAcabarLEsperaNoDiuSiWarpHaDesat` (Warp es tanca llavors: l'avís de
+      Warp tancat i `nil`) i `unTallQuanLEsperaJaSHaAcabatNoDiuSiWarpHaDesat` (`tanca`, `atura` i `retira` llavors: `nil`,
+      com en qualsevol altre tall, encara que les 30 voltes ja siguin fetes). Sense elles, treure qualsevol de les dues
+      condicions no feia fallar cap prova; amb elles, sense `warpObert` falla la primera i, sense `!Task.isCancelled`, la
+      segona en els tres talls (segons qui ho ha verificat, en una còpia del repo). La primera revisió havia deixat
+      `!Task.isCancelled` sense prova expressament, perquè una prova hi fixaria un cas dubtós (les 30 voltes fetes i `nil`
+      igualment). Ara queda fixat tal com el codi ja el feia, que és el cas prudent (no dir que Warp no ha desat): no es
+      canvia res a `Sources` ni es tria cap comportament nou.
+    - **Recompte** (les funcions de prova, segons `scripts/test.sh` sencer, el 08/12/2026): 873 a `WarpLaunchCoreTests` i
+      492 a `WarpLaunchUITests`; abans de la segona revisió, 873 i 490; abans de la primera, 871 i 478; a l'últim commit,
+      867 i 471. `swift build` i `scripts/test.sh` sencer acaben bé.
+  - **Textos:** 3 de nous i 1 de tret («Pot trigar fins a uns 30 s.», que ja no es feia servir enlloc), i 1 plural nou (l'altre
+    canvia de clau): 701 textos i 66 plurals per llengua. Les 9 traduccions són de l'agent, amb els termes que ja hi havia, i
+    no les ha revisat cap parlant. **La revisió no en canvia el nombre:** «mentre llegeix» passa a «mentre l'app llegeix» a les
+    dues claus catalanes (la segona frase del bàner i el plural «Warp no ha desat»; la clau, a les 10 llengües), i el coreà
+    guanya un espai. Un repàs posterior de les traduccions, també de l'agent i sense cap parlant, hi posa qui llegeix en 8
+    llengües, a totes dues (abans, «durant la lectura» o «mentre llegeix», sense subjecte): «mientras la app lee», «pendant
+    que l’app lit», «während Warp Launch liest», «mentre l’app legge», «enquanto o app lê», «アプリの読み取り中に»,
+    «在App读取期间» i «앱이 읽는 동안»; l'anglès ja deia «while Warp Launch is reading». En alemany, a més, la frase del
+    bàner passa de «Warp sichert sie nur…» a «Warp sichert die Fenster nur…». Segona revisió (08/12/2026): en francès, la
+    frase de l'«espera 1 minut» del bàner (un text de la 1.0.5, que el motiu nou fa sortir en un cas més) porta ara l'espai
+    que no es parteix a «1 minute» i davant dels dos punts, com la resta del fitxer; 6 valors més de
+    `fr.lproj/Localizable.strings` i 1 del `.stringsdict`, tots d'abans de la 1.0.8, encara porten un espai normal davant
+    dels dos punts i queden per a la revisió del francès (F7).
+  - **Fora d'aquest canvi, per decidir (D22, `docs/especificacio.md`):** que l'app passi Warp al davant un instant (opció C) o
+    deixi l'ordre pendent fins que l'usuari hi passi (opció B); sortir abans de les 30 voltes quan Warp ja ha desat i la foto
+    encara no quadra; què ha de fer «Substitueix» al full d'importar amb una foto que no quadra (ara, només l'avís); i, des de
+    la revisió, si el text de quan no se sap si Warp ha desat («Warp no ha desat les finestres a temps…») es queda com és, i
+    si el menú ha de callar l'«espera 1 minut» quan Warp ha desat i no sobren terminals, com fa el bàner.
+  - **Per a l'autor, a l'app:** fer l'ordre i quedar-se a l'editor (als 32 o 33 s ha de sortir «Warp no ha desat les
+    finestres…», sense «1 minut»), i fer-la amb un clic a una finestra de Warp (ha d'acabar en uns segons); i que la línia «Fes
+    clic a una finestra de Warp.» surti uns 2 s després de començar i desaparegui en acabar, al bàner de progrés i als fulls
+    d'importar i de lligar.
 
 ### Conversa de les que s'obren (D7)
 
@@ -1565,9 +1874,10 @@ finestra**, totes marcades.
 
 - **L'ajust sempre és `false`:** `vigila()` en arrencar i cada 60 s; `tanca()` en sortir i abans d'engegar Warp.
 - **Quan en David ho demana** («Actualitza l'estat de Warp», importar i lligar; fins a la 0.27.3, també cada 5 min), **amb Warp obert:** posa `true`, cada segon llegeix la base i acaba quan **quadra amb els terminals vius** (tants panes com terminals, i tots els coneguts hi
-  són) i ha canviat, o quadra i han passat 5 s. Màxim 30 s, o si Warp es tanca. Warp no té temporitzador: si no passa res, no desa, i per això no n'hi ha prou amb esperar un canvi.
+  són) i ha canviat, o quadra i han passat 5 s. Màxim 30 voltes d'1 s (amb les lectures, 32 o 33 s al Mac de l'autor), o si Warp es tanca. Warp no té temporitzador: si no passa res, no desa, i per això no n'hi ha prou amb esperar un canvi.
+  **Des de la 1.0.8,** el cicle anota si la foto ha canviat en alguna lectura (`LecturaWarp.fotoSenseCanvis`; a més, recorda 90 s l'últim refresc amb canvi que ha acabat sense quadrar), perquè els textos puguin dir «Warp no ha desat» i no «espera 1 minut», i els que llegeixen demanen el gest que fa desar Warp quan l'espera ja porta 2 voltes i mentre dura (`RefrescWarp.demanaGest`). No canvia quan s'activa ni es desactiva l'ajust, ni quant s'espera (secció 7, «Posar al dia amb Warp», «Si Warp no desa»).
 - **Lectures:** les de cada minut i les d'obrir, sempre `.mai` (processos), també durant un refresc o si l'ajust ha quedat activat: així la base antiga no canvia res a mitja obertura. `EstatWarp.llegeixAmbFinestres`, per a «Actualitza l'estat de Warp», importar i lligar: Warp obert, refresca; Warp
-  tancat, `.sempre` sense escriure res. Sense poder llegir la base, no s'activa res. Si no quadra o Warp és tancat, l'avís (`avisFoto`) surt als fulls d'importar i de lligar i al menú, que a la lectura següent torna als terminals.
+  tancat, `.sempre` sense escriure res. Sense poder llegir la base, no s'activa res. Si no quadra o Warp és tancat, l'avís (`avisFoto`) surt als fulls d'importar i de lligar i al menú, que a la lectura següent torna als terminals. Des de la 1.0.8, l'avís de la foto que no quadra té dues variants, segons si Warp ha desat (`avisFinestresAntigues`).
 - **Sortir:** `atura()`: desactiva i, mentre una alerta pot aturar la sortida, cap cicle torna a activar. Si es cancel·la, `repren()`.
 - **Riscos que queden:** si l'app mor a mig refresc o Warp es reinicia molt de pressa dins d'un refresc (de 5 a 30 s), Warp arrencaria amb l'ajust activat i restauraria les finestres. No s'ha mesurat quan llegeix l'ajust en arrencar: cal revisar-ho a la fase 3.3.
 - **La foto és la base de Warp:** es manté encara que Warp es reiniciï amb l'ajust desactivat (05/11/2026: encara hi havia les finestres i les pestanyes d'abans). No hi ha cap fitxer nou.
@@ -3484,7 +3794,7 @@ i només `other` en japonès, xinès i coreà. Les frases on la llengua canvia l
   valors i dels noms propis: el que no passa per `t(_:)` es veu. Amb el codi d'abans, hauria trobat la coma de `XifresObertura`, el
   «; » i les comes de la nota de la importació i el parèntesi de `nomMode`. La guarda `nomesLesProvesCanvienLaLlenguaOElsTextos`:
   al codi, només el diagnòstic fixa la llengua.
-- Ara, 667 textos i 58 plurals.
+- A la 0.35.0, 667 textos i 58 plurals (a la 1.0.8, 701 i 66).
 
 **Per a F7, la revisió de l'autor a l'app** (cada llengua, amb el selector de la Configuració, i l'app tornada a obrir):
 - en alemany, francès, italià i portuguès, l'inspector a l'amplada mínima: «Mode de permisos» en una línia al costat del

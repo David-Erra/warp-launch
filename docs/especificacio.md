@@ -68,7 +68,8 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
 | 09/11/2026 | **Els dos menús, amb els mateixos noms (en David, 09/11/2026, 0.32.6).** «Fes que en el menu de l'app i en el menu contextual la mateixa funcio es digui igual.» «Torna a llegir Warp» passa a dir-se «Actualitza l'estat de Warp», i és també al menú Arxiu i al full d'importació. «Obre la finestra a Warp…» passa a «Obre a Warp…». El menú de la icona i la pantalla del permís diuen «Sobre l’app Warp Launch» i «Surt de l’app Warp Launch», els textos que macOS posa al menú de l'app. «Torna a importar-ho tot de Warp…» no canvia: és una altra funció, substitueix la configuració. |
 | 03/11/2026 | **Elements gràfics:** la icona de l'app es genera amb nano-banana (API de Gemini), amb la skill `app-icon` de BAMA adaptada al repo (`.claude/skills/app-icon/`). La icona de la barra de menú i els botons de l'editor són SF Symbols. **06/11/2026:** la icona de l'app es dibuixa amb codi (`scripts/icona-dibuixa.swift`) |
 | 29/11/2026 | **«Actualitza l'estat de Warp» posa al dia la configuració (l'autor, 29/11/2026; 1.0.5).** «Implementa que quan facis actualitza l'estat de warp es faci això que em proposes fer en manual. I s'actualitzi només les finestres que estan obertes. Les que estan tancades queden igual a warp launch. I vull que es conservi el nom de les finestres.» El que es feia a mà: afegir a la finestra de la configuració les pestanyes noves de la seva finestra de Warp i després «Lliga amb Warp…». El codi les cita com «decisió N» de la 1.0.5. <br>1. **Una pestanya tancada d'una finestra oberta, «la treu»:** la finestra queda igual que a Warp, amb les mateixes pestanyes i en el mateix ordre. ⌘Z o la còpia la recuperen. <br>2. **Una finestra de Warp sense cap pestanya de la configuració, «l'afegeix al final»,** amb el nom de la carpeta comuna com a la importació, únic. Una finestra només amb pestanyes a la carpeta d'inici i sense Claude, com la que Warp obre en arrencar, no. <br>3. **«S'apliquen sols»:** l'app canvia la configuració, la desa amb còpia d'abans i diu en una línia què ha canviat. ⌘Z ho desfà. <br>4. **El permís de macOS:** quan macOS no deixa llegir Warp, l'app diu també que, si l'interruptor ja és encès, cal treure Warp Launch de la llista d'Arxius i carpetes amb «−», tornar-ho a provar i tornar-lo a activar (`docs/fets-verificats.md`, «Com es dona el permís»: l'autor ho ha vist el 29/11/2026 amb la 1.0.4; el «−» ho arregla: l'autor, el mateix dia amb la 1.0.5). <br>5. **D21 d i e (l'autor, 29/11/2026, després de la proposta): «d. 1, e. 1», com ara.** Una finestra de la configuració partida en dues a Warp queda partida: la finestra de Warp de més entra com a finestra nova. Una finestra esborrada de la configuració hi torna a cada «Actualitza» mentre és oberta a Warp. <br>Disseny i casos límit: `docs/disseny.md`, secció 7, «Posar al dia amb Warp (1.0.5)». |
-| 30/11/2026 | **Un indicador mentre «Actualitza l'estat de Warp» treballa (l'autor, 30/11/2026, amb la 1.0.6 a l'app; 1.0.7).** «Perque quan actualitzo l'estat de warp quan afegeixo una pestanya no actualitza. […] Ara he vist que si que actualitza, pero no veig el progrés. […] Afegeix un indicador de que esta operant.» (Els […] són dues captures de pantalla.) Va afegir una pestanya a Warp, va fer l'ordre des de l'editor i no va veure cap canvi; una estona després va sortir el bàner amb la pestanya nova. El com és de l'agent: mentre l'ordre treballa, un bàner de progrés a dalt de la llista, al lloc del del resultat (un indicador indeterminat, «Llegint Warp…» i «Pot trigar fins a uns 30 s.»; amb la revisió, també sense configuració, i sense poder obrir cap full que llegeixi Warp mentre dura), sense botons ni comptador; el menú de la icona diu «Warp: llegint…» durant tot el refresc; i el registre, quan comença i quant ha durat. Detall: `docs/disseny.md`, secció 7, «Posar al dia amb Warp», i secció 1, «Bàners». |
+| 30/11/2026 | **Un indicador mentre «Actualitza l'estat de Warp» treballa (l'autor, 30/11/2026, amb la 1.0.6 a l'app; 1.0.7).** «Perque quan actualitzo l'estat de warp quan afegeixo una pestanya no actualitza. […] Ara he vist que si que actualitza, pero no veig el progrés. […] Afegeix un indicador de que esta operant.» (Els […] són dues captures de pantalla.) Va afegir una pestanya a Warp, va fer l'ordre des de l'editor i no va veure cap canvi; una estona després va sortir el bàner amb la pestanya nova. El com és de l'agent: mentre l'ordre treballa, un bàner de progrés a dalt de la llista, al lloc del del resultat (un indicador indeterminat, «Llegint Warp…» i «Pot trigar fins a uns 30 s.»; amb la revisió, també sense configuració, i sense poder obrir cap full que llegeixi Warp mentre dura), sense botons ni comptador; el menú de la icona diu «Warp: llegint…» durant tot el refresc; i el registre, quan comença i quant ha durat. Detall: `docs/disseny.md`, secció 7, «Posar al dia amb Warp», i secció 1, «Bàners». **A la 1.0.8,** la segona línia del bàner passa a demanar el gest que fa desar Warp (fila del 07/12/2026). |
+| 07/12/2026 | **«Actualitza l'estat de Warp» quan Warp no desa (1.0.8): la prova del gest és de l'autor; la tria de l'opció, de l'agent.** Amb la 1.0.7, l'autor va fer l'ordre dues vegades des de l'editor i totes dues van acabar, al cap de 32,7 i 32,8 s, amb «Warp no ha desat les finestres a temps: la configuració no s'ha canviat. Si acabes de tancar alguna pestanya o finestra a Warp, espera 1 minut…», sense haver tancat res. La causa (`docs/fets-verificats.md`, 07/12/2026): Warp només desa les finestres quan hi passa alguna cosa, no quan l'app li ho demana, i l'autor era a l'editor. L'agent va proposar tres opcions i va recomanar la A: <br>A. Que l'app digui què passa i què cal fer: textos nous, i que la lectura sàpiga si Warp ha desat. <br>B. La A, i l'ordre queda pendent fins que l'usuari passi a Warp. <br>C. La A, i l'app passa Warp al davant un instant i torna. <br>L'autor va fer la prova del gest amb la 1.0.7 (13:20: l'ordre des de l'editor i, tot seguit, un clic a una finestra de Warp; acaba en 2,4 s, amb 2 finestres canviades) i va respondre: «Ara he fet la prova i si ha funcionat.» **No ha triat cap de les tres opcions explícitament.** L'agent ha implementat la A com a 1.0.8, sense provar-la a l'app; la B, la C i el que n'ha quedat fora són a D22 («Decisions obertes»). <br>**Revisió (mateix dia):** després d'una revisió amb verificació, l'agent ha fet sis correccions dins de l'opció A, sense cap decisió de l'autor i sense provar-les a l'app: (1) el clic a una finestra de Warp només es demana uns 2 s després de començar, quan Warp ja ha pogut notar l'ajust (un clic fet abans no desa res), i fins que s'acaba l'espera; (2) després d'una ordre que acaba bé, obrir una pestanya i repetir l'ordre sense tocar Warp ja no diu «espera 1 minut», sinó que Warp no ha desat; (3) quan Warp ha desat i encara no quadra, l'editor diu «La foto de Warp no quadra amb el que hi ha obert…» i no «Warp no ha desat les finestres a temps…», que contradeia l'avís del menú; (4) un espai que faltava al text coreà; (5) «mentre l'app llegeix» en lloc de «mentre llegeix»; i (6) proves que faltaven. No canvien l'opció ni en donen cap per triada. Queda per a l'autor, a més del que ja hi havia, si vol com és el text de quan no se sap si Warp ha desat («…a temps», D22 d) i, amb la segona revisió (08/12/2026), si el menú ha de callar l'«espera 1 minut» quan Warp ha desat i no sobren terminals (també a D22 d). Detall: `docs/disseny.md`, secció 7, «Posar al dia amb Warp», «Si Warp no desa», i secció 1, «Bàners». |
 
 ## Propostes tècniques (acceptades i fetes; es conserven com a referència)
 
@@ -123,6 +124,7 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     llegeix de Warp si Warp està en marxa».** No s'ensenya sola, i obrir finestres no en depèn. Importar i lligar la fan servir igual.
   - **Activat a mà amb l'app en marxa (en David, 05/11/2026):** l'app el torna a desactivar en 60 s, cosa que també cobreix un valor antic del núvol de Warp.
   - **Si Warp no desa en 30 s (criteri de Claude, a revisar si cal):** la lectura es mostra amb un avís que diu quantes pestanyes i terminals hi ha, i en David decideix.
+    **Des de la 1.0.8,** l'avís diu també si Warp ha desat o no, i què cal fer en cada cas (D22).
 - **D20. Un nom fix per a cada sessió (`--name`).** El nom d'una sessió, que és la seva adreça, canvia a cada arrencada, i un agent que
   recordi el d'abans no arriba. L'opció ja existeix a la configuració (`nom`, que la importació només omple si la sessió venia de `-n`), i al Mac
   de prova cap pestanya no la fa servir. Recomanació: sí, amb el nom de la carpeta, però després de provar-ho en una pestanya.
@@ -154,6 +156,67 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     finestra de Warp de la qual `estat.json` recorda totes les pestanyes com a esborrades de la configuració (`foraDesDe`, els 30
     dies que les guarda). 3: una opció per deixar fora una finestra. **Recomanació: la 2**: no demana res nou, i amb 30 dies n'hi
     ha prou perquè la tanquis a Warp. **L'autor (29/11/2026): la 1.**
+- **D22. «Actualitza l'estat de Warp» quan Warp no desa (07/12/2026, 1.0.8).** Warp només desa les seves finestres quan hi fas
+  alguna cosa (passar-hi des d'una altra app, canviar-hi de finestra). Si fas l'ordre i et quedes a l'editor, no desa, i l'app
+  no pot saber quines finestres i pestanyes hi ha (fila del 07/12/2026). La 1.0.8 fa l'opció A, que ha triat l'agent: **l'autor
+  ha provat que el gest funciona, però no ha triat entre les opcions.** Les correccions de la revisió del mateix dia també són
+  de l'agent, dins de la A. Per decidir, totes quatre (la d, afegida amb la revisió):
+  - **a. Com ha de funcionar l'ordre: A, B o C.**
+    - **A, ara (1.0.8).** Mentre l'app llegeix, l'editor et demana un clic a una finestra de Warp. Des de la revisió, t'ho
+      demana uns 2 s després de començar i no abans: Warp triga fins a 2 s a notar que l'app li demana que desi, i un clic fet
+      abans el fa passar al davant sense desar res. Si el fas, la configuració queda al dia en uns segons (2,4 s a la prova de
+      l'autor amb la 1.0.7, amb el clic fet tot seguit; esperant que l'editor t'ho demani, uns 2 s més). Si no, als 32 o 33 s
+      et diu que Warp no ha desat i que ho tornis a provar passant a Warp. A Warp no s'obre, no es tanca ni es mou res.
+      Continua depenent de tu: si no hi passes, falla, però dient per què. Quan surt la línia del clic, el bàner es fa més alt
+      i la llista baixa una mica a mig llegir (no s'ha vist a l'app).
+    - **B. L'ordre queda pendent fins que passis a Warp.** Si en 30 s no hi has passat, en lloc de l'error l'editor diu que
+      queda pendent, i quan tornes a Warp l'app ho torna a provar sola. No has de recordar res. Però la configuració pot canviar
+      minuts després, quan ja no mires l'editor; en tornar a Warp encara cal un altre gest, perquè el d'entrar-hi arriba abans
+      que l'app hagi tornat a demanar el desat; la restauració de Warp queda activada més estones (uns 30 s per intent: si Warp
+      es tanqués en una d'aquestes estones, en obrir-se restauraria les seves finestres, sense Claude); i l'app hauria de mirar
+      quina app tens al davant, cosa que ara no fa mai (una excepció a la prova de guarda), i activar la restauració sense un
+      clic teu (precisa D19, «només quan ho demana»). No s'ha escrit ni provat.
+    - **C. L'app passa Warp al davant un instant i torna a l'editor.** Uns 2 s després de l'ordre, la finestra de Warp salta
+      al davant i, unes dècimes després, torna l'editor; l'ordre acabaria en uns segons sense que facis res, i no s'obre ni es
+      tanca res. És l'única que funciona sola. Però durant aquestes dècimes el teclat va a la pestanya activa de Warp, que pot
+      ser una sessió de Claude: un Retorn o un ⌘W premuts en aquell moment hi arribarien. macOS no garanteix que l'editor torni
+      al davant: si falla, et quedes a Warp. I cal una excepció teva a la prova de guarda (`NSRunningApplication`, avui prohibit
+      a tot el codi de l'app: és la guarda que fa complir la regla 2, com l'excepció del SIGHUP del 14/11/2026) i una prova real
+      teva abans de donar-la per bona: no obre cap finestra ni cap sessió, només l'ordre des de l'editor i des del menú de la
+      icona, mirant que l'editor torni. No s'ha escrit ni provat.
+    - **Recomanació: la A ara, i la C a part,** només després d'una prova real que mostri que l'editor torna sempre. La B, no:
+      és la que té més coses a fallar i continua depenent que tornis a Warp.
+  - **b. Quan Warp ja ha desat i encara sobra algun terminal** (per exemple, una pestanya tancada fa menys d'1 minut). 1, ara:
+    l'app continua esperant fins al final (32 o 33 s), amb «Llegint Warp…» a l'editor (i, a sota, «Fes clic a una finestra de
+    Warp.» fins al final, encara que ja l'hagis fet) i la restauració de Warp activada tota
+    l'estona, i després et diu que esperis 1 minut. 2: surt uns segons després del desat i t'ho diu de seguida; la restauració
+    queda activada menys estona, però una pestanya que s'estigués obrint just en aquell moment faria fallar una ordre que 2 s
+    més tard hauria anat bé, i l'hauries de repetir. **Recomanació: la 2, amb un marge de 3 lectures** (uns 3 s) després del
+    desat.
+  - **c. «Substitueix» al full d'importar quan la foto de Warp no quadra amb el que hi ha obert.** 1, ara (codi llegit el
+    07/12/2026): el full ensenya el que sortiria de la foto, amb l'avís a «Avisos de la lectura», i «Substitueix» queda actiu i
+    és el botó de Retorn. Si el prems, la configuració passa a tenir les finestres de la foto: les pestanyes obertes que no hi
+    són en queden fora (amb la foto del 07/12/2026, de 49 panes contra 56 terminals vius, les 7 obertes després). Abans de desar
+    se'n fa una còpia, i ⌘Z ho desfà. 2: amb Warp obert i una foto que no quadra, «Substitueix» queda desactivat fins que
+    quadri: cal «Actualitza l'estat de Warp» al peu del full i passar a Warp, o esperar 1 minut si acabes de tancar una
+    pestanya. 3: queda actiu, i el text de sota diu quantes pestanyes obertes quedarien fora. **Recomanació: la 2** per a
+    «Substitueix», perquè hi ha una configuració per perdre i Retorn el prem; «Crea», en una configuració nova, com ara, només
+    amb l'avís. Amb Warp tancat, com ara: la foto és l'última que va desar, i el full ja ho diu.
+  - **d. El text de l'editor quan no se sap si Warp ha desat** (afegida amb la revisió de la 1.0.8). Passa poc: quan la lectura
+    s'ha tallat a mitges i Warp continua obert (per exemple, si Warp es tanca i es torna a obrir mentre l'app llegeix), i la
+    foto no quadra amb el que hi ha obert. 1, ara: l'editor diu «Warp no ha desat les finestres a temps: la configuració no
+    s'ha canviat.» (i, si hi ha més terminals que pestanyes desades, que esperis 1 minut), i el menú de la icona, «Warp no ha
+    desat les finestres… torna-ho a provar i, mentre l'app llegeix, passa a Warp o canvia-hi de finestra.». Són dos textos
+    diferents, i el de l'editor afirma una cosa que l'app no sap. 2: que l'editor hi doni el mateix consell que el menú
+    (tornar-ho a provar passant a Warp), sense dir si Warp ha desat; seria un text nou en les 10 llengües. **Recomanació: la
+    2**, sense pressa: és un cas rar, i el menú ja diu què cal fer. No s'ha canviat res.
+    **També per decidir aquí** (afegit amb la segona revisió de la 1.0.8, 08/12/2026): quan Warp ha desat i no hi ha més terminals vius que
+    pestanyes desades, el menú de la icona i els fulls d'importar i de lligar diuen igualment «Si acabes de tancar alguna
+    pestanya o finestra a Warp, espera 1 minut i torna-ho a provar.», i l'editor no: allà esperar no arregla res, cal tornar
+    a fer l'ordre passant a Warp. 1, ara: es queda així; si esperes el minut i ho tornes a provar, llavors el menú ja et
+    demana que passis a Warp. 2: que el menú calli la frase quan no sobren terminals, com l'editor; seria un plural nou en
+    les 10 llengües. **Recomanació: la 1** per ara, perquè és un cas rar i, passat el minut, el menú ja demana passar a
+    Warp; la 2, només si es fa alhora que el text nou d'aquesta mateixa d. No s'ha canviat res.
 - **D9. Més control per pestanya.** Splits i panes, `--remote-control <nom>`, comandes prèvies, color.
 - **D10. Com fem servir «el CLI de Warp»** (R8). Cap CLI de Warp no llista ni obre pestanyes: `oz` no ho fa,
   i `warpctrl` només és a les versions internes de Warp i no executa comandes (vegeu `fets-verificats.md`).

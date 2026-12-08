@@ -618,7 +618,8 @@ En David surt de l'app i demana empaquetar-la i obrir-la. Mostreig de `warp-rest
 - **Refresc dels 5 min:** `true` durant 6 mostres (6 s), després `false`, i 156 s seguits a `false`. El WAL canvia.
 - **La foto quadra:** tantes pestanyes i panes a la base com terminals vius als processos, tots amb Claude.
 - **No s'obre ni es tanca cap finestra.**
-- **El registre de l'app no diu res** si el refresc va bé: `Registre.refresc` només escriu avisos i errors.
+- **El registre de l'app no diu res** si el refresc va bé: `Registre.refresc` només escriu avisos i errors. (Fins a la 1.0.7; la
+  1.0.8 hi escriu una línia al final de cada refresc que ha esperat: voltes, si la foto ha canviat, panes, terminals i si quadra.)
 - No s'ha provat: «Torna a llegir Warp» des del menú, ni Warp tancat, ni l'eco del núvol durant hores.
 
 ## Proves reals de la 0.26.0 (06/11/2026)
@@ -858,7 +859,8 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
   text llarg del permís no s'ha vist a l'app.
 - **La posada al dia va trigar una estona sense cap senyal a l'editor:** l'autor va afegir una pestanya a Warp, va fer «Actualitza
   l'estat de Warp» des de l'editor i no va veure cap canvi (la llista seguia amb 9 pestanyes); una estona després va sortir el bàner.
-  Amb Warp obert, el refresc activa la restauració i espera que Warp desi, de 5 a 30 s (D19); el bàner d'abans es treu en començar,
+  Amb Warp obert, el refresc activa la restauració i espera que Warp desi, de 5 a 30 s (D19; Warp només desa si algú el toca:
+  07/12/2026, més avall); el bàner d'abans es treu en començar,
   i l'editor no ensenyava res fins al resultat. D'aquí la 1.0.7 (`docs/disseny.md`, secció 7, «Posar al dia amb Warp»).
 - **El registre només en tenia el final:** «1 finestres canviades (0 noves), 1 lligams, 0 notes», a les 10:21:01; ni l'inici ni
   quant havia durat. La 1.0.7 hi afegeix «l'ordre comença» i «l'ordre acaba en … s».
@@ -907,7 +909,8 @@ blanc. Reproduït fora de la pantalla, sempre igual, i corregit a la 1.0.6 (`doc
 
 Només lectura: el registre de l'app, `~/Library/Logs/warp.log` (hores en UTC; comença el 14/11/2026), `warp.sqlite` amb
 `?mode=ro`, `warp-launch llegeix --json`, `ps`, i el codi públic de `warpdotdev/warp` (`master`, commit `2b2ed236`, de
-l'11/11/2026: l'etiqueta de la versió instal·lada no és pública). Res executat a Warp ni a l'app.
+l'11/11/2026: l'etiqueta de la versió instal·lada no és pública). Res executat a Warp ni a l'app per cap agent: la prova del
+gest de les 13:20, al final, la fa l'autor.
 
 - **El que va veure l'autor:** «Actualitza l'estat de Warp» dues vegades seguides (12:13:40 i 12:14:29) i el bàner «Warp no ha
   desat les finestres a temps: la configuració no s'ha canviat. Si acabes de tancar alguna pestanya o finestra a Warp, espera
@@ -942,16 +945,61 @@ l'11/11/2026: l'etiqueta de la versió instal·lada no és pública). Res execut
   En un refresc de 32 s, de l'ordre de l'1 % de probabilitat que hi caigui: no s'hi pot basar res.
 - **`save_app` mira l'ajust a cada crida i escriu de seguida** (`workspace/global_actions.rs`; `persistence/sqlite.rs`: un fil
   que escriu la foto en una transacció, sense retard). Un desat fet abans d'activar l'ajust no escriu res: **l'ordre bo és
-  primer «Actualitza l'estat de Warp» i, mentre llegeix, passar a Warp o canviar-hi de finestra.** `avisFinestresAntigues` ho
-  diu al revés («canvia de finestra a Warp i fes…»).
+  primer «Actualitza l'estat de Warp» i, mentre l'app llegeix, passar a Warp o canviar-hi de finestra.** Fins a la 1.0.7,
+  `avisFinestresAntigues` ho deia al revés («canvia de finestra a Warp i fes…»); corregit a la 1.0.8.
 - **El consell del bàner no era d'aquest cas:** `tancadaFaPoc` és només «més terminals vius que panes a la foto» (56 > 49), i
-  aquell dia no s'havia tancat cap pestanya (cap `CloseTab` al registre de Warp). El cicle guarda la foto d'abans
-  (`fotoFinestres`) però no diu enlloc si Warp ha desat durant l'espera.
+  aquell dia no s'havia tancat cap pestanya (cap `CloseTab` al registre de Warp). A la 1.0.7, el cicle guarda la foto d'abans
+  (`fotoFinestres`) però no diu enlloc si Warp ha desat durant l'espera; des de la 1.0.8, `LecturaWarp.fotoSenseCanvis`.
 - **Des de fora no hi ha cap manera neta de fer desar Warp Stable** (codi llegit, res executat): activar-lo el fa desar però li
   dona el focus; els URL `warp://` obren alguna cosa o roben el focus; no té AppleScript, notificacions entre apps ni control
   local (`warpctrl` només és a les compilacions internes); moure una finestra per Accessibilitat demanaria un permís nou.
-- **No provat:** que passar a Warp durant l'espera faci acabar bé l'ordre. Surt dels 4 refrescs llargs i del codi públic, que no
-  és exactament la versió instal·lada.
+- **Provat per l'autor (07/12/2026, 13:20, 1.0.7): passar a Warp durant l'espera fa acabar bé l'ordre.** «Actualitza l'estat
+  de Warp» des de l'editor i, tot seguit, un clic a una finestra de Warp. L'autor: «Ara he fet la prova i si ha funcionat.»
+  Llegit després (només lectura: el registre de l'app, el de Warp, la base i els terminals vius):
+  - **Registre de l'app:** «l'ordre comença» a les 13:20:23,28; «2 finestres canviades (0 noves), 2 lligams, 0 notes»;
+    «l'ordre acaba en 2.4 s».
+  - **Registre de Warp (UTC):** «application did become active» i `save_app` a les 12:20:24Z; `RestoreSession` a `true` a
+    les 12:20:24Z i a `false` a les 12:20:26Z. Uns 2 s activat, contra els 32 i 33 s dels dos intents del migdia.
+  - **Després, la foto quadra:** la base té 5 finestres i 56 panes, i hi ha 56 terminals vius (abans, 4 finestres i 49
+    panes).
+  - **Per què 2,4 s i no 5:** amb la foto canviada i quadrant amb els terminals, el cicle surt de seguida; `segonsMinim`
+    (5 s) només compta quan la foto quadra sense haver canviat (`RefrescWarp.cicle`, codi llegit).
+  - **És un sol cas,** amb l'editor al davant: Warp no era l'app activa, i el clic l'hi fa passar. Ja no surt només dels 4
+    refrescs llargs i del codi públic: és la versió instal·lada. **No provat:** l'ordre des del menú de la icona amb Warp
+    ja al davant (canviar-hi de finestra, o una tecla modificadora sola), ni res de la 1.0.8 a l'app.
+
+**Per a la 1.0.8 (07/12/2026; codi llegit i mesures, res vist a l'app ni a Warp):**
+
+- **El text nou del bàner de progrés hi cap en les 10 llengües:** «Llegint Warp…» i «Fes clic a una finestra de Warp.», a 92 i
+  a 88 pt d'ample (la més alta de les dues; `NSAttributedString.boundingRect`, lletra del sistema de 13 pt, un programa a
+  part amb els textos del repo, com `AmpladesTests`): 50 pt en coreà; 66 en català, anglès, alemany i xinès; 82 en castellà,
+  francès, italià, portuguès i japonès. El límit és 112. En català, el títol fa una línia i el gest, tres.
+  **Des de la revisió del mateix dia, és el cas pitjor** (codi llegit): la línia del gest ja no hi és tota l'estona, només
+  quan l'espera del refresc porta 2 voltes i fins que s'acaba (`RefrescWarp.demanaGest`, pel temps mort de més amunt);
+  abans i després, el bàner només diu «Llegint Warp…».
+- **Les dues segones línies juntes no hi caben:** amb el títol, el gest i «Pot trigar fins a uns 30 s.» (el text de la 1.0.7,
+  de l'historial), la mateixa mesura dona 100 pt en català, xinès i coreà; 116 en anglès, alemany i portuguès; 132 en castellà,
+  italià i japonès; i 148 en francès. En 7 de les 10 llengües passa dels 112 i el bàner es desplaçaria.
+- **La foto pot canviar sense cap desat de finestres** (codi llegit, no vist): amb l'ajust activat, Warp desa el bloc de cada
+  ordre que acaba (`ModelEvent::SaveBlock`, `app/src/pane_group/pane/terminal_pane.rs`, el mateix commit `2b2ed236`), sense
+  passar per `save_app`. Per a un pane que la base té a la carpeta d'inici, l'app en treu la carpeta de `blocks.pwd`
+  (`Lector`, `LectorWarp`), i la carpeta és a `fotoFinestres`: una ordre que acaba en un altre directori durant el refresc
+  canvia la foto.
+- **Amb cap finestra visible, el clic a la icona de Warp al Dock n'obre una de nova** (codi llegit, no vist):
+  `applicationShouldHandleReopen`, a `crates/warpui/src/platform/mac/objc/app.m`, crida `warp_app_new_window` si
+  `hasVisibleWindows` és fals. Les finestres minimitzades no compten com a visibles (documentació d'AppKit, de memòria: no
+  comprovat). No s'ha mirat què passa amb Warp amagat (⌘H) o en un altre escriptori.
+- **Els textos, comptats:** 701 claus a `Localizable.strings` i 66 a `Localizable.stringsdict`, iguals en les 10 llengües
+  (`grep` i `plutil`); abans del canvi, 699 i 65. Tornats a comptar després de la revisió del mateix dia: els mateixos (dues
+  claus hi canvien de text, «mentre llegeix» per «mentre l'app llegeix», i cap de nova).
+- **L'avís del menú de la icona, que va en una sola línia, és molt ample** (mesurat després de la revisió i del repàs de les
+  traduccions, l'última vegada el 08/12/2026; el text sol, sense la icona ni les vores de l'ítem:
+  `NSString.size(withAttributes:)` amb `NSFont.menuFont(ofSize: 0)`, que dona la lletra del sistema de 13 pt; un programa a
+  part amb els `.stringsdict` del repo, amb 49 pestanyes i 56 terminals). La variant «Warp no ha desat» i la de «Warp ha
+  desat», en punts: català, 1.045 i 1.257; anglès, 1.111 i 1.075; castellà, 1.159 i 1.305; francès, 1.237 i 1.363; alemany,
+  1.316 i 1.436; italià, 1.137 i 1.216; portuguès, 1.085 i 1.228; japonès, 1.316 i 1.239; xinès, 836 i 850; coreà, 1.061 i
+  949. El text alemany de la 1.0.7 (de l'historial), 1.114. No s'ha vist a l'app què en fa macOS quan l'ítem no hi cap a la
+  pantalla.
 
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 

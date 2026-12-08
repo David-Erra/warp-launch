@@ -184,8 +184,10 @@ Warp torni a obrir les seves finestres en arrencar, torna a activar l'ajust a la
   de Warp. Una finestra de Warp que no és de cap de la configuració s'afegeix al final, amb el nom de la carpeta, excepte si
   només té pestanyes a la carpeta d'inici sense Claude (la que Warp obre en arrencar). Els noms de les finestres es
   conserven, i les tancades queden igual (una pestanya seva que l'app sap segur que ara és en una altra finestra de Warp hi
-  passa). No toca res amb Warp tancat, si la foto de Warp pot ser antiga, amb un full obert o amb una configuració de prova:
-  l'editor diu per què. Es desfà amb ⌘Z, o amb la còpia que fa abans de desar (a `~/.config/warp-launch/copies/`).
+  passa). Warp només desa les finestres quan hi fas alguna cosa: després de triar l'ordre, quan l'app t'ho demani (des de la
+  1.0.8), fes clic a una finestra de Warp. No toca res amb Warp tancat, si la foto de Warp pot ser antiga, amb un full obert
+  o amb una configuració de prova: l'editor diu per què. Es desfà amb ⌘Z, o amb la còpia que fa abans de desar (a
+  `~/.config/warp-launch/copies/`).
 - **Les feines en segon pla de Claude:** tancar Warp pot deixar-les a mitges, i reobrir les pestanyes no les fa continuar.
 - **Ordre de Claude per defecte:** a les configuracions noves, Claude s'obre sense saltar els permisos (`claude`, continuant
   la conversa). «Salta els permisos», l'esforç i «Ultracode» es trien a la Configuració (⌘,) › «Pestanyes noves», o per

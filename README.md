@@ -195,9 +195,10 @@ windows when it starts, turn the setting back on in Warp's settings.
   opened there come in (as when importing), the ones you closed there go out, and they follow Warp's order. A Warp window that
   isn't any of the configuration's is added at the end, named after its folder, unless it only has tabs in your home folder
   without Claude (the one Warp opens when it starts). Window names are kept, and closed windows stay the same (a tab of theirs
-  that the app knows for sure is now in another Warp window moves there). It doesn't change anything with Warp closed, if
-  Warp's snapshot may be old, with a sheet open or with a test configuration: the editor says why. Undo it with ⌘Z, or with
-  the copy it makes before saving (in `~/.config/warp-launch/copies/`).
+  that the app knows for sure is now in another Warp window moves there). Warp only saves its windows when you do something
+  in it: after choosing the command, when the app asks for it (since 1.0.8), click a Warp window. It doesn't change anything
+  with Warp closed, if Warp's snapshot may be old, with a sheet open or with a test configuration: the editor says why. Undo
+  it with ⌘Z, or with the copy it makes before saving (in `~/.config/warp-launch/copies/`).
 - **Claude's background jobs:** quitting Warp can leave them half done, and reopening the tabs doesn't resume them.
 - **Default Claude command:** in new configurations, Claude opens without skipping permissions (`claude`, continuing the
   conversation). “Skip permissions”, the effort and “Ultracode” are chosen in Settings (⌘,) › “New Tabs”, or per tab in the
