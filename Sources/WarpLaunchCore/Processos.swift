@@ -18,6 +18,19 @@ public struct InfoProces: Sendable, Equatable {
         let primer = argv.first.map { ($0 as NSString).lastPathComponent }
         return primer == "claude" || executable.contains("/claude")
     }
+
+    /// El nom exacte del fitxer de l'`argv[0]` o de l'executable és `codex` (1.1.0). No n'hi ha prou que la ruta contingui
+    /// `/codex`: `codex-code-mode-host` hi és a `…/bin/codex-code-mode-host` (docs/fets-verificats.md, «Codex»).
+    var esBinariCodex: Bool {
+        argv.first.map { ($0 as NSString).lastPathComponent } == "codex"
+            || (executable as NSString).lastPathComponent == "codex"
+    }
+
+    /// Un Codex amb la interfície interactiva d'una conversa (`OpcionsCodex.interactiu`): sense subordre, `resume` o `fork`.
+    /// `codex app-server`, `codex exec`, `codex mcp`… no són cap pestanya de Codex.
+    public var esCodex: Bool {
+        esBinariCodex && OpcionsCodex.analitza(argv).interactiu
+    }
 }
 
 /// Quan va començar un procés (`p_starttime`), en segons i microsegons des de 1970. No canvia amb `exec`. Amb el pid,
@@ -119,8 +132,37 @@ extension FontProcessos {
                     terminal.conversa = OpcionsClaude.analitza(info.argv).repren
                 }
             }
+            if let codex = codexDelTerminal(shell, arbre: arbre) {
+                terminal.codex = true
+                terminal.pidCodex = codex.pid
+                terminal.conversaCodex = OpcionsCodex.analitza(codex.info.argv).repren
+            }
             return terminal
         }
+    }
+}
+
+extension FontProcessos {
+    /// Quants nivells per sota del shell es busca Codex (1.1.0): instal·lat amb npm, el shell obre `node`, i aquest, el
+    /// binari `codex` (shell → `node` → `codex`); amb un nivell de marge.
+    static var nivellsCodex: Int { 3 }
+
+    /// El primer Codex interactiu (`InfoProces.esCodex`) entre els descendents del shell, fins a `nivellsCodex` nivells, del
+    /// nivell més proper al més llunyà i, dins de cada nivell, pel pid. No baixa per dins d'un `claude` ni d'un `codex`: el
+    /// que hi corre és seu (les ordres que executa), no de la pestanya.
+    func codexDelTerminal(_ shell: Int32, arbre: [Int32: [Int32]]) -> (pid: Int32, info: InfoProces)? {
+        var nivell = (arbre[shell] ?? []).sorted()
+        for _ in 0..<Self.nivellsCodex {
+            var seguent: [Int32] = []
+            for pid in nivell {
+                guard let info = proces(pid) else { continue }
+                if info.esCodex { return (pid, info) }
+                if info.esClaude || info.esBinariCodex { continue }
+                seguent += arbre[pid] ?? []
+            }
+            nivell = seguent.sorted()
+        }
+        return nil
     }
 }
 

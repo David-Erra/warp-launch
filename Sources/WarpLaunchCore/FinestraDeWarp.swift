@@ -20,7 +20,7 @@ public enum FinestraDeWarp {
     /// Els shells que es poden acabar, pel nom de l'executable (a més del de l'usuari, `SHELL`).
     public static let shells: Set<String> = ["zsh", "bash", "fish", "sh"]
     /// Mai aquests, encara que siguin el «shell» de l'usuari.
-    static let mai: Set<String> = ["claude", "node"]
+    static let mai: Set<String> = ["claude", "node", "codex"]
 
     /// Què se sap de l'acció, quan s'han acabat d'obrir totes les finestres.
     public struct Context: Equatable, Sendable {
@@ -162,10 +162,11 @@ public enum FinestraDeWarp {
                        dubte: aLInici ? "alguna pestanya de l'app és a la carpeta d'inici, com la de Warp" : nil)
     }
 
-    /// Si l'executable és un shell: el de l'usuari (`SHELL`) o un de `shells`, i mai `claude` ni `node`.
+    /// Si l'executable és un shell: el de l'usuari (`SHELL`) o un de `shells`, i mai `claude`, `node` ni `codex` (1.1.0).
     static func esShell(_ executable: String, usuari: String?) -> Bool {
         let nom = (executable as NSString).lastPathComponent
-        guard !mai.contains(nom), !executable.contains("/claude"), !executable.contains("/node") else { return false }
+        guard !mai.contains(nom), !executable.contains("/claude"), !executable.contains("/node"),
+              !executable.contains("/codex") else { return false }
         return shells.contains(nom) || (usuari.map { !$0.isEmpty && $0 == executable } ?? false)
     }
 

@@ -87,6 +87,93 @@ private func id(_ n: Int) -> UUID { UUID(uuidString: String(format: "00000000-00
         #expect(terminals.last?.shell == nil)
     }
 
+    /// 1.1.0: un Codex interactiu fill del shell (la forma real, 12/12/2026: `codex --yolo`, fill directe de `-zsh`), amb la
+    /// conversa de `resume <id>` i el seu pid. La marca i el pane, com amb Claude, del fill directe.
+    @Test func unCodexFillDelShell() {
+        var p = ProcessosFalsos.ambWarp()
+        p.codex(101, argv: ["codex", "--yolo"], uuid: uuidDeProva("a"), entorn: [OrdreClaude.variableMarca: id(1).uuidString])
+        p.carpetes[1101] = "/x/t1"
+        p.codex(102, argv: ["codex", "resume", "--dangerously-bypass-approvals-and-sandbox", "conv-1"], uuid: uuidDeProva("b"))
+        #expect(p.terminalsDeWarp(executable: ProcessosFalsos.executableWarp) == [
+            TerminalViu(pid: 1101, carpeta: "/x/t1", pane: uuidDeProva("a"), marca: id(1), codex: true, pidCodex: 101),
+            TerminalViu(pid: 1102, pane: uuidDeProva("b"), codex: true, conversaCodex: "conv-1", pidCodex: 102),
+        ])
+    }
+
+    /// Instal·lat amb npm: el shell obre `node`, i `node`, el binari `codex` (2 nivells). El `node` no és Codex, encara que
+    /// porti la ruta de `codex` com a argument.
+    @Test func unCodexDeNpm() {
+        var p = ProcessosFalsos.ambWarp()
+        p.processos[1101] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), 50)
+        p.processos[101] = (InfoProces(executable: "/usr/local/bin/node", argv: ["node", "/usr/local/bin/codex", "resume", "c-2"],
+                                       entorn: ["WARP_TERMINAL_SESSION_UUID": uuidDeProva("a")]), 1101)
+        p.processos[201] = (InfoProces(executable: "/usr/local/lib/node_modules/@openai/codex/vendor/codex/codex",
+                                       argv: ["/usr/local/lib/node_modules/@openai/codex/vendor/codex/codex", "resume", "c-2"]), 101)
+        #expect(p.terminalsDeWarp(executable: ProcessosFalsos.executableWarp) == [
+            TerminalViu(pid: 1101, pane: uuidDeProva("a"), codex: true, conversaCodex: "c-2", pidCodex: 201),
+        ])
+    }
+
+    /// Fins a 3 nivells per sota del shell, i no més avall.
+    @Test func fins3Nivells() {
+        func cadena(_ nivells: Int) -> ProcessosFalsos {
+            var p = ProcessosFalsos.ambWarp()
+            p.processos[1101] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), 50)
+            var pare: Int32 = 1101
+            for n in 1..<nivells {
+                p.processos[Int32(200 + n)] = (InfoProces(executable: "/bin/sh", argv: ["sh"]), pare)
+                pare = Int32(200 + n)
+            }
+            p.processos[300] = (InfoProces(executable: "/x/bin/codex", argv: ["codex"]), pare)
+            return p
+        }
+        #expect(cadena(3).terminalsDeWarp(executable: ProcessosFalsos.executableWarp).map(\.pidCodex) == [300])
+        #expect(cadena(4).terminalsDeWarp(executable: ProcessosFalsos.executableWarp).map(\.codex) == [false])
+    }
+
+    /// No són cap pestanya de Codex: les subordres que no obren cap conversa (`app-server`, `exec`), un procés que no es diu
+    /// exactament `codex` (`codex-code-mode-host`, a `…/bin/`), i un Codex que penja d'un Claude o d'un altre Codex (és seu).
+    @Test func elsQueNoSonCodex() {
+        var p = ProcessosFalsos.ambWarp()
+        p.codex(101, argv: ["codex", "app-server"], uuid: nil)
+        p.codex(102, argv: ["codex", "exec", "fes-ho"], uuid: nil)
+        p.processos[1103] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), 50)
+        p.processos[103] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex-code-mode-host",
+                                       argv: ["/Users/prova/.codex/packages/standalone/current/bin/codex-code-mode-host"]), 1103)
+        p.claude(104, argv: ["claude"], uuid: nil)
+        p.processos[204] = (InfoProces(executable: "/bin/zsh", argv: ["zsh", "-c", "codex"]), 104)
+        p.processos[304] = (InfoProces(executable: "/x/bin/codex", argv: ["codex"]), 204)
+        // Un Codex que no és interactiu (un `exec`) tampoc no és pare de cap pestanya de Codex.
+        p.codex(105, argv: ["codex", "exec", "fes-ho"], uuid: nil)
+        p.processos[205] = (InfoProces(executable: "/x/bin/codex", argv: ["codex"]), 105)
+        let terminals = p.terminalsDeWarp(executable: ProcessosFalsos.executableWarp)
+        #expect(terminals.map(\.pid) == [1101, 1102, 1103, 1104, 1105])
+        #expect(terminals.allSatisfy { !$0.codex && $0.pidCodex == nil && $0.conversaCodex == nil })
+        #expect(terminals.map(\.claude) == [false, false, false, true, false])
+    }
+
+    /// L'executable compta pel seu nom exacte, tant a l'`argv[0]` com a la ruta (un enllaç com `~/.local/bin/codex`).
+    @Test func elNomExacte() {
+        #expect(InfoProces(executable: "/x/standalone/current/bin/codex", argv: ["codex", "--yolo"]).esCodex)
+        #expect(InfoProces(executable: "/x/bin/codex", argv: ["/x/bin/codex"]).esCodex)
+        #expect(InfoProces(executable: "/x/bin/alguna-cosa", argv: ["/Users/prova/.local/bin/codex"]).esCodex)
+        #expect(!InfoProces(executable: "/x/bin/codex-code-mode-host", argv: ["codex-code-mode-host"]).esCodex)
+        #expect(!InfoProces(executable: "/x/codex/bin/zsh", argv: ["-zsh"]).esCodex)
+        #expect(!InfoProces(executable: "/usr/local/bin/node", argv: ["node", "/usr/local/bin/codex"]).esCodex)
+        #expect(!InfoProces(executable: "/x/bin/codex", argv: ["codex", "app-server"]).esCodex)
+    }
+
+    /// El JSON de `llegeix --json`: sense Codex, igual que abans de la 1.1.0, i un d'abans es llegeix.
+    @Test func elJSONSenseCodexNoCanvia() throws {
+        let codificador = JSONEncoder()
+        codificador.outputFormatting = [.sortedKeys]
+        let sense = TerminalViu(pid: 7, carpeta: "/x", claude: true)
+        #expect(String(decoding: try codificador.encode(sense), as: UTF8.self) == #"{"carpeta":"\/x","claude":true,"pid":7}"#)
+        #expect(try JSONDecoder().decode(TerminalViu.self, from: Data(#"{"pid":7,"claude":false}"#.utf8)) == TerminalViu(pid: 7))
+        let amb = TerminalViu(pid: 8, codex: true, conversaCodex: "c", pidCodex: 9)
+        #expect(try JSONDecoder().decode(TerminalViu.self, from: codificador.encode(amb)) == amb)
+    }
+
     /// Una marca que no és un UUID no és cap marca.
     @Test func unaMarcaEstranyaNoCompta() {
         var p = ProcessosFalsos.ambWarp()

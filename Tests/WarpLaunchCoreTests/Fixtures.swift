@@ -158,6 +158,19 @@ struct ProcessosFalsos: FontProcessos {
     }
 }
 
+extension ProcessosFalsos {
+    /// Un `codex` amb el seu shell (1.1.0), com `claude`: el binari de la instal·lació autònoma, fill directe del shell.
+    mutating func codex(_ pid: Int32, argv: [String], uuid: String?, dinsDeWarp: Bool = true,
+                        entorn mesEntorn: [String: String] = [:]) {
+        let shell = pid + 1000
+        processos[shell] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), dinsDeWarp ? 50 : 60)
+        var entorn = mesEntorn
+        if let uuid { entorn["WARP_TERMINAL_SESSION_UUID"] = uuid }
+        processos[pid] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex",
+                                     argv: argv, entorn: entorn), shell)
+    }
+}
+
 /// Escriu un fitxer de sessió de Claude com els de `~/.claude/sessions/<pid>.json`.
 func escriuSessio(a carpeta: URL, pid: Int32, sessionId: String, cwd: String, kind: String = "interactive",
                   nom: String? = nil, iniciadaMs: Double = 1_793_700_000_000) throws {

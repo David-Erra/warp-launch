@@ -78,15 +78,32 @@ private func acabat(_ pestanyes: [PestanyaAObrir], estat: Llancament.Estat = .co
         #expect(esperat.encaraEs(p))
     }
 
-    /// El shell de l'usuari compta, encara que no sigui de la llista; `claude` i `node`, mai, ni com a shell de l'usuari.
+    /// El shell de l'usuari compta, encara que no sigui de la llista; `claude`, `node` i `codex`, mai, ni com a shell de l'usuari.
     @Test(arguments: [("/opt/homebrew/bin/nu", "/opt/homebrew/bin/nu", true), ("/opt/homebrew/bin/nu", "/bin/zsh", false),
                       ("/bin/bash", nil, true), ("/opt/homebrew/bin/fish", nil, true), ("/bin/sh", nil, true),
                       ("/usr/local/bin/node", "/usr/local/bin/node", false),
                       ("/Users/prova/.local/bin/claude", "/Users/prova/.local/bin/claude", false),
-                      ("/Users/prova/.local/share/claude/versions/zsh", nil, false)] as [(String, String?, Bool)])
+                      ("/Users/prova/.local/share/claude/versions/zsh", nil, false),
+                      // 1.1.0: `codex` tampoc, ni com a shell de l'usuari, ni res de dins d'una carpeta de Codex.
+                      ("/Users/prova/.local/bin/codex", "/Users/prova/.local/bin/codex", false),
+                      ("/Users/prova/.codex/packages/standalone/current/bin/codex", nil, false),
+                      ("/Users/prova/.local/share/codex/bin/zsh", nil, false)] as [(String, String?, Bool)])
     func lExecutableHaDeSerUnShell(executable: String, usuari: String?, tanca: Bool) {
         let d = tria(processos(executable: executable), shellUsuari: usuari)
         #expect(tanca ? d == .acaba(FinestraDeWarp.Candidat(pid: 102, pare: 50, inici: hora(1.5), carpeta: inici)) : esDubte(d))
+    }
+
+    /// 1.1.0: un shell a l'inici amb un Codex (una pestanya de Codex feta a mà, o la de Warp on s'hi ha obert Codex) té un
+    /// fill: no es tanca, tant si Codex és fill directe com si hi penja a través de `node`.
+    @Test func unShellAmbCodexNoEsTanca() {
+        var p = processos()
+        p.processos[202] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex",
+                                       argv: ["codex", "--yolo"]), 102)
+        #expect(esDubte(tria(p)))
+        var q = processos()
+        q.processos[202] = (InfoProces(executable: "/usr/local/bin/node", argv: ["node", "/usr/local/bin/codex"]), 102)
+        q.processos[203] = (InfoProces(executable: "/x/vendor/codex/codex", argv: ["/x/vendor/codex/codex"]), 202)
+        #expect(esDubte(tria(q)))
     }
 
     /// Dos shells desconeguts (una pestanya feta a mà): no es tanca res.

@@ -105,9 +105,17 @@ public struct TerminalViu: Codable, Sendable, Equatable {
     public var conversa: String?
     /// L'hora d'inici del shell (0.34.0), si s'ha pogut llegir: amb el pid, el reconeix encara que no tingui cap fill.
     public var inici: IniciProces?
+    /// Hi corre un Codex interactiu (1.1.0, `InfoProces.esCodex`), fill del shell o fins a 3 nivells per sota
+    /// (`FontProcessos.codexDelTerminal`).
+    public var codex: Bool
+    /// La conversa que li han dit que reprengui (`codex resume <id>`, `OpcionsCodex.repren`), si n'hi ha cap.
+    public var conversaCodex: String?
+    /// El pid del Codex.
+    public var pidCodex: Int32?
 
     public init(pid: Int32, carpeta: String? = nil, pane: String? = nil, marca: UUID? = nil, claude: Bool = false,
-                conversa: String? = nil, inici: IniciProces? = nil) {
+                conversa: String? = nil, inici: IniciProces? = nil, codex: Bool = false, conversaCodex: String? = nil,
+                pidCodex: Int32? = nil) {
         self.pid = pid
         self.carpeta = carpeta
         self.pane = pane
@@ -115,6 +123,43 @@ public struct TerminalViu: Codable, Sendable, Equatable {
         self.claude = claude
         self.conversa = conversa
         self.inici = inici
+        self.codex = codex
+        self.conversaCodex = conversaCodex
+        self.pidCodex = pidCodex
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case pid, carpeta, pane, marca, claude, conversa, inici, codex, conversaCodex, pidCodex
+    }
+
+    /// Els camps de Codex són opcionals al JSON (`warp-launch llegeix --json`): un JSON d'abans de la 1.1.0 es llegeix, i
+    /// sense Codex s'escriu igual que abans.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        pid = try c.decode(Int32.self, forKey: .pid)
+        carpeta = try c.decodeIfPresent(String.self, forKey: .carpeta)
+        pane = try c.decodeIfPresent(String.self, forKey: .pane)
+        marca = try c.decodeIfPresent(UUID.self, forKey: .marca)
+        claude = try c.decode(Bool.self, forKey: .claude)
+        conversa = try c.decodeIfPresent(String.self, forKey: .conversa)
+        inici = try c.decodeIfPresent(IniciProces.self, forKey: .inici)
+        codex = try c.decodeIfPresent(Bool.self, forKey: .codex) ?? false
+        conversaCodex = try c.decodeIfPresent(String.self, forKey: .conversaCodex)
+        pidCodex = try c.decodeIfPresent(Int32.self, forKey: .pidCodex)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(pid, forKey: .pid)
+        try c.encodeIfPresent(carpeta, forKey: .carpeta)
+        try c.encodeIfPresent(pane, forKey: .pane)
+        try c.encodeIfPresent(marca, forKey: .marca)
+        try c.encode(claude, forKey: .claude)
+        try c.encodeIfPresent(conversa, forKey: .conversa)
+        try c.encodeIfPresent(inici, forKey: .inici)
+        if codex { try c.encode(codex, forKey: .codex) }
+        try c.encodeIfPresent(conversaCodex, forKey: .conversaCodex)
+        try c.encodeIfPresent(pidCodex, forKey: .pidCodex)
     }
 
     /// El pid i l'hora d'inici del shell, com es desen a `estat.json` (`VincleEstat.shell`); `nil` sense l'hora.
