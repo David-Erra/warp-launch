@@ -153,7 +153,7 @@ public final class FullImportacio {
         mode == .crea ? t("Crea") : t("Substitueix")
     }
 
-    /// Les xifres, una per línia: finestres i pestanyes, amb Claude, sense, i quantes salten els permisos. Les pestanyes
+    /// Les xifres, una per línia: finestres i pestanyes, amb Claude, amb Codex, sense, i quantes salten els permisos. Les pestanyes
     /// que no tenien Claude obert queden només terminal (D-P5a; també en tornar a importar, 09/11/2026).
     public var xifres: [String] {
         guard let importacio else { return [] }
@@ -161,6 +161,8 @@ public final class FullImportacio {
         let ambClaude = resum.ambSessio
         var linies = [t("\(resum.finestres) finestres · \(resum.pestanyes) pestanyes")]
         linies.append(ambClaude == 0 ? t("0 amb Claude") : t("\(ambClaude) amb Claude, amb l'ordre de la seva sessió"))
+        // Les de Codex (1.1.7), només si n'hi ha cap: sense, les xifres són les d'abans.
+        if resum.ambCodex > 0 { linies.append(t("\(resum.ambCodex) amb Codex")) }
         if resum.senseClaude > 0 {
             let aInici = importacio.compta(.carpetaInici)
             let perdudes = importacio.compta(.carpetaNoExisteix)

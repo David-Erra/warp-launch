@@ -20,7 +20,7 @@ import Foundation
 ///   ordre; si no en són tantes com tantes, cap.
 public enum LligamWarp {
     public enum Criteri: Int, Sendable, Comparable, CaseIterable {
-        /// El Claude viu del pane té la conversa que recorda la pestanya.
+        /// El Claude viu del pane té la conversa que recorda la pestanya (o el Codex viu, la de Codex, 1.1.7).
         case conversa
         /// El mateix títol i la mateixa carpeta.
         case titolICarpeta
@@ -48,6 +48,8 @@ public enum LligamWarp {
         public var pane: String
         /// El Claude viu del pane: en dona la conversa.
         public var claude: SessioClaude?
+        /// El Codex viu del pane (1.1.7), si no hi ha Claude: en dona la conversa de Codex.
+        public var codex: SessioCodex? = nil
 
         public var id: UUID { pestanya.id }
     }
@@ -90,15 +92,17 @@ public enum LligamWarp {
         /// Els lligams per desar (`ActualitzaEstat.lliga`), sense les parelles `excepte` (les que s'han desmarcat).
         public func vincles(excepte: Set<UUID> = []) -> [UUID: VincleImportat] {
             Dictionary(uniqueKeysWithValues: parelles.filter { !excepte.contains($0.id) }.map {
-                ($0.id, VincleImportat(pane: $0.pane, sessio: $0.claude?.sessionId, carpetaSessio: $0.claude?.carpeta))
+                ($0.id, VincleImportat(pane: $0.pane, sessio: $0.claude?.sessionId, carpetaSessio: $0.claude?.carpeta,
+                                       sessioCodex: $0.codex?.sessionId, carpetaSessioCodex: $0.codex?.carpeta))
             })
         }
     }
 
     // MARK: - El càlcul
 
-    /// Una pestanya de Warp, com la veu la importació: el pane del Claude o, si no n'hi ha, el primer; la carpeta del
-    /// Claude si el pane és a la d'inici; i, sense títol, el nom de la carpeta (`Importador.titol`).
+    /// Una pestanya de Warp, com la veu la importació: el pane del Claude o del Codex (1.1.7) o, si no n'hi ha, el primer
+    /// (`Importador.principal`); la carpeta de l'agent si el pane és a la d'inici; i, sense títol, el nom de la carpeta
+    /// (`Importador.titol`).
     private struct DeWarp {
         var numero: Int
         var titol: String?
@@ -133,13 +137,14 @@ public enum LligamWarp {
         var perPane: [String: Int] = [:]
         for f in lectura.finestres {
             for p in f.pestanyes {
-                guard let principal = p.panes.first(where: { $0.claude != nil }) ?? p.panes.first else { continue }
+                guard let principal = Importador.principal(p) else { continue }
                 let titol = p.titol.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-                let carpeta = principal.carpeta == inici ? principal.claude?.carpeta ?? inici : principal.carpeta
+                let carpetaAgent = principal.claude?.carpeta ?? principal.codex?.carpeta
+                let carpeta = principal.carpeta == inici ? carpetaAgent ?? inici : principal.carpeta
                 let darrer = (carpeta as NSString).lastPathComponent
                 let perDefecte = carpeta == inici || darrer.isEmpty || darrer == "/" ? nil : darrer
                 let alternativa: (carpeta: String, clau: String?)? = {
-                    guard let c = principal.claude?.carpeta, c != inici, c != carpeta else { return nil }
+                    guard let c = carpetaAgent, c != inici, c != carpeta else { return nil }
                     let d = (c as NSString).lastPathComponent
                     return (c, (titol ?? (d.isEmpty || d == "/" ? nil : d)).map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
                 }()
@@ -152,7 +157,11 @@ public enum LligamWarp {
         }
         let interactives = lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude)
             + lectura.sessionsSensePestanya
-        let perMarca = Dictionary(interactives.compactMap { s in s.marca.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
+        // Un agent viu amb la marca d'una pestanya: un Claude o, des de la 1.1.7, un Codex.
+        let perMarca = Dictionary(
+            interactives.compactMap { s in s.marca.map { ($0, (dinsDeWarp: s.dinsDeWarp, pane: s.paneUUID)) } }
+                + lectura.totsElsCodex.compactMap { s in s.marca.map { ($0, (dinsDeWarp: s.dinsDeWarp, pane: s.paneUUID)) } },
+            uniquingKeysWith: { a, _ in a })
 
         // Les ja lligades, i les pestanyes de Warp que ocupen.
         var ocupades = Set<Int>()
@@ -161,7 +170,7 @@ public enum LligamWarp {
         for (f, finestra) in configuracio.finestres.enumerated() {
             for pestanya in finestra.pestanyes {
                 if let sessio = perMarca[pestanya.id] {
-                    let i = sessio.dinsDeWarp ? sessio.paneUUID.flatMap { perPane[$0] } : nil
+                    let i = sessio.dinsDeWarp ? sessio.pane.flatMap { perPane[$0] } : nil
                     if let i { ocupades.insert(i) }
                     jaLligades.updateValue(i, forKey: pestanya.id)
                 } else if let pane = estat.pestanyes[pestanya.id]?.pane, let i = perPane[pane] {
@@ -179,21 +188,26 @@ public enum LligamWarp {
         func sense() -> [Pendent] { pendents.filter { triades[$0.pestanya.id] == nil } }
 
         // 1. La conversa que recorda la pestanya, viva en un pane de Warp: es lliga aquell pane (en una pestanya
-        //    dividida, potser no és el principal).
+        //    dividida, potser no és el principal). La de Claude i, des de la 1.1.7, la de Codex, cadascuna amb la seva.
         var perSessio: [String: (Int, PaneLlegit)] = [:]
+        var perSessioCodex: [String: (Int, PaneLlegit)] = [:]
         for f in lectura.finestres {
             for p in f.pestanyes {
                 for pane in p.panes {
-                    if let sessio = pane.claude, let i = perPane[pane.uuid] { perSessio[sessio.sessionId] = (i, pane) }
+                    guard let i = perPane[pane.uuid] else { continue }
+                    if let sessio = pane.claude { perSessio[sessio.sessionId] = (i, pane) }
+                    if let sessio = pane.codex?.sessionId { perSessioCodex[sessio] = (i, pane) }
                 }
             }
         }
         // Dues pestanyes que recorden la mateixa conversa: cap (no se sap quina és).
-        let recordades = pendents.compactMap { p in estat.pestanyes[p.pestanya.id]?.sessio.map { (p, $0) } }
-        let vegades = Dictionary(grouping: recordades, by: \.1).mapValues(\.count)
-        for (p, sessio) in recordades where vegades[sessio] == 1 {
-            if let (i, pane) = perSessio[sessio], lliures.contains(i) {
-                triades[p.pestanya.id] = Triada(warp: i, pane: pane, criteri: .conversa)
+        for (recordada, vives) in [(\VincleEstat.sessio, perSessio), (\VincleEstat.sessioCodex, perSessioCodex)] {
+            let recordades = pendents.compactMap { p in estat.pestanyes[p.pestanya.id]?[keyPath: recordada].map { (p, $0) } }
+            let vegades = Dictionary(grouping: recordades, by: \.1).mapValues(\.count)
+            for (p, sessio) in recordades where vegades[sessio] == 1 && triades[p.pestanya.id] == nil {
+                if let (i, pane) = vives[sessio], lliures.contains(i) {
+                    triades[p.pestanya.id] = Triada(warp: i, pane: pane, criteri: .conversa)
+                }
             }
         }
 
@@ -300,7 +314,8 @@ public enum LligamWarp {
                     let w = warp[triada.warp]
                     parelles.append(Parella(finestra: finestra.nom, pestanya: pestanya, criteri: triada.criteri,
                                             numeroWarp: w.numero, lloc: w.lloc, titolWarp: w.titol,
-                                            carpetaWarp: w.carpeta, pane: triada.pane.uuid, claude: triada.pane.claude))
+                                            carpetaWarp: w.carpeta, pane: triada.pane.uuid, claude: triada.pane.claude,
+                                            codex: triada.pane.claude == nil ? triada.pane.codex : nil))
                     noves.append(pestanya.id)
                     numerosWarp.insert(w.numero)
                 } else if pendents.contains(where: { $0.pestanya.id == pestanya.id && $0.finestra == f }) {

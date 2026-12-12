@@ -20,6 +20,8 @@ public enum Validacio {
             carpetaValida = true
         }
 
+        // Una pestanya de Codex (1.1.7) no té opcions (decisió 3): només els avisos de la carpeta. Ni «Claude és apagat».
+        if pestanya.agent == .codex { return avisos }
         guard pestanya.claude.activat else {
             // Una pestanya importada a `~` o a una carpeta perduda queda sense Claude; quan la carpeta ja és bona, l'app
             // ofereix «Activa Claude», però no l'activa sola (decisió d'en David).
@@ -45,6 +47,27 @@ public enum Validacio {
         }
         guard claude != inici, claude != actual, carpetaExisteix(claude) else { return nil }
         return Avis(.carpetesDiferents(warp: nil, claude: claude, actual: actual))
+    }
+
+    /// L'avís de la carpeta de Codex (1.1.7), com `avisCarpetaDeClaude`: amb la carpeta de l'últim Codex de la pestanya
+    /// (`vincle.carpetaSessioCodex`), i només en una pestanya de Codex.
+    public static func avisCarpetaDeCodex(_ pestanya: Pestanya, vincle: VincleEstat?, carpetaWarp: String?, inici: String,
+                                          carpetaExisteix: (String) -> Bool) -> Avis? {
+        guard pestanya.agent == .codex, let codex = vincle?.carpetaSessioCodex else { return nil }
+        let actual = Rutes.canonica(pestanya.carpeta)
+        if let carpetaWarp, carpetaWarp != codex, carpetaWarp != inici, actual == codex || actual == carpetaWarp {
+            return Avis(.carpetesDiferentsCodex(warp: carpetaWarp, codex: codex, actual: actual))
+        }
+        guard codex != inici, codex != actual, carpetaExisteix(codex) else { return nil }
+        return Avis(.carpetesDiferentsCodex(warp: nil, codex: codex, actual: actual))
+    }
+
+    /// L'avís de la carpeta de l'agent de la pestanya: el de Claude o, en una de Codex, el de Codex (1.1.7).
+    public static func avisCarpetaDeLAgent(_ pestanya: Pestanya, vincle: VincleEstat?, carpetaWarp: String?, inici: String,
+                                           carpetaExisteix: (String) -> Bool) -> Avis? {
+        pestanya.agent == .codex
+            ? avisCarpetaDeCodex(pestanya, vincle: vincle, carpetaWarp: carpetaWarp, inici: inici, carpetaExisteix: carpetaExisteix)
+            : avisCarpetaDeClaude(pestanya, vincle: vincle, carpetaWarp: carpetaWarp, inici: inici, carpetaExisteix: carpetaExisteix)
     }
 
     /// Els avisos de la plantilla (la Configuració). Amb Claude apagat, cap: les pestanyes noves només serien un
@@ -144,6 +167,8 @@ public struct Avis: Sendable, Equatable, CustomStringConvertible {
         case claudeApagat
         /// Warp i Claude no coincideixen (`Validacio.avisCarpetaDeClaude`). `warp`, si la foto de Warp ho diu.
         case carpetesDiferents(warp: String?, claude: String, actual: String)
+        /// El mateix amb Codex (`Validacio.avisCarpetaDeCodex`, 1.1.7).
+        case carpetesDiferentsCodex(warp: String?, codex: String, actual: String)
         case ultracode
         case esforcDesconegut(String)
         case modePermisosDesconegut(String)
@@ -163,7 +188,8 @@ public struct Avis: Sendable, Equatable, CustomStringConvertible {
     public var gravetat: Gravetat {
         switch tipus {
         case .claudeApagat, .ultracode: .info
-        case .carpetaNoAbsoluta, .carpetaInici, .carpetaNoExisteix, .carpetesDiferents, .esforcDesconegut, .saltaPermisosAmbMode,
+        case .carpetaNoAbsoluta, .carpetaInici, .carpetaNoExisteix, .carpetesDiferents, .carpetesDiferentsCodex, .esforcDesconegut,
+             .saltaPermisosAmbMode,
              .opcionsDesconegudes, .opcionsDUnSolUs, .nomRepetit:
             .avis
         case .modePermisosDesconegut, .settingsNoJSON, .ordreImpossible: .error
@@ -181,6 +207,11 @@ public struct Avis: Sendable, Equatable, CustomStringConvertible {
                 : t("Warp diu «\(warp)» i Claude corre a «\(claude)»: es fa servir la de Warp (comprova-ho)")
         case let .carpetesDiferents(nil, claude, _):
             t("L'últim Claude d'aquesta pestanya corria a «\(claude)», no a aquesta carpeta (comprova-ho)")
+        case let .carpetesDiferentsCodex(warp?, codex, actual):
+            actual == codex ? t("Warp diu «\(warp)» i Codex corre a «\(codex)»: es fa servir la de Codex (comprova-ho)")
+                : t("Warp diu «\(warp)» i Codex corre a «\(codex)»: es fa servir la de Warp (comprova-ho)")
+        case let .carpetesDiferentsCodex(nil, codex, _):
+            t("L'últim Codex d'aquesta pestanya corria a «\(codex)», no a aquesta carpeta (comprova-ho)")
         case .ultracode: t("Comprova que el model admet ultracode i que tens els dynamic workflows activats")
         case let .esforcDesconegut(esforc):
             t("Esforç «\(esforc)» desconegut: Claude el deixa córrer i fa servir el de per defecte")

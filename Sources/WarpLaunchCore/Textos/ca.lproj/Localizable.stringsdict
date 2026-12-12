@@ -1358,5 +1358,38 @@
 			<string>%lld sessions de Codex</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %#@s@ de Claude o de Codex</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sessió</string>
+			<key>other</key>
+			<string>%lld sessions</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@ sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya de Codex s'obre</string>
+			<key>other</key>
+			<string>%lld pestanyes de Codex s'obren</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

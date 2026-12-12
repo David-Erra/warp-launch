@@ -5,7 +5,8 @@ import Foundation
 /// les pestanyes noves de la seva finestra de Warp i lligar-les («Lliga amb Warp…»).
 ///
 /// - **Les finestres obertes** (les que tenen finestra de Warp) passen a tenir les pestanyes de Warp, en l'ordre de Warp. Una
-///   pestanya de Warp que ja és de la configuració hi queda tal com és (l'id, el títol, la carpeta i les opcions de Claude); una
+///   pestanya de Warp que ja és de la configuració hi queda tal com és (l'id, el títol, la carpeta, les opcions de Claude i
+///   l'agent: si ara hi corre Codex i abans Claude, no canvia, D23, a, provisional); una
 ///   de nova es fa com a la importació (`Importador.pestanya`). Les que ja no hi són, fora (decisió 1). El nom i l'id de la
 ///   finestra no canvien.
 /// - **Les finestres tancades** queden igual, excepte una pestanya seva que segur que és en una altra finestra de Warp (la
@@ -156,7 +157,7 @@ public enum PosadaAlDiaWarp {
         var perPane: [String: Int] = [:]
         for (f, finestra) in lectura.finestres.enumerated() {
             for (p, llegida) in finestra.pestanyes.enumerated() {
-                guard let principal = llegida.panes.first(where: { $0.claude != nil }) ?? llegida.panes.first else { continue }
+                guard let principal = Importador.principal(llegida) else { continue }
                 for pane in llegida.panes { perPane[net(pane.uuid)] = warp.count }
                 warp.append(DeWarp(finestra: f, llegida: llegida, numero: p + 1, principal: principal))
             }
@@ -184,6 +185,9 @@ public enum PosadaAlDiaWarp {
 
         let sessions = (lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude) + lectura.sessionsSensePestanya)
             .sorted { ($0.iniciada ?? .distantPast, $0.pid) > ($1.iniciada ?? .distantPast, $1.pid) }
+        // Els Codex vius (1.1.7), com les sessions de Claude: el més recent primer.
+        let codexs = lectura.totsElsCodex
+            .sorted { ($0.iniciada ?? .distantPast, $0.pid) > ($1.iniciada ?? .distantPast, $1.pid) }
         let terminals = lectura.terminals.sorted { $0.pid < $1.pid }
         // El shell que recorda `estat.json` (0.34.0), viu: el mateix pid i la mateixa hora d'inici, com `OnOberta.shellViu`.
         // La pestanya és oberta segur, tant si el seu terminal en diu el pane com si no (un shell sense fills no el diu).
@@ -198,6 +202,7 @@ public enum PosadaAlDiaWarp {
         // sortir a la foto, i la foto ha de quadrar amb els terminals vius. Si no, es diu quina pestanya de la configuració hi
         // falta, si se sap (la seva marca, el pane que en recorda `estat.json` o el del seu shell viu).
         var falten: [(pane: String, marca: UUID?)] = sessions.filter(\.dinsDeWarp).compactMap { s in s.paneUUID.map { (net($0), s.marca) } }
+            + codexs.filter(\.dinsDeWarp).compactMap { s in s.paneUUID.map { (net($0), s.marca) } }
             + terminals.compactMap { t in t.pane.map { (net($0), t.marca) } }
         falten.removeAll { perPane[$0.pane] != nil }
         if !falten.isEmpty {
@@ -235,6 +240,15 @@ public enum PosadaAlDiaWarp {
             if marcaVal(marca, carpeta: sessio.carpeta, a: i) {
                 pren(marca, i, .segura)
             } else {
+                marquesDubtoses[net(pane)] = marca
+            }
+        }
+        //    El mateix amb un Codex viu amb la marca (1.1.7), a la carpeta del procés.
+        for codex in codexs where codex.dinsDeWarp {
+            guard let marca = codex.marca, let pane = codex.paneUUID, let i = deWarp(pane), perId[marca] != nil else { continue }
+            if marcaVal(marca, carpeta: codex.carpeta, a: i) {
+                pren(marca, i, .segura)
+            } else if marquesDubtoses[net(pane)] == nil {
                 marquesDubtoses[net(pane)] = marca
             }
         }
@@ -296,8 +310,12 @@ public enum PosadaAlDiaWarp {
                         let pane = perLligar.finestres[f].pestanyes[p].panes[q]
                         guard let marca = marquesDubtoses[net(pane.uuid)] else { continue }
                         perLligar.finestres[f].pestanyes[p].panes[q].claude?.marca = nil
+                        perLligar.finestres[f].pestanyes[p].panes[q].codex?.marca = nil
                         if let sessio = pane.claude?.sessionId, perProposar.pestanyes[marca]?.sessio == sessio {
                             perProposar.pestanyes[marca]?.sessio = nil
+                        }
+                        if let sessio = pane.codex?.sessionId, perProposar.pestanyes[marca]?.sessioCodex == sessio {
+                            perProposar.pestanyes[marca]?.sessioCodex = nil
                         }
                     }
                 }
@@ -311,7 +329,8 @@ public enum PosadaAlDiaWarp {
             case .titol, .carpeta: .feble
             }
             pren(parella.pestanya.id, i, prova,
-                 vincle: VincleImportat(pane: parella.pane, sessio: parella.claude?.sessionId, carpetaSessio: parella.claude?.carpeta))
+                 vincle: VincleImportat(pane: parella.pane, sessio: parella.claude?.sessionId, carpetaSessio: parella.claude?.carpeta,
+                                        sessioCodex: parella.codex?.sessionId, carpetaSessioCodex: parella.codex?.carpeta))
         }
         // Amb el shell viu, la pestanya és oberta: la seva coincidència, sigui quina sigui, és segura. Si no n'hi ha cap, la foto
         // no la porta (és antiga) o no s'hi reconeix, i no es toca res: si no, es trauria una pestanya oberta, o se'n faria una
@@ -431,14 +450,15 @@ public enum PosadaAlDiaWarp {
         }
 
         // 5. Les finestres de Warp que no són de cap de la configuració, al final, com a la importació. No la que només té
-        //    pestanyes a la carpeta d'inici i sense Claude, com la que Warp obre en arrencar.
-        let claudeArrencant = Set(terminals.filter(\.claude).compactMap(\.pane).map(net))
+        //    pestanyes a la carpeta d'inici i sense cap agent, com la que Warp obre en arrencar. Un Codex a `~` (1.1.7) compta
+        //    com un Claude: la finestra no és buida.
+        let claudeArrencant = Set(terminals.filter { $0.claude || $0.codex }.compactMap(\.pane).map(net))
         var nomsUsats = Set(configuracio.finestres.map { Validacio.clauDeNom($0.nom) })
         for w in lectura.finestres.indices where configuracioDe[w] == nil {
             let seves = warp.indices.filter { warp[$0].finestra == w }
             let buida = seves.allSatisfy { i in
                 presa[i] == nil && warp[i].principal.carpeta == inici
-                    && warp[i].llegida.panes.allSatisfy { $0.claude == nil && !claudeArrencant.contains(net($0.uuid)) }
+                    && warp[i].llegida.panes.allSatisfy { $0.claude == nil && $0.codex == nil && !claudeArrencant.contains(net($0.uuid)) }
             }
             guard !buida else { continue }
             let (ara, noves, pendents) = pestanyesDeWarp(w)

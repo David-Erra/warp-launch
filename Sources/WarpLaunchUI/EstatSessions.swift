@@ -61,10 +61,11 @@ public final class EstatSessions {
         enCanviar()
     }
 
-    /// L'avís de la carpeta de Claude d'una pestanya, si n'hi ha (`Validacio.avisCarpetaDeClaude`).
+    /// L'avís de la carpeta de Claude d'una pestanya, o en una de Codex, el de Codex (1.1.7), si n'hi ha
+    /// (`Validacio.avisCarpetaDeLAgent`).
     public func avisCarpeta(_ pestanya: Pestanya, inici: String, carpetaExisteix: (String) -> Bool) -> Avis? {
         let vincle = estat.pestanyes[pestanya.id]
-        return Validacio.avisCarpetaDeClaude(pestanya, vincle: vincle, carpetaWarp: vincle?.pane.flatMap { carpetesWarp[$0] },
+        return Validacio.avisCarpetaDeLAgent(pestanya, vincle: vincle, carpetaWarp: vincle?.pane.flatMap { carpetesWarp[$0] },
                                              inici: inici, carpetaExisteix: carpetaExisteix)
     }
 

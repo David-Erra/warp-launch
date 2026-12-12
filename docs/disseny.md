@@ -542,6 +542,38 @@ Només proves i codi llegit: no s'ha vist a l'app. Proves: `EditorCodexTests`, `
 - **Textos:** 12 claus i 2 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar). «Codex» i «Claude Code» no
   es tradueixen.
 
+### Importar, posar al dia i lligar pestanyes de Codex (1.1.7)
+
+Només proves i codi llegit, amb lectures inventades. Proves: `ImportarCodexTests` i `PseudollenguaTests`.
+
+- **El pane principal** (`Importador.principal`, també a «Actualitza l'estat de Warp» i a «Lliga amb Warp…»): el primer amb
+  Claude o Codex viu, o el primer. Amb un pane de Claude i un de Codex, mana el primer (D23, b, provisional), i la nota de la
+  pestanya dividida diu quants agents es perden (`panesDescartatsAmbCodex` si n'hi ha cap de Codex; si no, la d'abans).
+- **Importar:** on hi corre Codex, la pestanya és de Codex (`CodexPestanya(continua: true)`, origen `.codex`), amb Claude apagat
+  i les opcions de la plantilla. La carpeta segueix les regles de Claude amb la del procés de Codex; si Warp és a `~` i Codex en una
+  carpeta que no existeix, queda a `~` i només terminal (`codexSenseCarpeta`). El lligam porta la conversa de Codex
+  (`sessioCodex`). Notes: el primer missatge i `resume <id>` (les de sempre, que no diuen l'agent), les opcions que no es desen
+  (`opcionsCodexDescartades`), un Codex que no anava sense permisos (`codexAmbPermisos`: s'obrirà sense, decisió 3), una conversa
+  que no se sap (`codexConversaDesconeguda`) i els Codex vius que no són a cap pane de la foto (`sessioCodexSensePestanya`).
+  `ResumImportacio.ambCodex`: « · N amb Codex» a la descripció i al full d'importar, i les de Codex ja no compten com a «només
+  terminal».
+- **«Actualitza l'estat de Warp»:** una pestanya nova on corre Codex entra com a Codex; una que ja és a la configuració no canvia
+  d'agent (D23, a, provisional). Un Codex viu amb la marca d'una pestanya la reconeix com un Claude (a la seva carpeta o amb el seu
+  títol), i la salvaguarda de la foto incompleta també compta els Codex de dins de Warp. **Pas 5:** una finestra de Warp nova amb
+  només un Codex a `~` (al pane o només al terminal) ja no es dona per buida.
+- **«Lliga amb Warp…»:** la conversa de Codex que recorda la pestanya (`VincleEstat.sessioCodex`), viva en un pane, la lliga pel
+  criteri `conversa`, cada agent amb la seva; un Codex viu amb la marca la dona per lligada; `Parella.codex` porta la conversa de
+  Codex al lligam.
+- **Avisos:** una pestanya de Codex no té cap avís de Claude (ni «Claude és apagat» ni les opcions), només els de la carpeta.
+  `Validacio.avisCarpetaDeCodex` és com el de Claude, amb la carpeta de l'últim Codex (`carpetaSessioCodex`); l'editor fa servir
+  el de l'agent de la pestanya (`avisCarpetaDeLAgent`).
+- **El CLI `importa`:** «N pestanyes de Codex s'obren sense permisos ni sandbox (…)» només si n'hi ha cap; amb Codex, «Les
+  pestanyes que no tenien cap agent obert queden només terminal.» (sense, el text d'abans); l'origen «Codex, de la seva sessió»; i un bloc «Ordres de Codex:» a part. El
+  JSON és de la versió 2 si hi ha Codex. L'ajuda encara no parla de Codex, ni hi ha cap opció per triar la carpeta de les
+  converses de Codex.
+- **Textos:** 15 claus i 2 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar; les nou que només canvien
+  «Claude» per «Codex», derivades de les de Claude). Sense Codex, tots els textos són els d'abans.
+
 ### Desar
 
 - Desat automàtic 1 s després de l'últim canvi, i a l'instant en amagar l'editor o sortir.

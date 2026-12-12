@@ -4,7 +4,8 @@ import Foundation
 /// disc, i els id surten de `nouId`. La `inici` ha de ser canònica, com les carpetes de la lectura.
 public enum Importador {
     /// Les pestanyes on no hi corria Claude queden només terminal, sempre (D-P5a; en tornar a importar, decisió d'en David
-    /// del 09/11/2026, que revisa D11): si s'hi activa Claude, ja té les opcions de la plantilla.
+    /// del 09/11/2026, que revisa D11): si s'hi activa Claude, ja té les opcions de la plantilla. On hi corria Codex (1.1.7),
+    /// la pestanya és de Codex.
     public static func importa(_ lectura: LecturaWarp, inici: String, plantilla: ClaudePestanya,
                                nouId: () -> UUID) -> Importacio {
         let plantilla = plantilla.normalitzada()
@@ -53,6 +54,15 @@ public enum Importador {
             notes.append(.sessioSensePestanya(carpeta: sessio.carpeta, nom: sessio.nom, dinsDeWarp: sessio.dinsDeWarp,
                                               terminals: mateixaCarpeta))
         }
+        // El mateix amb els Codex vius (1.1.7) que no són al pane de cap pestanya de la foto. Sense saber-ne la carpeta, no se'n
+        // pot dir res útil, i no hi surten.
+        for sessio in sessionsCodexSensePestanya(lectura) {
+            guard let carpeta = sessio.carpeta else { continue }
+            let mateixaCarpeta = finestres.flatMap { f in
+                f.pestanyes.filter { $0.carpeta == carpeta && $0.esNomesTerminal }.map { "\(f.nom) › \($0.titol)" }
+            }
+            notes.append(.sessioCodexSensePestanya(carpeta: carpeta, dinsDeWarp: sessio.dinsDeWarp, terminals: mateixaCarpeta))
+        }
         // Les pestanyes de les finestres descartades no hi són.
         let ids = Set(finestres.flatMap(\.pestanyes).map(\.id))
         return Importacio(configuracio: Configuracio(plantilla: plantilla, finestres: finestres), origens: origens,
@@ -68,20 +78,78 @@ public enum Importador {
         var notes: [(Lloc) -> NotaImportacio]
     }
 
+    /// Els Codex vius que no són al pane de cap pestanya de la foto (1.1.7): fora de Warp, o en una pestanya que Warp encara no
+    /// ha desat.
+    static func sessionsCodexSensePestanya(_ lectura: LecturaWarp) -> [SessioCodex] {
+        let alsPanes = Set(lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.codex?.pid))
+        return lectura.sessionsCodex.filter { !alsPanes.contains($0.pid) }
+    }
+
+    /// El pane principal d'una pestanya de Warp: el primer amb un agent viu (Claude o Codex, 1.1.7), o el primer. Amb un pane de
+    /// Claude i un de Codex, mana el primer (D23, b, provisional: la nota `panesDescartats` diu que es perd l'altre). També el
+    /// fan servir `PosadaAlDiaWarp` i `LligamWarp`.
+    static func principal(_ pestanyaWarp: PestanyaLlegida) -> PaneLlegit? {
+        pestanyaWarp.panes.first { $0.claude != nil || $0.codex != nil } ?? pestanyaWarp.panes.first
+    }
+
     /// Com s'importa una pestanya de Warp (la fan servir `importa` i «Actualitza l'estat de Warp», `PosadaAlDiaWarp`): el pane
-    /// principal (el primer amb Claude, o el primer), la seva carpeta i el seu Claude, o només terminal. `numero`: la posició a
+    /// principal (`principal`), la seva carpeta i el seu Claude o el seu Codex, o només terminal. `numero`: la posició a
     /// la finestra de Warp, des d'1 («Pestanya N» si no té títol ni carpeta). `perPestanya`: la plantilla per a una pestanya nova
     /// (`perAPestanyaNova`). `nil` sense cap pane, i llavors no es demana cap id.
     static func pestanya(_ pestanyaWarp: PestanyaLlegida, numero: Int, inici: String, perPestanya: ClaudePestanya,
                          nouId: () -> UUID) -> PestanyaImportada? {
-        guard let principal = pestanyaWarp.panes.first(where: { $0.claude != nil }) ?? pestanyaWarp.panes.first
-        else { return nil }
+        guard let principal = principal(pestanyaWarp) else { return nil }
         var carpeta = principal.carpeta
         let claude: ClaudePestanya
+        var codex: CodexPestanya? = nil
         let origen: OrigenClaude
         var notes: [(Lloc) -> NotaImportacio] = []
 
-        if let sessio = principal.claude {
+        if principal.claude == nil, let sessio = principal.codex {
+            // Codex (1.1.7): les mateixes regles de carpeta que Claude, amb la del procés. Claude hi queda desactivat amb les
+            // opcions de la plantilla, per si la pestanya hi torna. Sense opcions de Codex: s'obre sempre sense permisos ni
+            // sandbox (decisió 3), i continuant la conversa (decisió 1).
+            let carpetaCodex = sessio.carpeta ?? principal.carpeta
+            let existeix = principal.carpetaCodexExisteix ?? true
+            let senseCarpetaBona = principal.carpeta == inici && carpetaCodex != inici && !existeix
+            claude = desactivada(perPestanya)
+            if !senseCarpetaBona { codex = CodexPestanya(continua: true) }
+            origen = senseCarpetaBona ? .carpetaInici : .codex
+            if senseCarpetaBona {
+                notes.append { .codexSenseCarpeta($0, pestanya: principal.carpeta, sessio: carpetaCodex) }
+            } else if carpetaCodex != principal.carpeta {
+                let sessioAInici = carpetaCodex == inici
+                if sessioAInici || !existeix {
+                    notes.append { .carpetaDeCodexNoServeix($0, pestanya: principal.carpeta, sessio: carpetaCodex,
+                                                             sessioAInici: sessioAInici) }
+                } else {
+                    carpeta = carpetaCodex
+                    notes.append(principal.carpeta == inici
+                        ? { .carpetaDeLaSessioCodex($0, pestanya: principal.carpeta, sessio: carpetaCodex) }
+                        : { .carpetesDiferentsCodex($0, pestanya: principal.carpeta, sessio: carpetaCodex) })
+                }
+            }
+            let opcions = OpcionsCodex.analitza(sessio.ordre)
+            if !opcions.prompt.isEmpty {
+                let missatge = opcions.prompt.joined(separator: " ")
+                notes.append { .primerMissatgeDescartat($0, missatge: missatge) }
+            }
+            if opcions.repren != nil {
+                notes.append { .sessioConcreta($0, opcio: "resume") }
+            } else if opcions.subordre == "fork" {
+                notes.append { .sessioConcreta($0, opcio: "fork") }
+            }
+            if !opcions.altres.isEmpty {
+                let altres = opcions.altres
+                notes.append { .opcionsCodexDescartades($0, opcions: altres) }
+            }
+            if !opcions.saltaPermisos, !senseCarpetaBona {
+                notes.append { .codexAmbPermisos($0) }
+            }
+            if sessio.sessionId == nil, !senseCarpetaBona {
+                notes.append { .codexConversaDesconeguda($0) }
+            }
+        } else if let sessio = principal.claude {
             // Warp a `~` i Claude en una carpeta que no existeix (decisió del 09/11/2026): no hi ha cap
             // carpeta bona, i Claude s'engegaria a `~`. Es queda a `~` sense Claude, com les altres de `~`, però amb
             // les opcions de la seva ordre.
@@ -130,25 +198,34 @@ public enum Importador {
         }
 
         if pestanyaWarp.panes.count > 1 {
+            // Els agents dels altres panes es perden: un Claude i, des de la 1.1.7, també un Codex.
             let ambClaude = pestanyaWarp.panes.filter { $0.claude != nil }.count
+            let ambCodex = pestanyaWarp.panes.filter { $0.claude == nil && $0.codex != nil }.count
             let perduts = ambClaude - (principal.claude == nil ? 0 : 1)
-            notes.append { .panesDescartats($0, panes: pestanyaWarp.panes.count, sessions: perduts) }
+            let perdutsCodex = ambCodex - (principal.claude == nil && principal.codex != nil ? 1 : 0)
+            notes.append(perdutsCodex == 0
+                ? { .panesDescartats($0, panes: pestanyaWarp.panes.count, sessions: perduts) }
+                : { .panesDescartatsAmbCodex($0, panes: pestanyaWarp.panes.count, sessions: perduts + perdutsCodex) })
         }
 
         let id = nouId()
         let vincle = VincleImportat(pane: principal.uuid, sessio: principal.claude?.sessionId,
                                     carpetaSessio: principal.claude?.carpeta,
-                                    carpetaWarp: Self.carpetaWarpDiferent(principal, inici: inici))
+                                    carpetaWarp: Self.carpetaWarpDiferent(principal, inici: inici),
+                                    sessioCodex: principal.claude == nil ? principal.codex?.sessionId : nil,
+                                    carpetaSessioCodex: principal.claude == nil ? principal.codex?.carpeta : nil)
         return PestanyaImportada(pestanya: Pestanya(id: id, titol: titol(pestanyaWarp.titol, carpeta: carpeta, inici: inici,
                                                                          numero: numero),
-                                                    carpeta: carpeta, claude: claude),
+                                                    carpeta: carpeta, claude: claude, codex: codex),
                                  origen: origen, vincle: vincle, notes: notes)
     }
 
-    /// La carpeta de Warp, si no coincideix amb la del Claude viu del pane i no és `~` (si és `~`, Warp l'ha perduda, i la nota
-    /// `carpetaDeLaSessio` ja n'hi ha prou): la que ha d'avisar `Validacio.avisCarpetaDeClaude`.
+    /// La carpeta de Warp, si no coincideix amb la del Claude viu del pane (o, sense Claude, la del Codex, 1.1.7) i no és `~`
+    /// (si és `~`, Warp l'ha perduda, i la nota `carpetaDeLaSessio` ja n'hi ha prou): la que ha d'avisar
+    /// `Validacio.avisCarpetaDeClaude` o `avisCarpetaDeCodex`.
     private static func carpetaWarpDiferent(_ pane: PaneLlegit, inici: String) -> String? {
-        guard let claude = pane.claude, claude.carpeta != pane.carpeta, pane.carpeta != inici else { return nil }
+        guard let agent = pane.claude?.carpeta ?? pane.codex?.carpeta, agent != pane.carpeta, pane.carpeta != inici
+        else { return nil }
         return pane.carpeta
     }
 
@@ -205,13 +282,14 @@ public struct Importacio: Sendable, Equatable {
 
     public var resum: ResumImportacio {
         let pestanyes = configuracio.finestres.flatMap(\.pestanyes)
-        let ambClaude = pestanyes.filter(\.claude.activat)
+        let ambClaude = pestanyes.filter { $0.agent == .claude }
         return ResumImportacio(
             finestres: configuracio.finestres.count, pestanyes: pestanyes.count,
             ambSessio: ambClaude.filter { origens[$0.id] == .sessio }.count,
-            senseClaude: pestanyes.count - ambClaude.count,
+            senseClaude: pestanyes.filter(\.esNomesTerminal).count,
             senseClaudeObert: pestanyes.filter { origens[$0.id] == .nomesTerminal }.count,
-            saltenPermisos: ambClaude.filter(\.claude.saltaPermisos).count)
+            saltenPermisos: ambClaude.filter(\.claude.saltaPermisos).count,
+            ambCodex: pestanyes.filter { $0.agent == .codex }.count)
     }
 }
 
@@ -225,6 +303,8 @@ public enum OrigenClaude: String, Sendable, Equatable {
     case carpetaInici
     /// La carpeta ja no existeix: sense Claude.
     case carpetaNoExisteix
+    /// Hi corria Codex (1.1.7): la pestanya és de Codex.
+    case codex
 }
 
 /// On és una pestanya importada: el seu id i «finestra › pestanya», per dir-ho.
@@ -254,14 +334,37 @@ public enum NotaImportacio: Sendable, Equatable, CustomStringConvertible {
     case sessioSensePestanya(carpeta: String, nom: String?, dinsDeWarp: Bool, terminals: [String])
     /// Una finestra de Warp sense pestanyes de terminal (la `numero`-èsima de la lectura). No s'importa.
     case finestraSensePestanyes(numero: Int)
+    // Codex (1.1.7). El primer missatge i `resume <id>` fan servir `primerMissatgeDescartat` i `sessioConcreta`, que no
+    // diuen l'agent.
+    /// Com `carpetaDeLaSessio`, amb Codex.
+    case carpetaDeLaSessioCodex(Lloc, pestanya: String, sessio: String)
+    /// Com `carpetesDiferents`, amb Codex.
+    case carpetesDiferentsCodex(Lloc, pestanya: String, sessio: String)
+    /// Com `carpetaDeClaudeNoServeix`, amb Codex.
+    case carpetaDeCodexNoServeix(Lloc, pestanya: String, sessio: String, sessioAInici: Bool)
+    /// La pestanya és a `~` i Codex en una carpeta que no existeix: es queda a `~`, només terminal.
+    case codexSenseCarpeta(Lloc, pestanya: String, sessio: String)
+    /// El Codex viu tenia opcions (`-m`, `-c`, `--profile`…): no es desen, perquè les pestanyes de Codex no en tenen
+    /// (decisió 3).
+    case opcionsCodexDescartades(Lloc, opcions: [String])
+    /// El Codex viu no anava sense permisos: la pestanya s'obrirà sense permisos ni sandbox, com totes les de Codex (decisió 3).
+    case codexAmbPermisos(Lloc)
+    /// Hi corre Codex, però no se sap quina conversa té (`SessioCodex.sessionId` a `nil`): no se'n desa cap.
+    case codexConversaDesconeguda(Lloc)
+    /// Com `panesDescartats`, quan es perd algun Codex: `sessions` compta els Claude i els Codex dels altres panes.
+    case panesDescartatsAmbCodex(Lloc, panes: Int, sessions: Int)
+    /// Com `sessioSensePestanya`, amb un Codex viu.
+    case sessioCodexSensePestanya(carpeta: String, dinsDeWarp: Bool, terminals: [String])
 
     public var lloc: Lloc? {
         switch self {
         case let .primerMissatgeDescartat(lloc, _), let .sessioConcreta(lloc, _), let .carpetaDeLaSessio(lloc, _, _),
              let .carpetesDiferents(lloc, _, _), let .carpetaDeClaudeNoServeix(lloc, _, _, _), let .claudeSenseCarpeta(lloc, _, _),
-             let .panesDescartats(lloc, _, _):
+             let .panesDescartats(lloc, _, _), let .carpetaDeLaSessioCodex(lloc, _, _), let .carpetesDiferentsCodex(lloc, _, _),
+             let .carpetaDeCodexNoServeix(lloc, _, _, _), let .codexSenseCarpeta(lloc, _, _), let .opcionsCodexDescartades(lloc, _),
+             let .codexAmbPermisos(lloc), let .codexConversaDesconeguda(lloc), let .panesDescartatsAmbCodex(lloc, _, _):
             lloc
-        case .sessioSensePestanya, .finestraSensePestanyes: nil
+        case .sessioSensePestanya, .finestraSensePestanyes, .sessioCodexSensePestanya: nil
         }
     }
 
@@ -297,6 +400,32 @@ public enum NotaImportacio: Sendable, Equatable, CustomStringConvertible {
                 : t("\(principal); a la mateixa carpeta hi ha \(llista), que queden només terminal")
         case let .finestraSensePestanyes(numero):
             return t("la finestra \(String(numero)) de Warp no té cap pestanya de terminal: no s'importa")
+        case let .carpetaDeLaSessioCodex(lloc, pestanya, sessio):
+            return t("\(lloc.text): Warp diu «\(pestanya)», però Codex corre a «\(sessio)»; es fa servir la de Codex")
+        case let .carpetesDiferentsCodex(lloc, pestanya, sessio):
+            return t("\(lloc.text): Warp diu «\(pestanya)» i Codex «\(sessio)»; es fa servir la de Codex (comprova-ho)")
+        case let .carpetaDeCodexNoServeix(lloc, pestanya, sessio, sessioAInici):
+            return sessioAInici
+                ? t("\(lloc.text): Warp diu «\(pestanya)» i Codex «\(sessio)», que és la carpeta d'inici; es queda la de Warp (comprova-ho)")
+                : t("\(lloc.text): Warp diu «\(pestanya)» i Codex «\(sessio)», que no existeix; es queda la de Warp (comprova-ho)")
+        case let .codexSenseCarpeta(lloc, pestanya, sessio):
+            return t("\(lloc.text): Warp diu «\(pestanya)» i Codex «\(sessio)», que no existeix; es queda a la carpeta d'inici, només terminal (comprova-ho)")
+        case let .opcionsCodexDescartades(lloc, opcions):
+            let text = opcions.joined(separator: " ")
+            return t("\(lloc.text): Codex es va obrir amb «\(text)»; no es desa (les pestanyes de Codex s'obren sempre sense opcions, sense permisos ni sandbox)")
+        case let .codexAmbPermisos(lloc):
+            return t("\(lloc.text): Codex no anava sense permisos; la pestanya s'obrirà sense permisos ni sandbox, com totes les de Codex")
+        case let .codexConversaDesconeguda(lloc):
+            return t("\(lloc.text): hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta")
+        case let .panesDescartatsAmbCodex(lloc, panes, sessions):
+            return t("\(lloc.text): pestanya dividida en \(panes) panes; només s'importa el principal, i es perd \(sessions) sessions de Claude o de Codex")
+        case let .sessioCodexSensePestanya(carpeta, dinsDeWarp, terminals):
+            let on = dinsDeWarp ? t("la seva pestanya no és a la base de Warp") : t("corre fora de Warp, o dins de tmux")
+            let principal = t("sessió de Codex a «\(carpeta)»: no s'importa (\(on))")
+            guard !terminals.isEmpty else { return principal }
+            let llista = Idioma.llista(terminals.map { t("«\($0)»") })
+            return terminals.count == 1 ? t("\(principal); a la mateixa carpeta hi ha \(llista), que queda només terminal")
+                : t("\(principal); a la mateixa carpeta hi ha \(llista), que queden només terminal")
         }
     }
 }
@@ -313,21 +442,26 @@ public struct ResumImportacio: Sendable, Equatable {
     public var senseClaudeObert: Int
     /// Pestanyes amb Claude que salten els permisos (`--dangerously-skip-permissions`).
     public var saltenPermisos: Int
+    /// Pestanyes de Codex (1.1.7): totes s'obren sense permisos ni sandbox (decisió 3).
+    public var ambCodex: Int
 
     public init(finestres: Int, pestanyes: Int, ambSessio: Int, senseClaude: Int,
-                senseClaudeObert: Int, saltenPermisos: Int) {
+                senseClaudeObert: Int, saltenPermisos: Int, ambCodex: Int = 0) {
         self.finestres = finestres
         self.pestanyes = pestanyes
         self.ambSessio = ambSessio
         self.senseClaude = senseClaude
         self.senseClaudeObert = senseClaudeObert
         self.saltenPermisos = saltenPermisos
+        self.ambCodex = ambCodex
     }
 
-    /// «4 finestres · 30 pestanyes · 6 amb Claude, amb la seva ordre · 24 només terminal (18 sense Claude obert)» (D-P5a).
+    /// «4 finestres · 30 pestanyes · 6 amb Claude, amb la seva ordre · 24 només terminal (18 sense Claude obert)» (D-P5a). Amb
+    /// Codex (1.1.7), « · 2 amb Codex» després de Claude.
     public var descripcio: String {
         let finestresIPestanyes = t("\(finestres) finestres · \(pestanyes) pestanyes")
         return finestresIPestanyes + " · " + (ambSessio == 0 ? t("0 amb Claude") : t("\(ambSessio) amb Claude, amb la seva ordre"))
+            + (ambCodex == 0 ? "" : " · " + t("\(ambCodex) amb Codex"))
             + " · " + (senseClaudeObert > 0 ? t("\(senseClaude) només terminal (\(senseClaudeObert) sense Claude obert)")
                 : t("\(senseClaude) només terminal"))
     }

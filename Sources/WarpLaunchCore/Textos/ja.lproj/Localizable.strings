@@ -823,3 +823,20 @@
 "Llegint Warp i les sessions de Claude i de Codex…" = "WarpとClaude、Codexのセッションを読み取っています…";
 "Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "“ターミナルのみ”のままです。Claudeを開くには、インスペクタの“開くもの”で“Claude Code”を選択してください：このコマンドで開きます。";
 "Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "どれも“ターミナルのみ”のままです。Claudeを開くには、インスペクタの“開くもの”で“Claude Code”を選択してください：このコマンドで開きます。";
+
+/* Pestanyes de Codex: importar, posar al dia, lligar, els avisos i el CLI importa (1.1.7) */
+"%@: Warp diu «%@», però Codex corre a «%@»; es fa servir la de Codex" = "%@：Warpでは“%@”ですが、Codexは“%@”で動いています。Codexのフォルダを使います";
+"%@: Warp diu «%@» i Codex «%@»; es fa servir la de Codex (comprova-ho)" = "%@：Warpでは“%@”、Codexでは“%@”です。Codexのフォルダを使います（確認してください）";
+"%@: Warp diu «%@» i Codex «%@», que és la carpeta d'inici; es queda la de Warp (comprova-ho)" = "%@：Warpでは“%@”、Codexではホームフォルダの“%@”です。Warpのフォルダのままにします（確認してください）";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda la de Warp (comprova-ho)" = "%@：Warpでは“%@”、Codexでは存在しない“%@”です。Warpのフォルダのままにします（確認してください）";
+"sessió de Codex a «%@»: no s'importa (%@)" = "フォルダ“%@”のCodexセッション：読み込みません（%@）";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Codex (comprova-ho)" = "Warpでは“%@”、Codexは“%@”で動いています：Codexのフォルダを使います（確認してください）";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Warp (comprova-ho)" = "Warpでは“%@”、Codexは“%@”で動いています：Warpのフォルダを使います（確認してください）";
+"L'últim Codex d'aquesta pestanya corria a «%@», no a aquesta carpeta (comprova-ho)" = "このタブの前回のCodexは、このフォルダではなく“%@”で動いていました（確認してください）";
+"Ordres de Codex:" = "Codexのコマンド：";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda a la carpeta d'inici, només terminal (comprova-ho)" = "%@：Warpでは“%@”、Codexでは存在しない“%@”です。ホームフォルダのまま、“ターミナルのみ”にします（確認してください）";
+"%@: Codex es va obrir amb «%@»; no es desa (les pestanyes de Codex s'obren sempre sense opcions, sense permisos ni sandbox)" = "%@：Codexは“%@”付きで開かれました。保存しません（Codexのタブは常にオプションなし、権限確認とサンドボックスなしで開きます）";
+"%@: Codex no anava sense permisos; la pestanya s'obrirà sense permisos ni sandbox, com totes les de Codex" = "%@：Codexは権限確認ありで動いていました。このタブは、Codexのすべてのタブと同じく、権限確認とサンドボックスなしで開きます";
+"%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@：Codexが動いていますが、どの会話かわかりません。もう一度開くと、フォルダ内で最新の会話を再開します";
+"Codex, de la seva sessió" = "Codex（独自のセッション）";
+"Les pestanyes que no tenien cap agent obert queden només terminal." = "エージェントが開いていなかったタブは“ターミナルのみ”になります。";

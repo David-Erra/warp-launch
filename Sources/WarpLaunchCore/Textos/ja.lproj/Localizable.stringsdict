@@ -1177,5 +1177,34 @@
 			<string>%lld個のCodexセッション</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@：タブが%lld個のペインに分割されています。メインのペインだけを読み込み、%#@s@が失われます</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld個のClaudeまたはCodexのセッション</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@（--dangerously-bypass-approvals-and-sandbox）。</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld個のCodexタブが権限確認とサンドボックスなしで開きます</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

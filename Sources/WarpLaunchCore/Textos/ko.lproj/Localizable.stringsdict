@@ -1177,5 +1177,34 @@
 			<string>Codex 세션 %lld개</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@: 탭이 pane %lld개로 나뉘어 있습니다. 주 pane만 가져오며 %#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>Claude 또는 Codex 세션 %lld개가 손실됩니다</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@ 권한 확인과 샌드박스 없이 열립니다(--dangerously-bypass-approvals-and-sandbox).</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>Codex 탭 %lld개가</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -150,6 +150,22 @@ private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletin
             ("ConversaObertura", { ConversaObertura.repren("1234567890").descripcio }, []),
             ("NotaImportacio", { NotaImportacio.sessioSensePestanya(carpeta: "/1", nom: "2", dinsDeWarp: false,
                                                                   terminals: ["3", "4"]).description }, []),
+            // Codex (1.1.7).
+            ("NotaImportacio, Codex sense pestanya", { NotaImportacio.sessioCodexSensePestanya(carpeta: "/1", dinsDeWarp: true,
+                                                                                             terminals: ["3"]).description }, []),
+            ("NotaImportacio, opcions de Codex", {
+                NotaImportacio.opcionsCodexDescartades(Lloc(pestanya: UUID(), text: lloc), opcions: ["-1", "5"]).description
+            }, []),
+            ("NotaImportacio, panes amb Codex", {
+                NotaImportacio.panesDescartatsAmbCodex(Lloc(pestanya: UUID(), text: lloc), panes: 3, sessions: 2).description
+            }, []),
+            ("NotaImportacio, carpeta de Codex", {
+                NotaImportacio.carpetaDeCodexNoServeix(Lloc(pestanya: UUID(), text: lloc), pestanya: "/1", sessio: "/2",
+                                                       sessioAInici: true).description
+            }, []),
+            ("ResumImportacio, Codex", { ResumImportacio(finestres: 1, pestanyes: 3, ambSessio: 1, senseClaude: 1,
+                                                         senseClaudeObert: 1, saltenPermisos: 0, ambCodex: 1).descripcio }, []),
+            ("Avis, carpeta de Codex", { Avis(.carpetesDiferentsCodex(warp: "/1", codex: "/2", actual: "/2")).description }, []),
             ("Avis, mode", { Avis(.modePermisosDesconegut("9")).description }, modes),
             ("Avis, opcions", { Avis(.opcionsDUnSolUs(["-1", "-2"])).description }, []),
             ("WarpPreview", { WarpPreview.obert.text }, []),

@@ -319,9 +319,15 @@ public enum OrdreCLI {
             ?? t("Importació de Warp (vista prèvia: no s'ha desat res)"))
         sortida.escriu(importacio.resum.descripcio)
         sortida.escriu(t("\(importacio.resum.saltenPermisos) pestanyes salten els permisos (--dangerously-skip-permissions)."))
+        // Les de Codex, sempre (decisió 3), i només si n'hi ha cap: sense Codex, el text és el d'abans (1.1.7).
+        if importacio.resum.ambCodex > 0 {
+            sortida.escriu(t("\(importacio.resum.ambCodex) pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox)."))
+        }
         sortida.escriu(plantilla.origen)
         if importacio.resum.senseClaudeObert > 0 {
-            sortida.escriu(t("Les pestanyes que no tenien Claude obert queden només terminal."))
+            // Sense Codex, el text d'abans; amb Codex, les de Codex tampoc no tenien Claude obert i no queden només terminal.
+            sortida.escriu(importacio.resum.ambCodex == 0 ? t("Les pestanyes que no tenien Claude obert queden només terminal.")
+                : t("Les pestanyes que no tenien cap agent obert queden només terminal."))
         }
         sortida.text += InformeConfiguracio.text(configuracio, avisos: avisos, origens: importacio.origens, inici: inici)
         if !importacio.notes.isEmpty {
@@ -753,12 +759,13 @@ public enum OrdreCLI {
 }
 
 /// Text d'una configuració per al CLI: cada finestra amb les seves pestanyes, els avisos de cadascuna i, al final, les
-/// ordres de Claude que en sortirien, agrupades.
+/// ordres de Claude i de Codex (1.1.7) que en sortirien, agrupades.
 enum InformeConfiguracio {
     static func text(_ configuracio: Configuracio, avisos: AvisosConfiguracio, origens: [UUID: OrigenClaude]?,
                      inici: String) -> String {
         var linies: [String] = []
         var ordres: [String: Int] = [:]
+        var ordresCodex: [String: Int] = [:]
         var senseOrdre = 0
 
         for finestra in configuracio.finestres {
@@ -774,6 +781,12 @@ enum InformeConfiguracio {
                     + "  \(pestanya.titol) · \(carpeta) · \(origen(pestanya, origens?[pestanya.id]))")
                 for avis in avisos.pestanyes[pestanya.id] ?? [] where avis.gravetat != .info {
                     linies.append("      \(marca(avis)) \(avis)")
+                }
+                if pestanya.agent == .codex {
+                    if let argv = try? OrdreCodex.argv(pestanya.codex, repren: nil) {
+                        ordresCodex[OrdreClaude.text(argv), default: 0] += 1
+                    }
+                    continue
                 }
                 guard pestanya.claude.activat else { continue }
                 if let argv = try? OrdreClaude.argv(pestanya.claude, repren: nil) {
@@ -794,12 +807,20 @@ enum InformeConfiguracio {
                 linies.append("  " + t("\(senseOrdre) pestanyes sense ordre (vegeu els errors)"))
             }
         }
+        if !ordresCodex.isEmpty {
+            linies.append("")
+            linies.append(t("Ordres de Codex:"))
+            for (ordre, quantes) in ordresCodex.sorted(by: { ($1.value, $0.key) < ($0.value, $1.key) }) {
+                linies.append(String(repeating: " ", count: max(0, 4 - String(quantes).count)) + "\(quantes)  \(ordre)")
+            }
+        }
         return linies.map { $0 + "\n" }.joined()
     }
 
     private static func marca(_ avis: Avis) -> String { avis.gravetat == .error ? "✗" : "⚠" }
 
     private static func origen(_ pestanya: Pestanya, _ origen: OrigenClaude?) -> String {
+        if pestanya.agent == .codex { return origen == .codex ? t("Codex, de la seva sessió") : Pestanya.nomCodex }
         guard pestanya.claude.activat else { return t("sense Claude") }
         switch origen {
         case .sessio?: return t("Claude, de la seva ordre")

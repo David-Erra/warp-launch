@@ -1177,5 +1177,34 @@
 			<string>%lld个Codex会话</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@：标签页拆分为%lld个窗格；只导入主窗格，%#@s@会丢失</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个Claude或Codex会话</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@（--dangerously-bypass-approvals-and-sandbox）。</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个Codex标签页无权限确认和沙盒打开</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

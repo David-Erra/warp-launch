@@ -823,3 +823,20 @@
 "Llegint Warp i les sessions de Claude i de Codex…" = "正在读取Warp以及Claude和Codex会话…";
 "Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "保持为仅终端。要在其中打开Claude，请在检查器的“在其中打开”中选择“Claude Code”：它会以此命令打开。";
 "Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "保持为仅终端。要在其中打开Claude，请在检查器的“在其中打开”中选择“Claude Code”：它们会以此命令打开。";
+
+/* Pestanyes de Codex: importar, posar al dia, lligar, els avisos i el CLI importa (1.1.7) */
+"%@: Warp diu «%@», però Codex corre a «%@»; es fa servir la de Codex" = "%@：Warp显示“%@”，但Codex运行在“%@”；使用Codex的文件夹";
+"%@: Warp diu «%@» i Codex «%@»; es fa servir la de Codex (comprova-ho)" = "%@：Warp显示“%@”，Codex显示“%@”；使用Codex的文件夹（请检查）";
+"%@: Warp diu «%@» i Codex «%@», que és la carpeta d'inici; es queda la de Warp (comprova-ho)" = "%@：Warp显示“%@”，Codex显示“%@”，即个人文件夹；保留Warp的文件夹（请检查）";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda la de Warp (comprova-ho)" = "%@：Warp显示“%@”，Codex显示“%@”，该文件夹不存在；保留Warp的文件夹（请检查）";
+"sessió de Codex a «%@»: no s'importa (%@)" = "“%@”中的Codex会话：不导入（%@）";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Codex (comprova-ho)" = "Warp显示“%@”，而Codex运行在“%@”：使用Codex的文件夹（请检查）";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Warp (comprova-ho)" = "Warp显示“%@”，而Codex运行在“%@”：使用Warp的文件夹（请检查）";
+"L'últim Codex d'aquesta pestanya corria a «%@», no a aquesta carpeta (comprova-ho)" = "此标签页上次的Codex运行在“%@”，而不是此文件夹（请检查）";
+"Ordres de Codex:" = "Codex命令：";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda a la carpeta d'inici, només terminal (comprova-ho)" = "%@：Warp显示“%@”，Codex显示“%@”，该文件夹不存在；保留在个人文件夹中，仅终端（请检查）";
+"%@: Codex es va obrir amb «%@»; no es desa (les pestanyes de Codex s'obren sempre sense opcions, sense permisos ni sandbox)" = "%@：Codex是带“%@”打开的；不会保存（Codex标签页始终不带选项打开，且无权限确认和沙盒）";
+"%@: Codex no anava sense permisos; la pestanya s'obrirà sense permisos ni sandbox, com totes les de Codex" = "%@：Codex之前带权限确认运行；此标签页将像所有Codex标签页一样，无权限确认和沙盒打开";
+"%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@：其中运行着Codex，但不知道是哪个对话；重新打开时，将继续该文件夹中最新的对话";
+"Codex, de la seva sessió" = "Codex，来自其会话";
+"Les pestanyes que no tenien cap agent obert queden només terminal." = "未打开任何智能体的标签页保持为仅终端。";

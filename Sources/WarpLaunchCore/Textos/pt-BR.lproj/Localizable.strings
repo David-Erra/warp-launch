@@ -823,3 +823,20 @@
 "Llegint Warp i les sessions de Claude i de Codex…" = "Lendo o Warp e as sessões do Claude e do Codex…";
 "Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "Fica como somente terminal. Para abrir o Claude nela, escolha “Claude Code” em “Abrir nela” no inspetor: ele será aberto com este comando.";
 "Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "Ficam como somente terminal. Para abrir o Claude nelas, escolha “Claude Code” em “Abrir nela” no inspetor: ele será aberto com este comando.";
+
+/* Pestanyes de Codex: importar, posar al dia, lligar, els avisos i el CLI importa (1.1.7) */
+"%@: Warp diu «%@», però Codex corre a «%@»; es fa servir la de Codex" = "%@: o Warp diz “%@”, mas o Codex roda em “%@”; é usada a do Codex";
+"%@: Warp diu «%@» i Codex «%@»; es fa servir la de Codex (comprova-ho)" = "%@: o Warp diz “%@” e o Codex, “%@”; é usada a do Codex (verifique)";
+"%@: Warp diu «%@» i Codex «%@», que és la carpeta d'inici; es queda la de Warp (comprova-ho)" = "%@: o Warp diz “%@” e o Codex, “%@”, que é a pasta pessoal; fica a do Warp (verifique)";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda la de Warp (comprova-ho)" = "%@: o Warp diz “%@” e o Codex, “%@”, que não existe; fica a do Warp (verifique)";
+"sessió de Codex a «%@»: no s'importa (%@)" = "sessão do Codex em “%@”: não é importada (%@)";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Codex (comprova-ho)" = "O Warp diz “%@” e o Codex roda em “%@”: é usada a do Codex (verifique)";
+"Warp diu «%@» i Codex corre a «%@»: es fa servir la de Warp (comprova-ho)" = "O Warp diz “%@” e o Codex roda em “%@”: é usada a do Warp (verifique)";
+"L'últim Codex d'aquesta pestanya corria a «%@», no a aquesta carpeta (comprova-ho)" = "O último Codex desta aba rodava em “%@”, não nesta pasta (verifique)";
+"Ordres de Codex:" = "Comandos do Codex:";
+"%@: Warp diu «%@» i Codex «%@», que no existeix; es queda a la carpeta d'inici, només terminal (comprova-ho)" = "%@: o Warp diz “%@” e o Codex, “%@”, que não existe; fica na pasta pessoal, como somente terminal (verifique)";
+"%@: Codex es va obrir amb «%@»; no es desa (les pestanyes de Codex s'obren sempre sense opcions, sense permisos ni sandbox)" = "%@: o Codex foi aberto com “%@”; isso não é salvo (as abas do Codex sempre são abertas sem opções, sem permissões nem sandbox)";
+"%@: Codex no anava sense permisos; la pestanya s'obrirà sense permisos ni sandbox, com totes les de Codex" = "%@: o Codex não estava sem permissões; a aba será aberta sem permissões nem sandbox, como todas as do Codex";
+"%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@: o Codex está em execução nela, mas não se sabe qual conversa ele tem; ao reabri-la, será retomada a mais recente da pasta";
+"Codex, de la seva sessió" = "Codex, da sua sessão";
+"Les pestanyes que no tenien cap agent obert queden només terminal." = "As abas que não tinham nenhum agente aberto ficam como somente terminal.";

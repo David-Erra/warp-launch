@@ -1537,5 +1537,42 @@
 			<string>%lld sessões do Codex</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@: aba dividida em %lld panes; só é importado o principal, e %#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sessão do Claude ou do Codex é perdida</string>
+			<key>many</key>
+			<string>%lld de sessões do Claude ou do Codex são perdidas</string>
+			<key>other</key>
+			<string>%lld sessões do Claude ou do Codex são perdidas</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@ sem permissões nem sandbox (--dangerously-bypass-approvals-and-sandbox).</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba do Codex é aberta</string>
+			<key>many</key>
+			<string>%lld de abas do Codex são abertas</string>
+			<key>other</key>
+			<string>%lld abas do Codex são abertas</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

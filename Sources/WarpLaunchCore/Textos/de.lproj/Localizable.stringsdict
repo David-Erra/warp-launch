@@ -1357,5 +1357,38 @@
 			<string>%lld Codex-Sitzungen</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: importar i el CLI importa (1.1.7) -->
+	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%@: Tab in %lld Panes geteilt; nur das Haupt-Pane wird importiert, und %#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Claude- oder Codex-Sitzung geht verloren</string>
+			<key>other</key>
+			<string>%lld Claude- oder Codex-Sitzungen gehen verloren</string>
+		</dict>
+	</dict>
+	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@p@ ohne Berechtigungen und ohne Sandbox (--dangerously-bypass-approvals-and-sandbox).</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Codex-Tab öffnet sich</string>
+			<key>other</key>
+			<string>%lld Codex-Tabs öffnen sich</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

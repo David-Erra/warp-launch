@@ -266,7 +266,7 @@ extension Editor {
         var claude: [Avis] = []
         for avis in avisos.pestanyes[id] ?? [] {
             switch avis.tipus {
-            case .carpetaNoAbsoluta, .carpetaInici, .carpetaNoExisteix, .carpetesDiferents: carpeta.append(avis)
+            case .carpetaNoAbsoluta, .carpetaInici, .carpetaNoExisteix, .carpetesDiferents, .carpetesDiferentsCodex: carpeta.append(avis)
             case .claudeApagat, .ordreImpossible: break
             default: claude.append(avis)
             }
