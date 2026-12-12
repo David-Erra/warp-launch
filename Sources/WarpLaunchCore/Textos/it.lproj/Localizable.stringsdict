@@ -1194,6 +1194,24 @@
 			<string>%lld con Claude aperto: se ne ricorderanno le conversazioni</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld con Codex aperto: se ne ricorderà la conversazione</string>
+			<key>many</key>
+			<string>%lld con Codex aperto: se ne ricorderanno le conversazioni</string>
+			<key>other</key>
+			<string>%lld con Codex aperto: se ne ricorderanno le conversazioni</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1302,6 +1320,63 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Sostituisce ciò che c’è ora (%#@f@ e %#@p@). Ora %#@a@ Claude e %#@d@: gli altri saranno solo terminale. Prima di salvare se ne fa una copia, e si può annullare con ⌘Z. Il template non cambia.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld finestra</string>
+			<key>many</key>
+			<string>%lld finestre</string>
+			<key>other</key>
+			<string>%lld finestre</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pannello</string>
+			<key>many</key>
+			<string>%lld pannelli</string>
+			<key>other</key>
+			<string>%lld pannelli</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>c’è %lld pannello con</string>
+			<key>many</key>
+			<string>ci sono %lld pannelli con</string>
+			<key>other</key>
+			<string>ci sono %lld pannelli con</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ne resterà %lld</string>
+			<key>many</key>
+			<string>ne resteranno %lld</string>
+			<key>other</key>
+			<string>ne resteranno %lld</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Sostituisce ciò che c’è ora (%#@f@ e %#@p@). Ora %#@a@ Claude o Codex e %#@d@: gli altri saranno solo terminale. Prima di salvare se ne fa una copia, e si può annullare con ⌘Z. Il template non cambia.</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

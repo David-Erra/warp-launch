@@ -710,8 +710,8 @@
 "Lliga amb Warp" = "与Warp关联";
 "No es pot lligar amb Warp" = "无法与Warp关联";
 "No s'ha desat res." = "未保存任何内容。";
-"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude." = "“在Warp中打开…”将不再重新打开已打开的标签页，App会记住它们的Claude对话。";
-"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude. No canvia la configuració, ni obre o tanca res de Warp." = "为配置中的每个标签页找到它已在其中打开的Warp标签页。已关联的标签页在保持打开期间不会再次打开，App会记住它们的Claude对话。不会更改配置，也不会在Warp中打开或关闭任何内容。";
+"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude o de Codex." = "“在Warp中打开…”将不再重新打开已打开的标签页，App会记住它们的Claude或Codex对话。";
+"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude o de Codex. No canvia la configuració, ni obre o tanca res de Warp." = "为配置中的每个标签页找到它已在其中打开的Warp标签页。已关联的标签页在保持打开期间不会再次打开，App会记住它们的Claude或Codex对话。不会更改配置，也不会在Warp中打开或关闭任何内容。";
 "Totes les pestanyes ja estan lligades amb Warp" = "所有标签页均已与Warp关联";
 "Cap pestanya sense lligam no té parella a Warp" = "没有任何未关联的标签页在Warp中有匹配项";
 "Per finestra" = "按窗口";
@@ -721,6 +721,7 @@
 "Les altres (%lld)" = "其他（%lld）";
 "Ja lligades: %lld" = "已关联：%lld";
 "%lld per la conversa de Claude" = "%lld个按Claude对话匹配";
+"%lld per la conversa de Codex" = "%lld个按Codex对话匹配";
 "%lld pel títol i la carpeta" = "%lld个按标题和文件夹匹配";
 "%lld només pel títol" = "%lld个仅按标题匹配";
 "%lld només per la carpeta" = "%lld个仅按文件夹匹配";
@@ -729,6 +730,7 @@
 "%lld de %lld · finestra %@ de Warp" = "%lld/%lld · Warp窗口%@";
 "%lld de %lld · finestres %@ de Warp" = "%lld/%lld · Warp窗口%@";
 "%@: hi corre la seva conversa de Claude" = "%@：其Claude对话在此运行";
+"%@: hi corre la seva conversa de Codex" = "%@：其Codex对话在此运行";
 "%@, a %@: el títol coincideix, la carpeta no" = "%@，位于%@：标题匹配，文件夹不匹配";
 "%@, a %@: la carpeta coincideix, el títol no" = "%@，位于%@：文件夹匹配，标题不匹配";
 "Desa els lligams a «estat.json». No canvia la configuració ni toca Warp" = "将关联保存到“estat.json”。不会更改配置，也不会改动Warp";

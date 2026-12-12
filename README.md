@@ -8,7 +8,7 @@ session. It can open on its own when you log in and offer to open everything wit
 **Status (November 14, 2026):** it reads Warp, edits the configuration (windows, tabs and how Claude opens in them), opens one window
 or all of them in Warp and, if you turn it on, opens at login. The latest published version is **1.0.0** (November 14, 2026): signed
 with Developer ID and notarized by Apple, in 10 languages, and it updates itself (see “Automatic updates”). Instructions for agents: [`CLAUDE.md`](CLAUDE.md).
-In the code, not yet published or tested in the app (1.1.8, December 12, 2026): [Codex](https://github.com/openai/codex) (OpenAI) tabs, like Claude's, which the app imports and opens resuming their conversation, always without approvals or sandbox.
+In the code, not yet published or tested in the app (1.1.9, December 12, 2026): [Codex](https://github.com/openai/codex) (OpenAI) tabs, like Claude's, which the app imports and opens resuming their conversation, always without approvals or sandbox.
 
 ## Installing it
 

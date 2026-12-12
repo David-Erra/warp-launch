@@ -101,6 +101,16 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
             .union(terminals.compactMap { $0.conversaCodex.flatMap(LectorCodex.uuid) })
     }
 
+    /// Les converses de Codex que un Codex viu podria tenir obertes sense que se sàpiga (1.1.9): les de la carpeta d'un Codex des
+    /// que va arrencar (`SessioCodex.conversesDesDInici`) que no són la conversa coneguda de cap Codex ni la d'un `codex resume
+    /// <id>` dels terminals. Una conversa recordada que hi és no es reprèn (R9): pot ser d'un altre procés que ja ha acabat, o
+    /// la que un Codex viu ha represa amb el selector.
+    public var conversesCodexIncertes: Set<String> {
+        let conegudes = Set(totsElsCodex.compactMap(\.sessionId))
+            .union(terminals.compactMap { $0.conversaCodex.flatMap(LectorCodex.uuid) })
+        return Set(totsElsCodex.flatMap(\.conversesDesDInici)).subtracting(conegudes)
+    }
+
     /// Els Codex vius, els de `sessionsCodex` i els dels panes, sense repetir-ne cap pid.
     var totsElsCodex: [SessioCodex] {
         var vistos = Set<Int32>()

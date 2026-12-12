@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (12/12/2026, 1.1.8 al codi; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (12/12/2026, 1.1.9 al codi; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -332,7 +332,7 @@ Els requisits són a `docs/especificacio.md`.
     desat i no sobren terminals, com el bàner. **Falta la prova de l'autor amb la 1.0.8:** fer l'ordre i quedar-se a l'editor
     (el text nou, als 32 o 33 s), fer-la amb el clic, i veure que la línia del gest surt uns 2 s després de començar i
     desapareix en acabar, al bàner i als dos fulls.
-- **De la 1.1.0 a la 1.1.8 (12/12/2026, al codi; sense provar a l'app ni publicar): pestanyes de Codex (OpenAI), com les de
+- **De la 1.1.0 a la 1.1.9 (12/12/2026, al codi; sense provar a l'app ni publicar): pestanyes de Codex (OpenAI), com les de
   Claude.** Petició de l'autor: «Vull que afegeixis la funcionalitat per gestionar pestanyes de codex a warp-launch.» Quatre
   decisions seves (`docs/especificacio.md`, fila del 12/12/2026): reprendre la conversa (`codex resume <id>`); sense una de segura,
   la més recent de la carpeta que no sigui viva ni d'una altra pestanya (com D7); sempre amb
@@ -351,7 +351,11 @@ Els requisits són a `docs/especificacio.md`.
     `importa`. **1.1.8:** el diagnòstic, amb deu comprovacions: `codex-sessions` (la carpeta, la primera línia de les 20
     converses més recents i si cada Codex dels terminals de Warp té la seva) i `codex-version` (`cli_version`, mai executant
     `codex`), comparada amb `VersionsProvades.codex` (0.177.3); i l'ajuda del CLI diu que llegeix `~/.codex/sessions`.
-  - **Proves:** 978 a `WarpLaunchCoreTests` i 504 a `WarpLaunchUITests`, sempre amb processos i converses inventats en carpetes
+    **1.1.9:** cinc troballes de la revisió: una pestanya de Codex tancada ja no es dona per oberta per la conversa d'un altre
+    Codex de la carpeta; la recordada no es reprèn amb la carpeta dubtosa (un `codex resume --last` la pot tenir) ni si un
+    Codex viu la podria tenir (`LecturaWarp.conversesCodexIncertes`; també a l'inspector); «Substitueix» del full d'importar
+    compta Claude i Codex; i el full de lligar parla de la conversa de Codex (`docs/disseny.md`, secció 15, «La revisió»).
+  - **Proves:** 980 a `WarpLaunchCoreTests` i 507 a `WarpLaunchUITests`, sempre amb processos i converses inventats en carpetes
     temporals. Les guardes, només esteses (els lectors de Codex de debò, només a l'app i al CLI; `~/.codex` escrit, enlloc de
     les proves). Textos nous en les 10 llengües, traduccions de l'agent sense revisar.
   - **Falta:** la prova real (D23, e; regla 1: 1 finestra, 1 pestanya de Codex en un repo personal, amb l'OK de l'autor), les

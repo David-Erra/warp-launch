@@ -137,7 +137,8 @@ public enum ConversaObertura: Sendable, Equatable {
         /// Una altra pestanya del mateix llançament ja la reprèn.
         case repetida
         /// Codex (1.1.5): a la carpeta hi corre un Codex del qual no se sap la conversa
-        /// (`LecturaWarp.carpetesCodexDubtoses`), i la més recent podria ser la seva.
+        /// (`LecturaWarp.carpetesCodexDubtoses`), i la més recent o la recordada podrien ser la seva; o (1.1.9) un Codex viu
+        /// podria tenir la recordada (`LecturaWarp.conversesCodexIncertes`).
         case carpetaDubtosa
     }
 
@@ -415,6 +416,7 @@ public enum PlaObertura {
         let codexPerMarca = Dictionary(codexVius.compactMap { s in s.marca.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
         let vives = lectura.conversesVives
         let carpetesDubtoses = lectura.carpetesCodexDubtoses
+        let incertes = lectura.conversesCodexIncertes
 
         /// La conversa de Codex més recent de la carpeta (decisió 2 de l'autor, com D7) que no sigui viva, ni d'una altra
         /// pestanya, ni ja represa en aquest llançament (R9). Cap si a la carpeta hi corre un Codex del qual no se sap la
@@ -480,15 +482,17 @@ public enum PlaObertura {
             if !desaFinestres, let shell = vincle?.shell, let terminal = terminalPerShell[shell] {
                 return .shellViu(ambClaude: terminal.claude || terminal.codex)
             }
-            // La conversa de Codex recordada, viva (1.1.5): la d'un Codex, una de la seva carpeta des que va arrencar (podria
-            // ser la que té oberta) o la d'un `codex resume <id>` que encara arrenca.
+            // La conversa de Codex recordada, viva (1.1.5): la d'un Codex, una de la seva carpeta des que va arrencar en un Codex
+            // del qual no se sap la conversa (podria ser la seva) o la d'un `codex resume <id>` que encara arrenca. Un Codex amb
+            // una conversa coneguda que no és aquesta no la té (1.1.9): la recordada la va començar un altre procés, que ja ha
+            // acabat, i la pestanya no és oberta; tampoc no la reprendrà (`conversesCodexIncertes`).
             if pestanya.agent == .codex, let id = vincle?.sessioCodex {
                 if let viu = codexVius.first(where: { $0.sessionId == id }) {
                     if let lloc = lloc(viu) { return .conversa(lloc: lloc) }
                     guard viu.dinsDeWarp else { return .conversaForaDeWarp }
                     return viu.paneUUID == nil || !desaFinestres ? .conversaAWarp : .tancadaFaPoc
                 }
-                if let viu = codexVius.first(where: { $0.conversesDesDInici.contains(id) }) {
+                if let viu = codexVius.first(where: { $0.sessionId == nil && $0.conversesDesDInici.contains(id) }) {
                     return viu.dinsDeWarp ? .conversaAWarp : .conversaForaDeWarp
                 }
                 if let altra = enCurs[id], altra != pestanya.id { return .conversaEnCurs }
@@ -535,18 +539,22 @@ public enum PlaObertura {
             let agent = pestanya.agent
             var conversa = ConversaObertura.terminal
             if agent == .codex, let codex = pestanya.codex {
-                // Decisions 1 i 2 de l'autor (12/12/2026): la conversa recordada, si encara és guardada (és segura); si no, la
-                // més recent de la carpeta que no sigui viva ni d'una altra pestanya; si no, una de nova.
+                // Decisions 1 i 2 de l'autor (12/12/2026): la conversa recordada, si encara és guardada i és segura; si no, la
+                // més recent de la carpeta que no sigui viva ni d'una altra pestanya; si no, una de nova. La recordada no és
+                // segura (1.1.9, R9) si a la carpeta hi corre un Codex del qual no se sap la conversa (un `codex resume --last`
+                // o amb el selector la pot tenir oberta), o si un Codex viu la podria tenir (`conversesCodexIncertes`).
                 let recordada = entrada.estat.conversaCodex(de: pestanya.id)
                 let carpeta = Rutes.canonica(pestanya.carpeta)
+                let recordadaIncerta = recordada.map(incertes.contains) ?? false
                 if !codex.continua {
                     conversa = .nova(.noContinua)
-                } else if let id = recordada, entrada.transcripcioCodex(id) {
+                } else if let id = recordada, !carpetesDubtoses.contains(carpeta), !recordadaIncerta,
+                          entrada.transcripcioCodex(id) {
                     conversa = .repren(id)
                 } else if let recent = mesRecentCodex(pestanya, represes: represes) {
                     conversa = .repren(recent.id)
                     avisosPestanya.append(.conversaMesRecent(fa: entrada.ara.timeIntervalSince(recent.darrerMissatge)))
-                } else if carpetesDubtoses.contains(carpeta) {
+                } else if carpetesDubtoses.contains(carpeta) || recordadaIncerta {
                     conversa = .nova(.carpetaDubtosa)
                     avisosPestanya.append(.codexDubtos)
                 } else if recordada != nil {

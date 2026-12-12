@@ -1055,6 +1055,22 @@
 			<string>%lld amb Claude obert: se'n recordarà la conversa</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld amb Codex obert: se'n recordarà la conversa</string>
+			<key>other</key>
+			<string>%lld amb Codex obert: se'n recordarà la conversa</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1151,6 +1167,55 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Substitueix el que hi ha ara (%#@f@ i %#@p@). Ara hi ha %#@a@ amb Claude i en %#@d@: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld finestra</string>
+			<key>other</key>
+			<string>%lld finestres</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>quedarà %lld</string>
+			<key>other</key>
+			<string>quedaran %lld</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Substitueix el que hi ha ara (%#@f@ i %#@p@). Ara hi ha %#@a@ amb Claude o Codex i en %#@d@: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

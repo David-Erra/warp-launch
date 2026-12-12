@@ -1194,6 +1194,24 @@
 			<string>%lld com o Claude aberto: as suas conversas serão lembradas</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld com o Codex aberto: a sua conversa será lembrada</string>
+			<key>many</key>
+			<string>%lld com o Codex aberto: as suas conversas serão lembradas</string>
+			<key>other</key>
+			<string>%lld com o Codex aberto: as suas conversas serão lembradas</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1302,6 +1320,63 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Substitui o que há agora (%#@f@ e %#@p@). Agora há %#@a@ com o Claude e %#@d@: as outras serão somente terminal. Antes de salvar, é feita uma cópia, e é possível desfazer com ⌘Z. O modelo não muda.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld janela</string>
+			<key>many</key>
+			<string>%lld de janelas</string>
+			<key>other</key>
+			<string>%lld janelas</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>ficará %lld</string>
+			<key>many</key>
+			<string>ficarão %lld</string>
+			<key>other</key>
+			<string>ficarão %lld</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Substitui o que há agora (%#@f@ e %#@p@). Agora há %#@a@ com o Claude ou o Codex e %#@d@: as outras serão somente terminal. Antes de salvar, é feita uma cópia, e é possível desfazer com ⌘Z. O modelo não muda.</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

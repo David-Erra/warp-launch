@@ -227,7 +227,7 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     de permisos: totes s'obren igualment sense permisos ni sandbox (decisió 3). A l'inspector des de la 1.1.6.
   - **d.** La plantilla de les pestanyes noves no pot ser de Codex: «Nova pestanya…» les fa de Claude (o només terminal), i
     després es pot triar Codex a «Obre-hi», a l'inspector (1.1.6).
-  - **Totes quatre són al codi de la 1.1.0 a la 1.1.8** (12/12/2026), sense provar a l'app. Si l'autor en vol una altra, és un
+  - **Totes quatre són al codi de la 1.1.0 a la 1.1.9** (12/12/2026), sense provar a l'app. Si l'autor en vol una altra, és un
     canvi petit: la a, a `PosadaAlDiaWarp`; la b, a `Importador.principal`; la c, el bloc de Codex de l'inspector; la d, la
     plantilla. **Recomanació: deixar-les com són** fins a la prova real, que dirà si fa falta canviar-ne cap.
   - **e. La prova real que falta (regla 1: només amb l'OK de l'autor, i mai en un repo de feina).** Res de Codex no s'ha obert

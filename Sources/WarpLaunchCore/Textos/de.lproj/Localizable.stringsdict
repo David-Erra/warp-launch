@@ -1054,6 +1054,22 @@
 			<string>%lld mit offenem Claude: Die App merkt sich ihre Konversationen</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld mit offenem Codex: Die App merkt sich seine Konversation</string>
+			<key>other</key>
+			<string>%lld mit offenem Codex: Die App merkt sich ihre Konversationen</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1150,6 +1166,55 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Ersetzt den aktuellen Inhalt (%#@f@ und %#@p@). Jetzt %#@a@ Claude, und %#@d@: Die anderen werden reine Terminal-Tabs. Vor dem Sichern wird eine Kopie erstellt, und mit ⌘Z lässt es sich widerrufen. Die Vorlage ändert sich nicht.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Fenster</string>
+			<key>other</key>
+			<string>%lld Fenster</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tab</string>
+			<key>other</key>
+			<string>%lld Tabs</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>hat %lld Tab</string>
+			<key>other</key>
+			<string>haben %lld Tabs</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld behält es</string>
+			<key>other</key>
+			<string>%lld behalten es</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Ersetzt den aktuellen Inhalt (%#@f@ und %#@p@). Jetzt %#@a@ Claude oder Codex, und %#@d@: Die anderen werden reine Terminal-Tabs. Vor dem Sichern wird eine Kopie erstellt, und mit ⌘Z lässt es sich widerrufen. Die Vorlage ändert sich nicht.</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

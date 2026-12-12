@@ -914,6 +914,20 @@
 			<string>%lld个已打开Claude：会记住其对话</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个已打开Codex：会记住其对话</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -998,6 +1012,47 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>替换现有内容（%#@f@和%#@p@）。现在有%#@a@带Claude，%#@d@：其他的将为仅终端。保存前会先创建副本，并可用⌘Z撤销。模板不会改变。</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个窗口</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个标签页</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个标签页</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>将保留%lld个</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>替换现有内容（%#@f@和%#@p@）。现在有%#@a@带Claude或Codex，%#@d@：其他的将为仅终端。保存前会先创建副本，并可用⌘Z撤销。模板不会改变。</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

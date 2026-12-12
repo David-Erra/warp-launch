@@ -710,8 +710,8 @@
 "Lliga amb Warp" = "Warp와 연결";
 "No es pot lligar amb Warp" = "Warp와 연결할 수 없음";
 "No s'ha desat res." = "아무것도 저장하지 않았습니다.";
-"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude." = "‘Warp에서 열기…’가 이미 열려 있는 탭을 다시 열지 않으며, 앱이 해당 Claude 대화를 기억합니다.";
-"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude. No canvia la configuració, ni obre o tanca res de Warp." = "구성의 각 탭이 이미 열려 있는 Warp 탭을 찾습니다. 연결된 탭은 열려 있는 동안 다시 열리지 않으며, 앱이 해당 Claude 대화를 기억합니다. 구성을 변경하거나 Warp에서 아무것도 열거나 닫지 않습니다.";
+"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude o de Codex." = "‘Warp에서 열기…’가 이미 열려 있는 탭을 다시 열지 않으며, 앱이 해당 Claude 또는 Codex 대화를 기억합니다.";
+"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude o de Codex. No canvia la configuració, ni obre o tanca res de Warp." = "구성의 각 탭이 이미 열려 있는 Warp 탭을 찾습니다. 연결된 탭은 열려 있는 동안 다시 열리지 않으며, 앱이 해당 Claude 또는 Codex 대화를 기억합니다. 구성을 변경하거나 Warp에서 아무것도 열거나 닫지 않습니다.";
 "Totes les pestanyes ja estan lligades amb Warp" = "모든 탭이 이미 Warp와 연결되어 있음";
 "Cap pestanya sense lligam no té parella a Warp" = "연결되지 않은 탭 중 Warp에 일치 항목이 있는 탭이 없음";
 "Per finestra" = "윈도우별";
@@ -721,6 +721,7 @@
 "Les altres (%lld)" = "기타(%lld)";
 "Ja lligades: %lld" = "이미 연결됨: %lld개";
 "%lld per la conversa de Claude" = "Claude 대화로 %lld개";
+"%lld per la conversa de Codex" = "Codex 대화로 %lld개";
 "%lld pel títol i la carpeta" = "제목과 폴더로 %lld개";
 "%lld només pel títol" = "제목으로만 %lld개";
 "%lld només per la carpeta" = "폴더로만 %lld개";
@@ -729,6 +730,7 @@
 "%lld de %lld · finestra %@ de Warp" = "%2$lld개 중 %1$lld개 · Warp 윈도우 %3$@";
 "%lld de %lld · finestres %@ de Warp" = "%2$lld개 중 %1$lld개 · Warp 윈도우 %3$@";
 "%@: hi corre la seva conversa de Claude" = "%@: 해당 Claude 대화가 실행 중";
+"%@: hi corre la seva conversa de Codex" = "%@: 해당 Codex 대화가 실행 중";
 "%@, a %@: el títol coincideix, la carpeta no" = "%@, 위치 %@: 제목은 일치하고 폴더는 일치하지 않음";
 "%@, a %@: la carpeta coincideix, el títol no" = "%@, 위치 %@: 폴더는 일치하고 제목은 일치하지 않음";
 "Desa els lligams a «estat.json». No canvia la configuració ni toca Warp" = "연결 정보를 ‘estat.json’에 저장합니다. 구성을 변경하거나 Warp를 건드리지 않습니다";

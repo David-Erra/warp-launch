@@ -510,10 +510,18 @@ Sense provar de debò (regla 1): la prova L1 amb una pestanya de Codex és l'úl
   no, la més recent de la carpeta (`LectorCodex.recents`) que no sigui viva (`LecturaWarp.conversesVives`), d'una altra pestanya
   (`recordadaPerUnaAltraCodex`), d'una que arrenca (`conversesEnCurs`, `conversesArrencant`) ni ja represa en el llançament
   (també «Obre-ho tot»); si no, una de nova. Si a la carpeta hi corre un Codex del qual no se sap la conversa
-  (`carpetesCodexDubtoses`), no se'n pren cap de recent: nova, amb l'avís `codexDubtos`. La recordada passa igualment.
+  (`carpetesCodexDubtoses`), no se'n pren cap de recent: nova, amb l'avís `codexDubtos`. **Des de la 1.1.9, tampoc la
+  recordada** (R9): un `codex resume --last`, amb un nom o amb el selector no diu quina conversa té, i pot ser la recordada
+  encara que hagi començat fa dies. Tampoc no es reprèn la recordada que un Codex viu podria tenir
+  (`LecturaWarp.conversesCodexIncertes`: les de la seva carpeta des que va arrencar que no són la conversa coneguda de cap
+  Codex ni d'un `codex resume <id>`): la més recent que es pot o, si no, nova amb `codexDubtos`. L'inspector
+  (`EstatSessions.conversaCodexAReprendre`) segueix les mateixes regles.
 - **Ja oberta:** un Codex amb la marca (`.marca(lloc:agent: .codex)`; amb un pane que ja no hi és, `tancadaFaPoc`), un terminal
   amb la marca, el pane o el shell recordats amb un Codex («amb agent»), o la conversa recordada viva en un Codex (la seva, o
-  una de la seva carpeta des que va arrencar). Cada agent mira la seva conversa: la de Claude d'una pestanya de Codex no compta.
+  una de la seva carpeta des que va arrencar, **des de la 1.1.9 només d'un Codex del qual no se sap la conversa**). Un Codex
+  amb una conversa coneguda que no és la recordada no la té: la va començar un altre procés, que ja ha acabat (A i B a la
+  mateixa carpeta, el Codex d'A des d'abans que el de B; tancada B, ja no surt com a oberta mentre A visqui). Cada agent mira
+  la seva conversa: la de Claude d'una pestanya de Codex no compta.
 - **La confirmació:** `Confirmacio.codex`, les pestanyes amb un Codex amb la marca començat després d'obrir (pels processos:
   també amb la restauració activada, i el seu pane ancora la finestra) o amb un terminal nou amb la marca i un Codex. No hi
   posa cap conversa: la desa `ActualitzaEstat` a la lectura següent. `completa` espera Claude i Codex; el resultat diu «… i N amb
@@ -4138,7 +4146,7 @@ l'estat buit en una fila a la finestra més estreta, i el del permís al full d'
 - el permís, si es pot provocar (una còpia que encara no el té): el botó al menú de la icona i al full d'importar, i que el clic
   obri Arxius i carpetes.
 
-## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.8, 12/12/2026)
+## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.9, 12/12/2026)
 
 Una pestanya pot obrir **Codex** (Codex CLI d'OpenAI) en lloc de Claude Code, amb les quatre decisions de l'autor del
 12/12/2026 (`docs/especificacio.md`, fila del 12/12/2026) i les tries provisionals de l'agent (D23, de la a a la d). Tot és al
@@ -4164,6 +4172,15 @@ codi i amb proves, però **res no s'ha vist a l'app ni s'ha obert de debò** (D2
   cada pestanya a l'editor»).
 - **Importar, posar al dia i lligar (1.1.7):** secció 2, «Importar, posar al dia i lligar pestanyes de Codex».
 - **El diagnòstic (1.1.8):** a sota.
+- **La revisió (1.1.9):** cinc troballes de la revisió, corregides amb una prova cadascuna. Al pla d'obrir (secció 2, «Obrir
+  pestanyes de Codex»): una pestanya tancada ja no es dona per oberta per la conversa d'un altre Codex de la carpeta, i la
+  recordada no es reprèn amb la carpeta dubtosa ni si un Codex viu la podria tenir. Al full d'importar, «Substitueix» compta
+  les pestanyes amb Claude o Codex («Ara hi ha N pestanyes amb Claude o Codex i en quedaran M…», només si n'hi ha cap de
+  Codex; sense, el text d'abans). Al full de lligar, una parella de Codex lligada per la conversa diu «hi corre la seva
+  conversa de Codex», les xifres separen «N per la conversa de Claude» i «N per la conversa de Codex» i afegeixen «N amb
+  Codex obert: se'n recordarà la conversa» (només amb la conversa coneguda, la que es desa), i els dos textos generals diuen
+  «la conversa de Claude o de Codex». 3 textos i 2 plurals nous en les 10 llengües, i 2 textos canviats (traduccions de
+  l'agent, sense revisar).
 
 ### Diagnòstic (1.1.8)
 

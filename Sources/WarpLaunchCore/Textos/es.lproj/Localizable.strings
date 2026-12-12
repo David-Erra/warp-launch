@@ -710,8 +710,8 @@
 "Lliga amb Warp" = "Vincular con Warp";
 "No es pot lligar amb Warp" = "No se puede vincular con Warp";
 "No s'ha desat res." = "No se ha guardado nada.";
-"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude." = "“Abrir en Warp…” ya no volverá a abrir las que están abiertas, y la app recordará su conversación de Claude.";
-"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude. No canvia la configuració, ni obre o tanca res de Warp." = "Busca, para cada pestaña de la configuración, la pestaña de Warp donde ya está abierta. Las vinculadas no se volverán a abrir mientras estén abiertas, y la app recordará su conversación de Claude. No cambia la configuración, ni abre o cierra nada de Warp.";
+"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude o de Codex." = "“Abrir en Warp…” ya no volverá a abrir las que están abiertas, y la app recordará su conversación de Claude o de Codex.";
+"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude o de Codex. No canvia la configuració, ni obre o tanca res de Warp." = "Busca, para cada pestaña de la configuración, la pestaña de Warp donde ya está abierta. Las vinculadas no se volverán a abrir mientras estén abiertas, y la app recordará su conversación de Claude o de Codex. No cambia la configuración, ni abre o cierra nada de Warp.";
 "Totes les pestanyes ja estan lligades amb Warp" = "Todas las pestañas ya están vinculadas con Warp";
 "Cap pestanya sense lligam no té parella a Warp" = "Ninguna pestaña sin vincular tiene pareja en Warp";
 "Per finestra" = "Por ventana";
@@ -721,6 +721,7 @@
 "Les altres (%lld)" = "Las demás (%lld)";
 "Ja lligades: %lld" = "Ya vinculadas: %lld";
 "%lld per la conversa de Claude" = "%lld por la conversación de Claude";
+"%lld per la conversa de Codex" = "%lld por la conversación de Codex";
 "%lld pel títol i la carpeta" = "%lld por el título y la carpeta";
 "%lld només pel títol" = "%lld solo por el título";
 "%lld només per la carpeta" = "%lld solo por la carpeta";
@@ -729,6 +730,7 @@
 "%lld de %lld · finestra %@ de Warp" = "%lld de %lld · ventana %@ de Warp";
 "%lld de %lld · finestres %@ de Warp" = "%lld de %lld · ventanas %@ de Warp";
 "%@: hi corre la seva conversa de Claude" = "%@: en ella se ejecuta su conversación de Claude";
+"%@: hi corre la seva conversa de Codex" = "%@: en ella se ejecuta su conversación de Codex";
 "%@, a %@: el títol coincideix, la carpeta no" = "%@, en %@: el título coincide, la carpeta no";
 "%@, a %@: la carpeta coincideix, el títol no" = "%@, en %@: la carpeta coincide, el título no";
 "Desa els lligams a «estat.json». No canvia la configuració ni toca Warp" = "Guarda los vínculos en “estat.json”. No cambia la configuración ni toca Warp";

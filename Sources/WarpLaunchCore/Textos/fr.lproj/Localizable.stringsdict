@@ -1194,6 +1194,24 @@
 			<string>%lld avec Claude ouvert : l’app se souviendra de leur conversation</string>
 		</dict>
 	</dict>
+	<key>%lld amb Codex obert: se'n recordarà la conversa</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld avec Codex ouvert : l’app se souviendra de sa conversation</string>
+			<key>many</key>
+			<string>%lld avec Codex ouvert : l’app se souviendra de leur conversation</string>
+			<key>other</key>
+			<string>%lld avec Codex ouvert : l’app se souviendra de leur conversation</string>
+		</dict>
+	</dict>
 	<key>%lld pestanyes de Warp no són de cap pestanya de la configuració</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1302,6 +1320,63 @@
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
 		<string>Remplace ce qu’il y a maintenant (%#@f@ et %#@p@). Il y a maintenant %#@a@ avec Claude, et il en %#@d@ : les autres seront en terminal uniquement. Une copie est faite avant l’enregistrement, et on peut annuler avec ⌘Z. Le modèle ne change pas.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld fenêtre</string>
+			<key>many</key>
+			<string>%lld de fenêtres</string>
+			<key>other</key>
+			<string>%lld fenêtres</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet</string>
+			<key>many</key>
+			<string>%lld d’onglets</string>
+			<key>other</key>
+			<string>%lld onglets</string>
+		</dict>
+		<key>a</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet</string>
+			<key>many</key>
+			<string>%lld d’onglets</string>
+			<key>other</key>
+			<string>%lld onglets</string>
+		</dict>
+		<key>d</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>restera %lld</string>
+			<key>many</key>
+			<string>restera %lld</string>
+			<key>other</key>
+			<string>restera %lld</string>
+		</dict>
+	</dict>
+	<key>Substitueix el que hi ha ara (%lld finestres i %lld pestanyes). Ara hi ha %lld pestanyes amb Claude o Codex i en quedaran %lld: les altres seran només terminal. Abans de desar se'n fa una còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Remplace ce qu’il y a maintenant (%#@f@ et %#@p@). Il y a maintenant %#@a@ avec Claude ou Codex, et il en %#@d@ : les autres seront en terminal uniquement. Une copie est faite avant l’enregistrement, et on peut annuler avec ⌘Z. Le modèle ne change pas.</string>
 		<key>f</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>

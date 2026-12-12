@@ -67,7 +67,7 @@ struct FullLligam: View {
                         .textSelection(.enabled)
                 } else {
                     Label(t("S'han lligat \(n) pestanyes amb Warp."), systemImage: "checkmark.circle")
-                    Text(t("«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude."))
+                    Text(t("«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude o de Codex."))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -83,8 +83,8 @@ struct FullLligam: View {
         Section(t("Lliga amb Warp")) {
             Text(t("""
                 Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a \
-                obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude. No canvia la configuració, ni obre o \
-                tanca res de Warp.
+                obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude o de Codex. No canvia la configuració, ni \
+                obre o tanca res de Warp.
                 """))
                 .foregroundStyle(.secondary)
             if let avis = lligam.avisLectura {
@@ -96,7 +96,7 @@ struct FullLligam: View {
                                              : t("Cap pestanya sense lligam no té parella a Warp"),
                       systemImage: p.senseParella.isEmpty ? "checkmark.circle" : "info.circle")
             }
-            ForEach(xifres(p), id: \.self) { Text($0) }
+            ForEach(Self.xifres(p, desmarcades: lligam.desmarcades), id: \.self) { Text($0) }
         }
         if !p.parelles.isEmpty {
             Section(t("Per finestra")) {
@@ -116,7 +116,7 @@ struct FullLligam: View {
                                              else { lligam.desmarcades.insert(parella.id) }
                                          })) {
                         Text(t("\(parella.finestra) › \(parella.pestanya.titol)"))
-                        Text(detall(parella))
+                        Text(Self.detall(parella, inici: inici))
                     }
                 }
             } header: {
@@ -138,15 +138,15 @@ struct FullLligam: View {
             Section {
                 DisclosureGroup(t("Les altres (\(segures.count))")) {
                     ForEach(segures) { parella in
-                        LabeledContent(t("\(parella.finestra) › \(parella.pestanya.titol)"), value: detall(parella))
+                        LabeledContent(t("\(parella.finestra) › \(parella.pestanya.titol)"), value: Self.detall(parella, inici: inici))
                     }
                 }
             }
         }
     }
 
-    /// Les xifres, una per línia.
-    private func xifres(_ p: LligamWarp.Proposta) -> [String] {
+    /// Les xifres, una per línia, sense les parelles `desmarcades` (estàtica per a les proves, 1.1.9).
+    static func xifres(_ p: LligamWarp.Proposta, desmarcades: Set<UUID>) -> [String] {
         guard !p.parelles.isEmpty || !p.senseParella.isEmpty else {
             return p.jaLligades > 0 ? [t("Ja lligades: \(p.jaLligades)")] : []
         }
@@ -154,15 +154,25 @@ struct FullLligam: View {
         var linies = [p.senseParella.isEmpty
             ? t("\(pendents) pestanyes sense lligam: \(p.parelles.count) amb parella a Warp")
             : t("\(pendents) pestanyes sense lligam: \(p.parelles.count) amb parella a Warp, \(p.senseParella.count) sense")]
-        let criteris: [(LligamWarp.Criteri, (Int) -> String)] = [
-            (.conversa, { t("\($0) per la conversa de Claude") }), (.titolICarpeta, { t("\($0) pel títol i la carpeta") }),
-            (.titol, { t("\($0) només pel títol") }), (.carpeta, { t("\($0) només per la carpeta") }),
+        // Per la conversa, cada agent amb la seva (1.1.9): una parella de Codex no té Claude (`LligamWarp.Parella.codex`).
+        let perConversaCodex = p.parelles.filter { $0.criteri == .conversa && Self.esDeCodex($0) }.count
+        let criteris: [(Int, (Int) -> String)] = [
+            (p.compta(.conversa) - perConversaCodex, { t("\($0) per la conversa de Claude") }),
+            (perConversaCodex, { t("\($0) per la conversa de Codex") }),
+            (p.compta(.titolICarpeta), { t("\($0) pel títol i la carpeta") }),
+            (p.compta(.titol), { t("\($0) només pel títol") }), (p.compta(.carpeta), { t("\($0) només per la carpeta") }),
         ]
-        let parts = criteris.compactMap { criteri, text in p.compta(criteri) > 0 ? text(p.compta(criteri)) : nil }
+        let parts = criteris.compactMap { n, text in n > 0 ? text(n) : nil }
         if !parts.isEmpty { linies.append(parts.joined(separator: " · ")) }
-        let ambClaude = p.parelles.filter { $0.claude != nil && !lligam.desmarcades.contains($0.id) }.count
+        let marcades = p.parelles.filter { !desmarcades.contains($0.id) }
+        let ambClaude = marcades.filter { $0.claude != nil }.count
         if ambClaude > 0 {
             linies.append(t("\(ambClaude) amb Claude obert: se'n recordarà la conversa"))
+        }
+        // Les de Codex, només si se'n sap la conversa: és la que es desa (`LligamWarp.Proposta.vincles`).
+        let ambCodex = marcades.filter { $0.claude == nil && $0.codex?.sessionId != nil }.count
+        if ambCodex > 0 {
+            linies.append(t("\(ambCodex) amb Codex obert: se'n recordarà la conversa"))
         }
         if p.jaLligades > 0 { linies.append(t("Ja lligades: \(p.jaLligades) (no canvien)")) }
         if p.sobrants > 0 {
@@ -179,10 +189,15 @@ struct FullLligam: View {
         return t("\(lligades) de \(pestanyes) · finestres \(Idioma.llista(numeros.map(String.init))) de Warp")
     }
 
-    private func detall(_ parella: LligamWarp.Parella) -> String {
+    /// Si la parella és d'un Codex (1.1.9): el pane no té Claude i hi corre Codex.
+    static func esDeCodex(_ parella: LligamWarp.Parella) -> Bool { parella.claude == nil && parella.codex != nil }
+
+    /// El detall d'una parella (estàtic per a les proves, 1.1.9).
+    static func detall(_ parella: LligamWarp.Parella, inici: String) -> String {
         let carpeta = Rutes.abreujada(parella.carpetaWarp, inici: inici)
         return switch parella.criteri {
-        case .conversa: t("\(parella.lloc): hi corre la seva conversa de Claude")
+        case .conversa: Self.esDeCodex(parella) ? t("\(parella.lloc): hi corre la seva conversa de Codex")
+            : t("\(parella.lloc): hi corre la seva conversa de Claude")
         case .titolICarpeta: parella.lloc
         case .titol: t("\(parella.lloc), a \(carpeta): el títol coincideix, la carpeta no")
         case .carpeta: t("\(parella.lloc), a \(carpeta): la carpeta coincideix, el títol no")

@@ -20,6 +20,9 @@ public final class EstatSessions {
     /// Les carpetes (canòniques) amb un Codex viu del qual no se sap la conversa, de l'última lectura (1.1.6): la més recent
     /// podria ser la seva, i l'inspector no en proposa cap, com el pla d'obrir.
     private var carpetesCodexDubtoses: Set<String> = []
+    /// Les converses de Codex que un Codex viu podria tenir obertes sense que se sàpiga, de l'última lectura (1.1.9,
+    /// `LecturaWarp.conversesCodexIncertes`): la recordada que hi és no es proposa, com al pla d'obrir.
+    private var conversesCodexIncertes: Set<String> = []
 
     /// La carpeta de Warp de cada pane, de l'última lectura amb la foto o de la importació (l'avís de «Per revisar»). Només a la
     /// memòria: el format d'`estat.json` no canvia, i després d'un reinici només queda el que diu `carpetaSessio`.
@@ -83,16 +86,17 @@ public final class EstatSessions {
 
     /// La conversa de Codex que reprendria la pestanya (1.1.6), com la tria el pla d'obrir (`PlaObertura`, decisions 1 i 2 de
     /// l'autor): la recordada, si encara és guardada; si no, la més recent de la carpeta que no sigui viva ni d'una altra pestanya.
-    /// Cap si la pestanya no continua la conversa, o si a la carpeta hi corre un Codex del qual no se sap la conversa.
+    /// Cap si la pestanya no continua la conversa, o si a la carpeta hi corre un Codex del qual no se sap la conversa (tampoc la
+    /// recordada, 1.1.9). La recordada que un Codex viu podria tenir (`LecturaWarp.conversesCodexIncertes`), tampoc.
     public func conversaCodexAReprendre(_ pestanya: Pestanya, codex: LectorCodex) -> String? {
         guard let opcions = pestanya.codex, opcions.continua else { return nil }
-        if let recordada = estat.conversaCodex(de: pestanya.id) {
+        let carpeta = Rutes.canonica(pestanya.carpeta)
+        guard !carpetesCodexDubtoses.contains(carpeta) else { return nil }
+        if let recordada = estat.conversaCodex(de: pestanya.id), !conversesCodexIncertes.contains(recordada) {
             let guardada = guardadesCodex[recordada] ?? (codex.on(sessio: recordada) != nil)
             guardadesCodex[recordada] = guardada
             if guardada { return recordada }
         }
-        let carpeta = Rutes.canonica(pestanya.carpeta)
-        guard !carpetesCodexDubtoses.contains(carpeta) else { return nil }
         let llista = recentsCodex[carpeta] ?? codex.recents(carpeta: carpeta)
         recentsCodex[carpeta] = llista
         return llista.first { !vives.contains($0.id) && !estat.recordadaPerUnaAltraCodex($0.id, pestanya: pestanya.id) }?.id
@@ -110,6 +114,7 @@ public final class EstatSessions {
     public func actualitza(amb lectura: LecturaWarp, configuracio: Configuracio) {
         if vives != lectura.conversesVives { vives = lectura.conversesVives }
         if carpetesCodexDubtoses != lectura.carpetesCodexDubtoses { carpetesCodexDubtoses = lectura.carpetesCodexDubtoses }
+        if conversesCodexIncertes != lectura.conversesCodexIncertes { conversesCodexIncertes = lectura.conversesCodexIncertes }
         recents = [:]
         recentsCodex = [:]
         guardadesCodex = [:]

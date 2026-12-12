@@ -229,16 +229,28 @@ public final class FullImportacio {
     }
 
     /// «Substitueix el que hi ha ara (2 finestres i 4 pestanyes). …», i quantes pestanyes es queden sense Claude en substituir
-    /// (decisió d'en David del 09/11/2026), si se'n perd cap: dues frases senceres, amb els plurals.
+    /// (decisió d'en David del 09/11/2026), si se'n perd cap: dues frases senceres, amb els plurals. Amb Codex (1.1.9), les
+    /// pestanyes amb un agent, Claude o Codex: una que passa de Claude a Codex no es queda només terminal, i una de Codex que hi
+    /// passa també compta.
     private var textSubstitueix: String {
         let finestres = editor.configuracio.finestres.count
-        let pestanyes = editor.configuracio.finestres.flatMap(\.pestanyes).count
-        let ara = editor.configuracio.finestres.flatMap(\.pestanyes).filter(\.claude.activat).count
-        let despres = importacio?.configuracio.finestres.flatMap(\.pestanyes).filter(\.claude.activat).count ?? ara
+        let actuals = editor.configuracio.finestres.flatMap(\.pestanyes)
+        let pestanyes = actuals.count
+        let importades = importacio?.configuracio.finestres.flatMap(\.pestanyes)
+        let ambCodex = (actuals + (importades ?? [])).contains { $0.agent == .codex }
+        let ara = actuals.filter { $0.agent != nil }.count
+        let despres = importades?.filter { $0.agent != nil }.count ?? ara
         guard despres < ara else {
             return t("""
                 Substitueix el que hi ha ara (\(finestres) finestres i \(pestanyes) pestanyes). Abans de desar se'n fa una \
                 còpia, i es pot desfer amb ⌘Z. La plantilla no canvia.
+                """)
+        }
+        if ambCodex {
+            return t("""
+                Substitueix el que hi ha ara (\(finestres) finestres i \(pestanyes) pestanyes). Ara hi ha \(ara) pestanyes amb \
+                Claude o Codex i en quedaran \(despres): les altres seran només terminal. Abans de desar se'n fa una còpia, i es \
+                pot desfer amb ⌘Z. La plantilla no canvia.
                 """)
         }
         return t("""

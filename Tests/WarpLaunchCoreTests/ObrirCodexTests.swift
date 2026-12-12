@@ -156,6 +156,48 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
         #expect(altra.aObrir.map(\.conversa) == [.repren(conv(1))])
     }
 
+    /// La recordada no es reprèn si a la carpeta hi corre un Codex del qual no se sap la conversa (1.1.9, R9): un `codex resume
+    /// --last`, amb un nom o amb el selector la pot tenir oberta, encara que hagi començat fa dies.
+    @Test func laRecordadaNoEsReprenAmbUnaCarpetaDubtosa() throws {
+        let estat = EstatApp(pestanyes: [id(1): vincle(sessioCodex: conv(1))])
+        let warp = lectura(codex: [viu(50, sessio: nil, carpeta: "/x/c1", iniciada: t0.addingTimeInterval(-60))])
+        let pla = PlaObertura.calcula(finestra([codex(1)]),
+                                      entrada(warp, estat: estat, recents: ["/x/c1": [recent(1, fa: 72)]], guardades: [conv(1)]))
+        #expect(pla.obertes.isEmpty)
+        let p = try #require(pla.aObrir.first)
+        #expect(p.conversa == .nova(.carpetaDubtosa))
+        #expect(p.argv == ["codex", "--dangerously-bypass-approvals-and-sandbox"])
+        #expect(tipus(pla) == [.codexDubtos])
+        // Sense el Codex dubtós, la reprèn.
+        let sense = PlaObertura.calcula(finestra([codex(1)]), entrada(lectura(), estat: estat, guardades: [conv(1)]))
+        #expect(sense.aObrir.map(\.conversa) == [.repren(conv(1))])
+    }
+
+    /// Les pestanyes A i B són de la mateixa carpeta. El Codex d'A (conversa coneguda) va arrencar abans que el de B, que ja ha
+    /// acabat: la conversa de B surt a les de la carpeta des que va arrencar el d'A, però B no és oberta (1.1.9). Tampoc no la
+    /// reprèn (el Codex d'A la podria haver represa): la més recent que es pot o, si no n'hi ha, una de nova.
+    @Test func unaConversaDUnAltreCodexQueJaHaAcabatNoEsOberta() throws {
+        let estat = EstatApp(pestanyes: [id(2): vincle(sessioCodex: conv(2))])
+        let warp = lectura(codex: [viu(51, sessio: conv(1), carpeta: "/x/c1", desDInici: [conv(1), conv(2)])])
+        let pla = PlaObertura.calcula(finestra([codex(2, carpeta: "/x/c1")]),
+                                      entrada(warp, estat: estat, recents: ["/x/c1": [recent(2), recent(1)]],
+                                              guardades: [conv(1), conv(2)]))
+        #expect(pla.obertes.isEmpty)
+        let p = try #require(pla.aObrir.first)
+        #expect(p.conversa == .nova(.carpetaDubtosa))
+        #expect(tipus(pla) == [.codexDubtos])
+        #expect(warp.conversesCodexIncertes == [conv(2)])
+        // Amb una conversa més recent que no és viva, aquella.
+        let ambAltra = PlaObertura.calcula(finestra([codex(2, carpeta: "/x/c1")]),
+                                           entrada(warp, estat: estat, recents: ["/x/c1": [recent(2), recent(3, fa: 2)]],
+                                                   guardades: [conv(2), conv(3)]))
+        #expect(ambAltra.aObrir.map(\.conversa) == [.repren(conv(3))])
+        // Un Codex del qual no se sap la conversa sí que la pot tenir: oberta, com abans.
+        let dubtos = lectura(codex: [viu(51, sessio: nil, carpeta: "/x/c1", desDInici: [conv(1), conv(2)])])
+        #expect(PlaObertura.calcula(finestra([codex(2, carpeta: "/x/c1")]), entrada(dubtos, estat: estat)).obertes.map(\.on)
+            == [.conversaAWarp])
+    }
+
     /// Sense `continua`, sempre nova; sense cap conversa, nova i ho diu; amb la recordada que ja no és guardada, també.
     @Test func lesConversesNoves() {
         let estat = EstatApp(pestanyes: [id(3): vincle(sessioCodex: conv(1))])
@@ -167,7 +209,8 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
     }
 
     /// Ja oberta: un Codex amb la marca de la pestanya (amb el pane a Warp, o un pane que ja no hi és: tancada fa poc), i la
-    /// conversa recordada viva en un altre Codex.
+    /// conversa recordada viva en un altre Codex: la seva, o una de la seva carpeta des que va arrencar si no se sap quina té
+    /// (1.1.9; amb una conversa coneguda, `unaConversaDUnAltreCodexQueJaHaAcabatNoEsOberta`).
     @Test func lesPestanyesDeCodexJaObertes() {
         let llegida = FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: [
             PestanyaLlegida(posicio: 0, titol: "Feina", color: nil, panes: [
@@ -175,7 +218,7 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
             ]),
         ])
         let warp = lectura(codex: [viu(50, pane: pane("a"), marca: id(1)), viu(51, sessio: conv(2), dinsDeWarp: false),
-                                   viu(52, sessio: conv(9), desDInici: [conv(3)])],
+                                   viu(52, sessio: nil, desDInici: [conv(3)])],
                            finestres: [llegida])
         let estat = EstatApp(pestanyes: [id(2): vincle(sessioCodex: conv(2)), id(3): vincle(sessioCodex: conv(3))])
         let pla = PlaObertura.calcula(finestra([codex(1), codex(2), codex(3), codex(4)]), entrada(warp, estat: estat))

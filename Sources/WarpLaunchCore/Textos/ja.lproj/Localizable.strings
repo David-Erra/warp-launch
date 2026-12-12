@@ -710,8 +710,8 @@
 "Lliga amb Warp" = "Warpとリンク";
 "No es pot lligar amb Warp" = "Warpとリンクできません";
 "No s'ha desat res." = "何も保存していません。";
-"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude." = "“Warpで開く…”は開いているタブを再び開かなくなり、アプリはそのClaudeの会話を記憶します。";
-"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude. No canvia la configuració, ni obre o tanca res de Warp." = "構成の各タブについて、すでに開いているWarpのタブを見つけます。リンクしたタブは開いている間は再び開かず、アプリはそのClaudeの会話を記憶します。構成は変更せず、Warpで何も開いたり閉じたりしません。";
+"«Obre a Warp…» ja no tornarà a obrir les que són obertes, i l'app en recordarà la conversa de Claude o de Codex." = "“Warpで開く…”は開いているタブを再び開かなくなり、アプリはそのClaudeまたはCodexの会話を記憶します。";
+"Per a cada pestanya de la configuració, la pestanya de Warp on ja és oberta. Les lligades no es tornaran a obrir mentre siguin obertes, i l'app en recordarà la conversa de Claude o de Codex. No canvia la configuració, ni obre o tanca res de Warp." = "構成の各タブについて、すでに開いているWarpのタブを見つけます。リンクしたタブは開いている間は再び開かず、アプリはそのClaudeまたはCodexの会話を記憶します。構成は変更せず、Warpで何も開いたり閉じたりしません。";
 "Totes les pestanyes ja estan lligades amb Warp" = "すべてのタブはすでにWarpとリンクしています";
 "Cap pestanya sense lligam no té parella a Warp" = "未リンクのタブに、Warpで一致するものはありません";
 "Per finestra" = "ウインドウ別";
@@ -721,6 +721,7 @@
 "Les altres (%lld)" = "その他（%lld）";
 "Ja lligades: %lld" = "リンク済み：%lld";
 "%lld per la conversa de Claude" = "%lld個：Claudeの会話で一致";
+"%lld per la conversa de Codex" = "%lld個：Codexの会話で一致";
 "%lld pel títol i la carpeta" = "%lld個：タイトルとフォルダで一致";
 "%lld només pel títol" = "%lld個：タイトルのみで一致";
 "%lld només per la carpeta" = "%lld個：フォルダのみで一致";
@@ -729,6 +730,7 @@
 "%lld de %lld · finestra %@ de Warp" = "%lld/%lld · Warpのウインドウ%@";
 "%lld de %lld · finestres %@ de Warp" = "%lld/%lld · Warpのウインドウ%@";
 "%@: hi corre la seva conversa de Claude" = "%@：そのClaudeの会話が動いています";
+"%@: hi corre la seva conversa de Codex" = "%@：そのCodexの会話が動いています";
 "%@, a %@: el títol coincideix, la carpeta no" = "%@（%@）：タイトルは一致、フォルダは不一致";
 "%@, a %@: la carpeta coincideix, el títol no" = "%@（%@）：フォルダは一致、タイトルは不一致";
 "Desa els lligams a «estat.json». No canvia la configuració ni toca Warp" = "リンクを“estat.json”に保存します。構成は変更せず、Warpにも触れません";

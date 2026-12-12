@@ -281,4 +281,100 @@ private func editorAmbCodex(_ tmp: Temporal) throws -> Editor {
         #expect(lectura.carpetesCodexDubtoses.contains(carpeta))
         #expect(sessions.conversaCodexAReprendre(pestanya, codex: lector) == nil, "carpeta dubtosa")
     }
+
+    /// «Substitueix» del full d'importar (1.1.9): compta les pestanyes amb un agent, Claude o Codex. Les que passen de Claude a
+    /// Codex no es queden només terminal; les de Codex que hi passen, sí, i ho diu.
+    @Test func substitueixCompteLesDeCodex() async throws {
+        func lectura(_ panes: [(String, Bool)]) -> LecturaWarp {
+            // (títol, amb Codex): cada pestanya, a la seva carpeta; sense Codex, només terminal.
+            let llegits = panes.enumerated().map { n, p in
+                let uuid = String(repeating: Character(String(n + 1)), count: 32)
+                let carpeta = "\(inici)/GitHub/\(p.0)"
+                let codex = p.1 ? SessioCodex(pid: Int32(500 + n), sessionId: "019b1c2d-3e4f-7a5b-8c6d-00000000000\(n + 1)",
+                                              carpeta: carpeta, iniciada: Date(), ordre: ["codex"], paneUUID: uuid,
+                                              dinsDeWarp: true) : nil
+                return (p.0, PaneLlegit(uuid: uuid, carpeta: carpeta, origenCarpeta: .pane, carpetaExisteix: true, codex: codex,
+                                        carpetaCodexExisteix: codex == nil ? nil : true))
+            }
+            var l = LecturaWarp(finestres: [FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: llegits.enumerated().map {
+                PestanyaLlegida(posicio: $0.offset, titol: $0.element.0, color: nil, panes: [$0.element.1])
+            })], sessionsSensePestanya: [], avisos: [])
+            l.warpObert = true
+            l.warpDesaFinestres = true
+            l.terminals = llegits.enumerated().map { i, p in
+                TerminalViu(pid: Int32(1000 + i), carpeta: p.1.carpeta, pane: p.1.uuid, codex: p.1.codex != nil,
+                            pidCodex: p.1.codex?.pid)
+            }
+            return l
+        }
+        let tmp = try Temporal()
+        // Abans: p11 i p12 amb Claude i p14 de Codex (3 amb un agent). Ara, totes tres de Codex: no se'n perd cap.
+        let totesCodex = lectura([("p11", true), ("p12", true), ("p13", false), ("p14", true)])
+        let editor = try editorAmbCodex(tmp)
+        let full = try #require(FullImportacio(editor: editor, warp: EstatWarp(lector: { totesCodex })))
+        await full.llegeix()
+        #expect(full.importacio?.configuracio.finestres.flatMap(\.pestanyes).filter { $0.agent == .codex }.count == 3)
+        #expect(!full.explicacio.contains("seran només terminal"), "\(full.explicacio)")
+        // Ara p14 no té Codex: de 3 amb un agent en queden 2, i ho diu.
+        let senseP14 = lectura([("p11", true), ("p12", true), ("p13", false), ("p14", false)])
+        let altre = try #require(FullImportacio(editor: editor, warp: EstatWarp(lector: { senseP14 })))
+        await altre.llegeix()
+        #expect(altre.explicacio.contains(
+            "Ara hi ha 3 pestanyes amb Claude o Codex i en quedaran 2: les altres seran només terminal."), "\(altre.explicacio)")
+    }
+
+    /// El full de lligar (1.1.9): una parella de Codex lligada per la conversa diu «de Codex», i el comptador de converses que
+    /// es recordaran compta les de Codex amb la conversa coneguda.
+    @Test func elFullDeLligarParlaDeCodex() {
+        let carpeta = "\(inici)/GitHub/p"
+        func parella(_ n: Int, claude: SessioClaude? = nil, codex: SessioCodex? = nil) -> LligamWarp.Parella {
+            LligamWarp.Parella(finestra: "a", pestanya: Pestanya(id: id(n), titol: "p\(n)", carpeta: carpeta, claude: .habituals),
+                               criteri: .conversa, numeroWarp: 1, lloc: "finestra 1 › p\(n)", titolWarp: "p\(n)",
+                               carpetaWarp: carpeta, pane: String(repeating: "a", count: 32), claude: claude, codex: codex)
+        }
+        let deClaude = parella(1, claude: SessioClaude(pid: 1, sessionId: "s", carpeta: carpeta, ordre: ["claude"],
+                                                       opcions: OpcionsClaude(), dinsDeWarp: true))
+        let deCodex = parella(2, codex: SessioCodex(pid: 2, sessionId: "019b1c2d-3e4f-7a5b-8c6d-000000000001", carpeta: carpeta,
+                                                    ordre: ["codex"], dinsDeWarp: true))
+        let proposta = LligamWarp.Proposta(parelles: [deClaude, deCodex], senseParella: [], jaLligades: 0, sobrants: 0,
+                                           finestres: [])
+        #expect(FullLligam.detall(deCodex, inici: inici) == "finestra 1 › p2: hi corre la seva conversa de Codex")
+        #expect(FullLligam.detall(deClaude, inici: inici) == "finestra 1 › p1: hi corre la seva conversa de Claude")
+        let xifres = FullLligam.xifres(proposta, desmarcades: [])
+        #expect(xifres.contains("1 per la conversa de Claude · 1 per la conversa de Codex"), "\(xifres)")
+        #expect(xifres.contains("1 amb Claude obert: se'n recordarà la conversa"))
+        #expect(xifres.contains("1 amb Codex obert: se'n recordarà la conversa"))
+        // Desmarcada, no compta.
+        #expect(!FullLligam.xifres(proposta, desmarcades: [id(2)]).contains { $0.contains("amb Codex obert") })
+    }
+
+    /// La recordada, com al pla d'obrir (1.1.9): no amb una carpeta dubtosa (un `codex resume --last` la pot tenir oberta), ni si
+    /// és a les converses de la carpeta d'un Codex viu amb una altra conversa coneguda (la va començar un procés que ja ha acabat).
+    @Test func laRecordadaDeCodexNoSiEsIncerta() throws {
+        let tmp = try Temporal()
+        let lector = LectorCodex(sessions: tmp.codex)
+        let carpeta = "/x/codex"
+        let recordada = "019b1c2d-3e4f-7a5b-8c6d-000000000001"
+        let propia = "019b1c2d-3e4f-7a5b-8c6d-000000000002"
+        try escriuConversaCodex(a: tmp.codex, id: recordada, cwd: carpeta)
+        let sessions = EstatSessions(magatzem: MagatzemEstat(carpeta: tmp.url))
+        sessions.carrega()
+        sessions.vincula([id(1): VincleImportat(pane: String(repeating: "a", count: 32), sessioCodex: recordada)])
+        let pestanya = Pestanya(id: id(1), titol: "C", carpeta: carpeta, claude: .nomesTerminal, codex: CodexPestanya())
+        func codex(sessio: String?, desDInici: [String] = []) -> SessioCodex {
+            SessioCodex(pid: 77, sessionId: sessio, carpeta: carpeta, iniciada: Date(), ordre: ["codex"], paneUUID: nil,
+                        dinsDeWarp: true, conversesDesDInici: desDInici)
+        }
+        var lectura = LecturaWarp(finestres: [], sessionsSensePestanya: [], avisos: [])
+        sessions.actualitza(amb: lectura, configuracio: Configuracio())
+        #expect(sessions.conversaCodexAReprendre(pestanya, codex: lector) == recordada)
+
+        lectura.sessionsCodex = [codex(sessio: nil)]
+        sessions.actualitza(amb: lectura, configuracio: Configuracio())
+        #expect(sessions.conversaCodexAReprendre(pestanya, codex: lector) == nil, "carpeta dubtosa")
+
+        lectura.sessionsCodex = [codex(sessio: propia, desDInici: [propia, recordada])]
+        sessions.actualitza(amb: lectura, configuracio: Configuracio())
+        #expect(sessions.conversaCodexAReprendre(pestanya, codex: lector) == nil, "un Codex viu la podria tenir")
+    }
 }
