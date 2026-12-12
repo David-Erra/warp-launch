@@ -2481,6 +2481,7 @@ no s'ha anotat punt per punt què s'hi ha vist. Tornar-hi és sempre amb l'OK d'
   08/11/2026, tampoc `mkdir(` ni les d'`altresEsborrenOMouen` i `altresCreenOSobreescriuen`, com a la carpeta de Warp, secció 7);
   `CopiaDiagnostic` només a l'app (a les proves, amb un porta-retalls fals); a les proves, `LectorTranscripcions` i
   `LectorConfianca` amb una ruta de prova. Aquestes guardes veuen els noms amb mòdul (`(^|[^A-Za-z0-9_])`, no `\b`).
+- **Codex (1.1.8):** deu comprovacions. Vegeu la secció 15, «Diagnòstic».
 - **Proves:** 28 al core (27 a `DiagnosticTests`, cada comprovació amb un fixture bo i un de trencat, l'anonimització i que no
   canvia cap fitxer; 1 a la guarda) i 1 a la UI (`CopiaDiagnosticTests`). La 0.31.2 n'hi suma 2 a `DiagnosticTests`.
 - **Per provar (amb l'OK d'en David):** `warp-launch diagnostica` sobre l'estat real, que no és a la regla 4 (amb Warp
@@ -4136,3 +4137,72 @@ l'estat buit en una fila a la finestra més estreta, i el del permís al full d'
   Configuració a «General»;
 - el permís, si es pot provocar (una còpia que encara no el té): el botó al menú de la icona i al full d'importar, i que el clic
   obri Arxius i carpetes.
+
+## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.8, 12/12/2026)
+
+Una pestanya pot obrir **Codex** (Codex CLI d'OpenAI) en lloc de Claude Code, amb les quatre decisions de l'autor del
+12/12/2026 (`docs/especificacio.md`, fila del 12/12/2026) i les tries provisionals de l'agent (D23, de la a a la d). Tot és al
+codi i amb proves, però **res no s'ha vist a l'app ni s'ha obert de debò** (D23, e). Els fets: `docs/fets-verificats.md`,
+«Codex» (Codex CLI 0.177.3).
+
+### Com va, de cap a peus
+
+- **Els processos (1.1.0):** `InfoProces.esCodex`, pel nom exacte del fitxer (`codex`; `codex-code-mode-host` no) i només la
+  interfície interactiva (sense subordre, `resume` o `fork`; `exec`, `app-server`, `mcp`… no). `OpcionsCodex` llegeix l'`argv`
+  (`resume <id>`, `--yolo`, les opcions). El Codex de cada terminal de Warp, fins a 3 nivells sota el shell (amb npm, `node`).
+  `FinestraDeWarp` no pren mai un `codex` per un shell.
+- **El format (1.1.1):** el bloc `codex` (`continua`) i la versió 2 del fitxer, només amb Codex (secció 2, «Format v2»).
+- **Les converses (1.1.2):** `LectorCodex`, només la primera línia (`session_meta`) de `~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`
+  (secció 2, «Les converses de Codex»). La conversa d'un Codex viu: per `resume <id>` o per la carpeta i l'hora (±3 s).
+- **La lectura (1.1.3):** `SessioCodex`, `PaneLlegit.codex`, `LecturaWarp.sessionsCodex`; les converses vives (R9) també
+  compten les de Codex, i una carpeta amb un Codex de conversa desconeguda és dubtosa (`carpetesCodexDubtoses`).
+- **`estat.json` (1.1.4):** `VincleEstat.sessioCodex` i `carpetaSessioCodex`, opcionals; la versió continua a 1 (secció 7,
+  «`estat.json`»).
+- **Obrir (1.1.5):** `OrdreCodex`, la conversa (la recordada, la més recent que no sigui de ningú, o una de nova), la pestanya
+  ja oberta i la confirmació (secció 2, «Obrir pestanyes de Codex»).
+- **L'editor (1.1.6):** «Obre-hi» (Claude Code, Codex o Només terminal), el bloc de Codex i els resums (secció 2, «L'agent de
+  cada pestanya a l'editor»).
+- **Importar, posar al dia i lligar (1.1.7):** secció 2, «Importar, posar al dia i lligar pestanyes de Codex».
+- **El diagnòstic (1.1.8):** a sota.
+
+### Diagnòstic (1.1.8)
+
+Dues comprovacions noves, després de les vuit d'abans (secció 10, «Diagnòstic»), amb el detall en anglès i el mateix
+anonimitzador (`.codex` és un nom conegut: se'n veu la ruta). **No executa `codex`**: ni `--version` ni res (la guarda
+`elDiagnosticNomesLlegeix` ja prohibeix `Process` a `Diagnostic.swift`). Llegeix els processos i la primera línia de les
+converses, amb el `LectorCodex` del `Lector` (`EntornDiagnostic.codex` i `sessionsCodex`, que fan el mateix que la lectura de
+Warp, `Lector.llegeixCodex`): els quatre llocs que creen l'entorn no canvien.
+
+- **`codex-sessions` («Codex saved conversations»):**
+  - sense la carpeta (o sense poder-la llegir) o sense cap conversa: bé si no corre cap Codex (Codex no és obligatori); avís
+    si n'hi corre algun («Codex may have moved its saved conversations»);
+  - mira la primera línia de les **20 converses més recents** (`conversesCodexMirades`: `session_meta` porta desenes de KB, i
+    n'hi pot haver milers). Si cap no s'entén, avís («Codex may have changed the format…»); si alguna no, també avís, amb les
+    xifres (una que acaba de començar potser encara no té la primera línia);
+  - els Codex dels terminals de Warp: si cap no es pot lligar amb la seva conversa, avís (la pestanya en començaria una de
+    nova); si n'hi ha alguns, el detall diu quants en tenen i quants no;
+  - si no, bé: quantes converses, en quantes carpetes de dia, quantes del terminal (`codex-tui`) i els Codex de Warp.
+- **`codex-version` («Codex CLI version»):** `cli_version` de les converses dels Codex vius que en tenen una de coneguda; si no
+  n'hi ha cap, de la conversa més recent. Comparada amb `VersionsProvades.codex` (0.177.3, 12/12/2026); fora, avís de «no
+  provada», com Claude. Sense cap conversa, bé («the version is unknown»); sense `cli_version`, avís. Una conversa represa porta la
+  versió amb què va començar, no la del procés.
+- **El CLI:** l'ajuda de `diagnostica` en parla, i la nota final diu que llegeix la primera línia de les converses de
+  `~/.codex/sessions` (mai el contingut). 2 claus canviades en les 10 llengües (traduccions de l'agent, sense revisar).
+- **Proves:** `DiagnosticTests`, 7 de noves (sense Codex; un Codex a Warp amb la seva conversa; sense conversa; la carpeta;
+  una primera línia que no s'entén; una versió no provada i sense `cli_version`; l'anonimització), i les d'abans passen de 8
+  a 10 comprovacions. `elDiagnosticNoEscriuRes` també amb un Codex viu i la seva conversa.
+
+### Què falta
+
+- **La prova real (D23, e):** cap pestanya de Codex no s'ha obert mai des de l'app. Regla 1: amb l'OK de l'autor, 1 finestra,
+  1 pestanya de Codex, en un repo personal i mai en un de feina. Ha de dir si `codex resume
+  --dangerously-bypass-approvals-and-sandbox <id>` funciona amb les opcions en aquest ordre i continua a la mateixa conversa
+  guardada, si Codex pregunta per la confiança de la carpeta en reprendre, i si el marge de 3 s per lligar el procés amb la
+  seva conversa n'hi ha prou.
+- **Riscos no verificats:** què fa `/new` a Codex (`conversesDesDInici` ho mitiga: cap conversa començada des que va
+  arrencar el procés es reprèn en una altra pestanya, però la recordada pot quedar vella); la memòria de cada Codex, que no es
+  compta a `memoriaGB` fins que es mesuri.
+- **Les decisions de l'autor:** les de D23 (a–d) i les regles per a `~/.codex` (només lectura) i `codex` (només `--help` i
+  `--version` sense OK), i les regles `deny` de `.claude/settings.json` que les acompanyarien (`Edit(~/.codex/**)`).
+- **Sense fer:** cap opció del CLI per triar la carpeta de les converses de Codex (les proves no en necessiten: el `Lector` la
+  porta), i la revisió de les traduccions per un parlant.

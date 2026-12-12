@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (07/12/2026, 1.0.8 al codi; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (12/12/2026, 1.1.8 al codi; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -332,6 +332,31 @@ Els requisits són a `docs/especificacio.md`.
     desat i no sobren terminals, com el bàner. **Falta la prova de l'autor amb la 1.0.8:** fer l'ordre i quedar-se a l'editor
     (el text nou, als 32 o 33 s), fer-la amb el clic, i veure que la línia del gest surt uns 2 s després de començar i
     desapareix en acabar, al bàner i als dos fulls.
+- **De la 1.1.0 a la 1.1.8 (12/12/2026, al codi; sense provar a l'app ni publicar): pestanyes de Codex (OpenAI), com les de
+  Claude.** Petició de l'autor: «Vull que afegeixis la funcionalitat per gestionar pestanyes de codex a warp-launch.» Quatre
+  decisions seves (`docs/especificacio.md`, fila del 12/12/2026): reprendre la conversa (`codex resume <id>`); sense una de segura,
+  la més recent de la carpeta que no sigui viva ni d'una altra pestanya (com D7); sempre amb
+  `--dangerously-bypass-approvals-and-sandbox`, sense opcions per pestanya; i la versió 2 del fitxer de configuració només amb
+  alguna pestanya de Codex (sense, la 1, byte a byte; una còpia 1.0.8 refusa la 2 i no l'escriu, regla 11). Les tries que no són
+  seves (a: una pestanya que ja hi és no canvia d'agent en posar-se al dia; b: amb Claude i Codex a la mateixa pestanya, mana el
+  primer pane; c: «Continua la conversa» també a Codex; d: la plantilla, només de Claude) són provisionals, a D23. Fets:
+  `docs/fets-verificats.md`, «Codex»; disseny: `docs/disseny.md`, secció 15.
+  - **1.1.0:** els processos (`InfoProces.esCodex`, pel nom exacte, només la interfície interactiva; `OpcionsCodex`; el Codex de
+    cada terminal, fins a 3 nivells per npm). **1.1.1:** el format v2 (`CodexPestanya`, `Pestanya.agent`, `versioNecessaria`).
+    **1.1.2:** `LectorCodex`, només la primera línia de `~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`; la conversa d'un Codex
+    viu, per la carpeta i l'hora (±3 s) o per `resume <id>`. **1.1.3:** la lectura (`SessioCodex`, `Lector.init(lectorCodex:)`,
+    obligatori). **1.1.4:** `estat.json` recorda la conversa de Codex (`sessioCodex`, opcional; la versió continua a 1).
+    **1.1.5:** obrir (`OrdreCodex`, el pla i la confirmació). **1.1.6:** l'editor («Obre-hi»: Claude Code, Codex o Només
+    terminal; el bloc de Codex). **1.1.7:** importar, «Actualitza l'estat de Warp», «Lliga amb Warp…», els avisos i
+    `importa`. **1.1.8:** el diagnòstic, amb deu comprovacions: `codex-sessions` (la carpeta, la primera línia de les 20
+    converses més recents i si cada Codex dels terminals de Warp té la seva) i `codex-version` (`cli_version`, mai executant
+    `codex`), comparada amb `VersionsProvades.codex` (0.177.3); i l'ajuda del CLI diu que llegeix `~/.codex/sessions`.
+  - **Proves:** 978 a `WarpLaunchCoreTests` i 504 a `WarpLaunchUITests`, sempre amb processos i converses inventats en carpetes
+    temporals. Les guardes, només esteses (els lectors de Codex de debò, només a l'app i al CLI; `~/.codex` escrit, enlloc de
+    les proves). Textos nous en les 10 llengües, traduccions de l'agent sense revisar.
+  - **Falta:** la prova real (D23, e; regla 1: 1 finestra, 1 pestanya de Codex en un repo personal, amb l'OK de l'autor), les
+    decisions provisionals de D23 i les regles per a `~/.codex` (només lectura) i `codex` (només `--help` i `--version` sense
+    OK), que els agents ja han complert en aquesta feina però que encara no són a les regles de sota: les decideix l'autor.
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a
@@ -423,7 +448,7 @@ scripts/test.sh                          # proves; no facis servir `swift test` 
 .build/debug/warp-launch configuracio valida  # errors i avisos de ~/.config/warp-launch (només lectura)
 .build/debug/warp-launch obre <finestra> [--json] [--config <carpeta>]  # mode de prova: què s'obriria (no escriu ni obre res)
 .build/debug/warp-launch obre <finestra> --obre [--config <carpeta>]   # obre de debò (regla 1: només amb l'OK d'en David)
-.build/debug/warp-launch diagnostica [--json] [--anonimitza]  # si Warp i Claude Code tenen la forma que l'app llegeix (només lectura; no és a la regla 4: sobre l'estat real, amb l'OK d'en David)
+.build/debug/warp-launch diagnostica [--json] [--anonimitza]  # si Warp, Claude Code i Codex tenen la forma que l'app llegeix (només lectura; no és a la regla 4: sobre l'estat real, amb l'OK d'en David)
 /usr/bin/log show --last 10m --predicate 'subsystem == "cat.davide.warp-launch" AND process == "WarpLaunch"'  # registre de l'app (arrossegar; les proves hi escriuen amb el mateix subsistema)
 scripts/build-app.sh [release|debug]     # crea «build/Warp Launch.app» (release, signada amb «Warp Launch Dev» o ad hoc); no l'obre. --amb-feed només el passa publica.sh
 scripts/instal·la.sh [--aplica]          # sense --aplica, diu què copiaria a /Applications; amb, copia (regla 3: només amb l'OK d'en David)

@@ -17,6 +17,9 @@ private struct MacDeProva {
     let ajustos: URL
     let configuracio: URL
     let appWarp: URL
+    /// Les converses guardades de Codex (1.1.8): una carpeta a casa que no és la de debò, i que no hi és fins que una prova hi
+    /// escriu una conversa.
+    let codex: URL
     var lector: Lector
     let sessio = "0b2c4e6f-1a3b-4c5d-8e7f-9a0b1c2d3e4f"
 
@@ -32,6 +35,7 @@ private struct MacDeProva {
         ajustos = URL(filePath: inici).appending(path: "ajustos-warp/settings.toml")
         configuracio = URL(filePath: inici).appending(path: "config-warp-launch")
         appWarp = tmp.url("Applications/Warp.app")
+        codex = URL(filePath: inici).appending(path: "codex-converses")
 
         let base = try BaseWarpDeProva(a: tmp.url("warp.sqlite"))
         try base.finestra(1)
@@ -45,7 +49,7 @@ private struct MacDeProva {
         lector = Lector(rutaWarp: base.url, rutaAjustos: ajustos, carpetaSessions: sessions, processos: processos,
                         warp: { InstallacioWarp(app: AppWarp(url: app), executable: ProcessosFalsos.executableWarp,
                                                 hiHaStable: true) },
-                        lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
+                        lectorCodex: LectorCodex(sessions: codex), inici: inici)
 
         let transcripcio = projectes.appending(path: try #require(LectorTranscripcions.projecte(projecte)))
         try FileManager.default.createDirectory(at: transcripcio, withIntermediateDirectories: true)
@@ -90,6 +94,15 @@ private struct MacDeProva {
         try Data(text.utf8).write(to: url)
     }
 
+    /// Un `codex --yolo` al terminal d'un pane de Warp, a la carpeta del projecte, començat a `inici` (1.1.8).
+    mutating func codexViu(_ pid: Int32 = 201, inici: Date) {
+        var p = processos
+        p.codex(pid, argv: ["codex", "--yolo"], uuid: uuidDeProva("b"))
+        p.carpetes[pid] = projecte
+        p.inicis[pid] = IniciProces(segons: Int64(inici.timeIntervalSince1970), microsegons: 0)
+        processos = p
+    }
+
     /// Canvia el `version` d'un fitxer de sessió.
     func versioDeClaude(_ versio: String, pid: Int32 = 101) throws {
         let fitxer = sessions.appending(path: "\(pid).json")
@@ -107,12 +120,12 @@ private struct MacDeProva {
         for c in informe.comprovacions {
             #expect(c.resultat == .be, "\(c.id): \(c.detall)")
         }
-        #expect(informe.compta(.be) == 8)
+        #expect(informe.compta(.be) == 10)
         #expect(informe.versio == "Warp Launch \(WarpLaunch.versio)")
         #expect(informe.text.hasPrefix("Warp Launch \(WarpLaunch.versio) diagnostic\nmacOS: macOS de prova\n"))
         #expect(informe.text.contains("[ok]      Warp terminals: Warp is open: 1 terminal of its terminal-server, 1 with "
             + "Claude; 1 claude process runs in Warp terminals"))
-        #expect(informe.text.hasSuffix("Summary: 8 ok, 0 warnings, 0 errors.\n"))
+        #expect(informe.text.hasSuffix("Summary: 10 ok, 0 warnings, 0 errors.\n"))
         // Sense anonimitzar: les rutes tal com són.
         #expect(informe.text.contains(mac.sessions.path))
     }
@@ -710,6 +723,128 @@ private struct MacDeProva {
         #expect(inactiu.text("/Users/joan/x joan") == "/Users/joan/x joan")
     }
 
+    // MARK: - Codex (1.1.8)
+
+    private static let sessioCodex = "019b1d2e-3f40-7a51-8b62-7c83d94ea5f6"
+    private static let horaCodex = Date(timeIntervalSince1970: 1_797_000_000)
+
+    /// Sense cap Codex ni la seva carpeta, tot bé: Codex no és obligatori.
+    @Test func senseCodexTotEsBe() throws {
+        let mac = try MacDeProva()
+        let sessions = try mac.comprovacio(.sessionsCodex)
+        #expect(sessions.resultat == .be)
+        #expect(sessions.detall == "No codex process is running, and \(mac.codex.path) doesn't exist.")
+        let versio = try mac.comprovacio(.versioCodex)
+        #expect(versio.resultat == .be)
+        #expect(versio.detall == "No saved Codex conversation was found: the version is unknown.")
+        #expect(Comprovacio.Id.sessionsCodex.rawValue == "codex-sessions")
+        #expect(Comprovacio.Id.versioCodex.rawValue == "codex-version")
+        #expect(VersionsProvades.codex == [RangVersions("0.177.3")])
+    }
+
+    /// Un Codex a Warp amb la seva conversa (la mateixa carpeta, 1 s després): les dues comprovacions, bé, amb la versió de
+    /// la seva conversa.
+    @Test func unCodexAWarpAmbLaSevaConversa() throws {
+        var mac = try MacDeProva()
+        mac.codexViu(inici: Self.horaCodex)
+        try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex + 1)
+        // Una altra conversa, d'una altra app: es compta, però no és del terminal.
+        try escriuRollout(a: mac.codex, id: "019b1d2e-3f40-7a51-8b62-000000000002", cwd: mac.projecte,
+                          timestamp: Self.horaCodex - 86_400, originator: "codex_exec")
+        let sessions = try mac.comprovacio(.sessionsCodex)
+        #expect(sessions.resultat == .be, "\(sessions.detall)")
+        #expect(sessions.detall.hasPrefix("2 saved conversations in 2 day folders of \(mac.codex.path); of the 2 most recent "
+            + "ones, 1 from the terminal (codex-tui). In Warp terminals: 1 codex process, 1 with a known conversation."))
+        let versio = try mac.comprovacio(.versioCodex)
+        #expect(versio.resultat == .be)
+        #expect(versio.detall == "Codex CLI 0.177.3 (1 conversation), from the saved conversations of the running codex "
+            + "processes: tested with Warp Launch.")
+        let informe = mac.diagnostic()
+        #expect(informe.compta(.be) == 10)
+    }
+
+    /// Un Codex a Warp que no es pot lligar amb cap conversa (cap a 3 s de la seva hora): avís, perquè la pestanya en
+    /// començaria una de nova. La versió, de la conversa més recent.
+    @Test func unCodexSenseConversaAvisa() throws {
+        var mac = try MacDeProva()
+        mac.codexViu(inici: Self.horaCodex)
+        try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex - 3_600)
+        let sessions = try mac.comprovacio(.sessionsCodex)
+        #expect(sessions.resultat == .avis)
+        #expect(sessions.detall.contains("none of the 1 codex process in Warp terminals could be matched with its saved "
+            + "conversation (same folder, started within 3 s, or resumed by id)"))
+        let versio = try mac.comprovacio(.versioCodex)
+        #expect(versio.detall == "Codex CLI 0.177.3 (1 conversation), from the most recent saved conversation: tested with "
+            + "Warp Launch.")
+    }
+
+    /// La carpeta de les converses: sense, amb un Codex viu, avís; buida, igual; sense Codex, bé.
+    @Test func laCarpetaDeLesConversesDeCodex() throws {
+        var mac = try MacDeProva()
+        mac.codexViu(inici: Self.horaCodex)
+        let senseCarpeta = try mac.comprovacio(.sessionsCodex)
+        #expect(senseCarpeta.resultat == .avis)
+        #expect(senseCarpeta.detall.hasPrefix("1 codex process running, but \(mac.codex.path) doesn't exist or can't be read."))
+        try FileManager.default.createDirectory(at: mac.codex, withIntermediateDirectories: true)
+        let buida = try mac.comprovacio(.sessionsCodex)
+        #expect(buida.resultat == .avis)
+        #expect(buida.detall.contains("there's no saved conversation (YYYY/MM/DD/rollout-*.jsonl)"))
+        mac.processos = ProcessosFalsos.ambWarp()
+        mac.processos.claude(101, argv: ["claude", "--dangerously-skip-permissions"], uuid: uuidDeProva("a"))
+        let senseCodex = try mac.comprovacio(.sessionsCodex)
+        #expect(senseCodex.resultat == .be)
+        #expect(senseCodex.detall == "No codex process is running, and there's no saved conversation in \(mac.codex.path).")
+    }
+
+    /// Una primera línia que no és `session_meta` (Codex n'ha canviat el format): avís, i la versió, desconeguda.
+    @Test func unaPrimeraLiniaQueNoSEntenAvisa() throws {
+        let mac = try MacDeProva()
+        try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex,
+                          primeraLinia: #"{"type":"session_start","payload":{}}"#)
+        let sessions = try mac.comprovacio(.sessionsCodex)
+        #expect(sessions.resultat == .avis)
+        #expect(sessions.detall.contains("but none of the 1 most recent one starts with a session_meta line"))
+        // Una de bona i una de trencada: avís, amb les xifres.
+        try escriuRollout(a: mac.codex, id: "019b1d2e-3f40-7a51-8b62-000000000003", cwd: mac.projecte,
+                          timestamp: Self.horaCodex + 60)
+        let barrejades = try mac.comprovacio(.sessionsCodex)
+        #expect(barrejades.resultat == .avis)
+        #expect(barrejades.detall.contains("1 from the terminal (codex-tui), 1 without a readable session_meta line"))
+        #expect(try mac.comprovacio(.versioCodex).resultat == .be)
+    }
+
+    /// Una versió de Codex CLI no provada: avís, sense ser cap error. Sense `cli_version`, també avís.
+    @Test func unaVersioDeCodexNoProvadaAvisa() throws {
+        let mac = try MacDeProva()
+        func meta(_ versio: String?) throws -> String {
+            var payload: [String: Any] = ["id": Self.sessioCodex, "timestamp": "2026-12-12T15:54:54.000Z",
+                                          "cwd": mac.projecte, "originator": "codex-tui"]
+            if let versio { payload["cli_version"] = versio }
+            let objecte: [String: Any] = ["type": "session_meta", "payload": payload]
+            return String(decoding: try JSONSerialization.data(withJSONObject: objecte), as: UTF8.self)
+        }
+        let fitxer = try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex,
+                                       primeraLinia: try meta("0.180.0"))
+        let versio = try mac.comprovacio(.versioCodex)
+        #expect(versio.resultat == .avis)
+        #expect(versio.detall == "Codex CLI 0.180.0 (1 conversation), from the most recent saved conversation: 0.180.0 "
+            + "hasn't been tested with Warp Launch (tested: 0.177.3). It isn't an error: if something fails, this may be why.")
+        try Data((try meta(nil) + "\n").utf8).write(to: fitxer)
+        let senseVersio = try mac.comprovacio(.versioCodex)
+        #expect(senseVersio.resultat == .avis)
+        #expect(senseVersio.detall.hasPrefix("No cli_version in the 1 conversation"))
+    }
+
+    /// Anonimitzat, la carpeta de Codex només en deixa la forma, i cap comprovació no porta el nom d'usuari.
+    @Test func elDiagnosticDeCodexSAnonimitza() throws {
+        var mac = try MacDeProva()
+        mac.codexViu(inici: Self.horaCodex)
+        try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex + 1)
+        let sessions = try mac.comprovacio(.sessionsCodex, anonimitza: true)
+        #expect(sessions.detall.contains("of ~/aaaaa-aaaaaaaaa;"), "\(sessions.detall)")
+        #expect(!sessions.detall.contains(mac.inici) && !sessions.detall.contains("maria"))
+    }
+
     // MARK: - CLI
 
     @Test func elCLIAmbJSONIAnonimitzat() throws {
@@ -732,7 +867,7 @@ private struct MacDeProva {
         let checks = try #require(json["checks"] as? [[String: Any]])
         #expect(checks.compactMap { $0["id"] as? String } == Comprovacio.Id.allCases.map(\.rawValue))
         #expect(checks.allSatisfy { $0["status"] as? String == "ok" && ($0["title"] as? String)?.isEmpty == false })
-        #expect((json["summary"] as? [String: Int]) == ["ok": 8, "warnings": 0, "errors": 0])
+        #expect((json["summary"] as? [String: Int]) == ["ok": 10, "warnings": 0, "errors": 0])
         #expect(sortida.text.contains(mac.inici))
 
         let (codiAnonim, anonim) = executa("diagnostica", "--anonimitza", "--json")
@@ -743,7 +878,7 @@ private struct MacDeProva {
         let (codiText, text) = executa("diagnostica")
         #expect(codiText == 0)
         #expect(text.text.hasPrefix("Warp Launch \(WarpLaunch.versio) diagnostic\n"))
-        #expect(text.text.hasSuffix("Summary: 8 ok, 0 warnings, 0 errors.\n"))
+        #expect(text.text.hasSuffix("Summary: 10 ok, 0 warnings, 0 errors.\n"))
 
         // Amb un error, surt amb 1; amb una opció desconeguda, 64.
         try mac.escriu("[general]\nrestore_session = maybe\n", a: mac.ajustos)
@@ -758,8 +893,11 @@ private struct MacDeProva {
 
     /// El diagnòstic només llegeix: no escriu cap fitxer, tampoc `preferencies.json` (la carpeta queda com era).
     @Test func elDiagnosticNoEscriuRes() throws {
-        let mac = try MacDeProva()
+        var mac = try MacDeProva()
         try FileManager.default.removeItem(at: mac.configuracio.appending(path: Preferencies.nomFitxer))
+        // També amb un Codex viu i la seva conversa (1.1.8): només en llegeix la primera línia.
+        mac.codexViu(inici: Self.horaCodex)
+        try escriuRollout(a: mac.codex, id: Self.sessioCodex, cwd: mac.projecte, timestamp: Self.horaCodex + 1)
         func contingut() throws -> [String: Data] {
             let enumerador = try #require(FileManager.default.enumerator(atPath: mac.tmp.ruta))
             var fitxers: [String: Data] = [:]

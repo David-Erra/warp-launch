@@ -132,9 +132,9 @@ public enum OrdreCLI {
                 """),
             t("""
                 warp-launch diagnostica [--json] [--anonimitza]
-                    Comprova si Warp i Claude Code encara tenen la forma que l'app llegeix: els terminals de Warp, els
+                    Comprova si Warp, Claude Code i Codex encara tenen la forma que l'app llegeix: els terminals de Warp, els
                     fitxers de sessió i les transcripcions de Claude, ~/.claude.json, les taules de warp.sqlite, les
-                    versions (comparades amb les provades) i la restauració de sessió de Warp amb el consentiment. Cada
+                    converses guardades de Codex, les versions (comparades amb les provades) i la restauració de sessió de Warp amb el consentiment. Cada
                     comprovació diu bé, avís o error. L'informe és en anglès, per enganxar-lo en una issue de GitHub.
                     --anonimitza treu el nom d'usuari, la carpeta d'inici i els noms de carpeta (en deixa la forma).
                 """),
@@ -142,7 +142,8 @@ public enum OrdreCLI {
         ]
         let us = ordres.flatMap { $0.split(separator: "\n", omittingEmptySubsequences: false).map { "  " + $0 } }
         return "\(WarpLaunch.nom) \(WarpLaunch.versio)\n\n" + t("Ús:") + "\n" + us.joined(separator: "\n") + "\n\n" + t("""
-            Només llegeix Warp (warp.sqlite en només lectura), ~/.claude/sessions i, amb obre i diagnostica, el nom de
+            Només llegeix Warp (warp.sqlite en només lectura), ~/.claude/sessions, la primera línia de cada conversa de
+            ~/.codex/sessions (mai el contingut) i, amb obre i diagnostica, el nom de
             les transcripcions de ~/.claude/projects i les carpetes de confiança de ~/.claude.json. Amb diagnostica,
             també l'esquema de warp.sqlite, l'Info.plist de Warp, ~/.warp/settings.toml i preferencies.json. No obre ni tanca res,
             excepte obre --obre, que obre la finestra i escriu estat.json i el fitxer temporal de Warp (i l'esborra).

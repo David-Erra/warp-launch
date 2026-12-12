@@ -5,7 +5,7 @@ import Foundation
 // detall. No bloqueja res: en David no ha acceptat aturar «Obre-ho tot». El text de l'informe és en anglès, perquè va a les
 // issues de GitHub; la resta (codi, comentaris, interfície), en català.
 
-/// Les versions de Warp i de Claude Code amb prova real (docs/fets-verificats.md). Fora d'aquí, el diagnòstic avisa que no
+/// Les versions de Warp, de Claude Code i de Codex CLI amb prova real (docs/fets-verificats.md). Fora d'aquí, el diagnòstic avisa que no
 /// s'han provat, però no és cap error. És una constant de Swift (no un recurs de SwiftPM): va dins del binari.
 public enum VersionsProvades {
     /// Warp Stable 0.2026.10.21 (qualsevol compilació: `0.2026.10.21.08.25.02`, a la prova L1) i 0.2026.11.04
@@ -14,6 +14,9 @@ public enum VersionsProvades {
     /// Claude Code de la 2.1.317 a la 2.1.322 (11/11/2026: amb la 2.1.322 instal·lada, hi corrien sessions de la 2.1.319, la
     /// 2.1.321 i la 2.1.322, i la lectura les va llegir totes).
     public static let claude = [RangVersions(desDe: "2.1.317", finsA: "2.1.322")]
+    /// Codex CLI 0.177.3 (12/12/2026: la primera pestanya de Codex de l'autor, els processos i la primera línia de les
+    /// converses guardades; docs/fets-verificats.md, «Codex»). Encara sense cap prova real d'obrir-ne una (regla 1).
+    public static let codex = [RangVersions("0.177.3")]
 
     /// Si `versio` és dins d'algun dels rangs.
     public static func provada(_ versio: String, _ rangs: [RangVersions]) -> Bool {
@@ -65,6 +68,11 @@ public struct EntornDiagnostic: Sendable {
     public var carpetaSessions: URL
     public var transcripcions: LectorTranscripcions
     public var confianca: LectorConfianca
+    /// Les converses guardades de Codex (1.1.8): el `LectorCodex` del `Lector` (`~/.codex/sessions` a l'app i al CLI).
+    public var codex: LectorCodex
+    /// Els Codex interactius vius, amb la seva conversa (`Lector.llegeixCodex`, només lectura: processos i la primera línia
+    /// de les converses). No executa `codex`.
+    public var sessionsCodex: @Sendable () -> [SessioCodex]
     /// On és `preferencies.json` (la carpeta de la configuració). `nil`: l'app no en té.
     public var carpetaConfiguracio: URL?
     /// La carpeta és de prova (`--config`): l'app no hi toca mai `restore_session`, perquè D19 només val per a la de debò.
@@ -89,6 +97,10 @@ public struct EntornDiagnostic: Sendable {
         carpetaSessions = lector.carpetaSessions
         self.transcripcions = transcripcions
         self.confianca = confianca
+        codex = lector.lectorCodex
+        sessionsCodex = {
+            lector.llegeixCodex(terminals: lector.processos.terminalsDeWarp(executable: lector.installacio().executable))
+        }
         self.carpetaConfiguracio = carpetaConfiguracio
         self.configuracioDeProva = configuracioDeProva
         inici = lector.inici
@@ -116,6 +128,11 @@ public struct Comprovacio: Sendable, Equatable {
         case versioClaude = "claude-version"
         /// g) L'ajust `restore_session` de Warp i el consentiment (D-P4).
         case restauracio = "warp-restore"
+        /// h) Les converses guardades de Codex (1.1.8): la carpeta, la primera línia (`session_meta`) i si cada Codex viu
+        /// d'un terminal de Warp té la seva.
+        case sessionsCodex = "codex-sessions"
+        /// h) La versió de Codex CLI, de les converses guardades (`cli_version`), mai executant `codex`.
+        case versioCodex = "codex-version"
 
         /// El títol, en anglès.
         public var titol: String {
@@ -128,6 +145,8 @@ public struct Comprovacio: Sendable, Equatable {
             case .versioWarp: "Warp version"
             case .versioClaude: "Claude Code version"
             case .restauracio: "Warp session restoration"
+            case .sessionsCodex: "Codex saved conversations"
+            case .versioCodex: "Codex CLI version"
             }
         }
     }
@@ -226,7 +245,7 @@ public struct InformeDiagnostic: Sendable, Equatable {
 }
 
 /// Les comprovacions (`executa`). Només llegeix: processos (`sysctl`), fitxers i l'esquema de `warp.sqlite` (en només
-/// lectura). No executa cap programa, ni Warp ni `claude`.
+/// lectura). No executa cap programa, ni Warp, ni `claude`, ni `codex`.
 public enum Diagnostic {
     /// La variable que Warp posa a l'entorn de cada shell (docs/fets-verificats.md, «Identitat de pane»).
     static let variablePane = "WARP_TERMINAL_SESSION_UUID"
@@ -245,6 +264,7 @@ public enum Diagnostic {
         let claude = processosClaude(entorn.processos)
         let sessions = llegeixSessions(entorn.carpetaSessions, processos: entorn.processos)
         let consentiment = llegeixConsentiment(entorn.carpetaConfiguracio)
+        let codex = llegeixCodex(entorn)
         var comprovacions = [
             terminals(entorn, installacio, claude, anon),
             fitxersSessio(entorn, claude, sessions, anon),
@@ -254,6 +274,8 @@ public enum Diagnostic {
             versioWarp(installacio, anon),
             versioClaude(sessions, anon),
             restauracio(entorn, consentiment: consentiment, anon),
+            conversesCodex(entorn, codex, anon),
+            versioCodex(codex),
         ]
         // L'última xarxa: cap text (tampoc el d'un error) no hi deixa la carpeta d'inici ni el nom d'usuari.
         for i in comprovacions.indices { comprovacions[i].detall = anon.text(comprovacions[i].detall) }
@@ -804,6 +826,136 @@ public enum Diagnostic {
     private static func pitjor(_ a: Comprovacio.Resultat, _ b: Comprovacio.Resultat) -> Comprovacio.Resultat {
         a == .error || b == .error ? .error : a == .avis || b == .avis ? .avis : .be
     }
+
+    // MARK: - h) Codex
+
+    /// Quantes converses, de les més recents, es llegeixen (la primera línia) per veure'n la forma: `session_meta` porta les
+    /// instruccions de base, de desenes de KB, i n'hi pot haver milers.
+    static let conversesCodexMirades = 20
+
+    struct LecturaCodex {
+        /// La carpeta de les converses es pot llegir.
+        var llegible = false
+        /// Les carpetes dels dies (`AAAA/MM/DD`).
+        var dies = 0
+        /// Els fitxers `rollout-*.jsonl`.
+        var total = 0
+        /// Les més recents que s'han mirat (`conversesCodexMirades` com a molt), i la primera línia de les que s'entén.
+        var mirades = 0
+        var metes: [LectorCodex.Meta] = []
+        /// Els Codex interactius vius (també fora de Warp), amb la seva conversa.
+        var vius: [SessioCodex] = []
+        /// La primera línia de la conversa de cada Codex viu que en té una (per a la versió).
+        var deVius: [LectorCodex.Meta] = []
+    }
+
+    /// Les converses de Codex i els Codex vius. Només la primera línia de cada fitxer, mai el contingut (`LectorCodex.meta`).
+    static func llegeixCodex(_ e: EntornDiagnostic) -> LecturaCodex {
+        var lectura = LecturaCodex()
+        lectura.vius = e.sessionsCodex()
+        lectura.llegible = (try? FileManager.default.contentsOfDirectory(atPath: e.codex.sessions.path)) != nil
+        guard lectura.llegible else { return lectura }
+        let dies = e.codex.dies()
+        let fitxers = e.codex.fitxers(dies: dies).sorted { $0.modificat > $1.modificat }
+        lectura.dies = dies.count
+        lectura.total = fitxers.count
+        let recents = fitxers.prefix(conversesCodexMirades)
+        lectura.mirades = recents.count
+        lectura.metes = recents.compactMap { LectorCodex.meta($0.url) }
+        lectura.deVius = Set(lectura.vius.compactMap(\.sessionId)).sorted()
+            .compactMap { id in e.codex.on(sessio: id).flatMap(LectorCodex.meta) }
+        return lectura
+    }
+
+    static func conversesCodex(_ e: EntornDiagnostic, _ codex: LecturaCodex, _ anon: Anonimitzador) -> Comprovacio {
+        let carpeta = anon.ruta(e.codex.sessions.path)
+        let processos = Plural.compta(codex.vius.count, "codex process", "codex processes")
+        let efecte = "Warp Launch can't resume Codex conversations, nor tell which one each tab has."
+        guard codex.llegible else {
+            if codex.vius.isEmpty {
+                return Comprovacio(.sessionsCodex, .be, "No codex process is running, and \(carpeta) doesn't exist.")
+            }
+            return Comprovacio(.sessionsCodex, .avis, "\(processos) running, but \(carpeta) doesn't exist or can't be read. "
+                + "Codex may have moved its saved conversations. \(efecte)")
+        }
+        guard codex.total > 0 else {
+            if codex.vius.isEmpty {
+                return Comprovacio(.sessionsCodex, .be, "No codex process is running, and there's no saved conversation in "
+                    + "\(carpeta).")
+            }
+            return Comprovacio(.sessionsCodex, .avis, "\(processos) running, but there's no saved conversation "
+                + "(YYYY/MM/DD/rollout-*.jsonl) in \(carpeta). Codex may have changed where it saves conversations. "
+                + "\(efecte)")
+        }
+        let xifres = "\(Plural.compta(codex.total, "saved conversation", "saved conversations")) in "
+            + "\(Plural.compta(codex.dies, "day folder", "day folders")) of \(carpeta)"
+        let illegibles = codex.mirades - codex.metes.count
+        if codex.metes.isEmpty {
+            return Comprovacio(.sessionsCodex, .avis, "\(xifres), but none of the "
+                + "\(Plural.compta(codex.mirades, "most recent one", "most recent ones")) starts with a session_meta line "
+                + "Warp Launch can read (id, cwd and timestamp). Codex may have changed the format of its saved "
+                + "conversations. \(efecte)")
+        }
+        // Els Codex dels terminals de Warp: els d'una pestanya. La conversa d'un Codex viu es reconeix per la carpeta i l'hora
+        // (`LectorCodex.lliga`), o per `codex resume <id>`.
+        let enWarp = codex.vius.filter(\.dinsDeWarp)
+        let senseConversa = enWarp.filter { $0.sessionId == nil }
+        if !enWarp.isEmpty, senseConversa.count == enWarp.count {
+            return Comprovacio(.sessionsCodex, .avis, "\(xifres), but none of the "
+                + "\(Plural.compta(enWarp.count, "codex process", "codex processes")) in Warp terminals could be matched "
+                + "with its saved conversation (same folder, started within "
+                + "\(Int(LectorCodex.margeLligam)) s, or resumed by id). Codex may have changed how it saves conversations: "
+                + "Warp Launch would start a new conversation in those tabs.")
+        }
+        let delTerminal = codex.metes.filter(\.esDelTerminal).count
+        var detall = "\(xifres); of the \(Plural.compta(codex.mirades, "most recent one", "most recent ones")), "
+            + "\(delTerminal) from the terminal (\(LectorCodex.origenTerminal))"
+        if illegibles > 0 {
+            detall += ", \(illegibles) without a readable session_meta line"
+        }
+        detall += enWarp.isEmpty ? ". No codex process runs in a Warp terminal."
+            : ". In Warp terminals: \(Plural.compta(enWarp.count, "codex process", "codex processes")), "
+                + "\(enWarp.count - senseConversa.count) with a known conversation"
+                + (senseConversa.isEmpty ? "." : ", \(senseConversa.count) without one (two conversations started at the "
+                    + "same time in the same folder, or resumed by name): those tabs would start a new one.")
+        guard illegibles == 0 else {
+            return Comprovacio(.sessionsCodex, .avis, detall + " Codex may have changed the format of its saved "
+                + "conversations; one that has just started may not have its first line yet.")
+        }
+        return Comprovacio(.sessionsCodex, .be, detall)
+    }
+
+    /// La versió de Codex CLI, de `cli_version` de les converses: les dels Codex vius o, sense cap, la més recent. Mai
+    /// executant `codex`. Una conversa represa porta la versió amb què va començar.
+    static func versioCodex(_ codex: LecturaCodex) -> Comprovacio {
+        let deVius = !codex.deVius.isEmpty
+        let metes = deVius ? codex.deVius : Array(codex.metes.prefix(1))
+        guard !metes.isEmpty else {
+            return Comprovacio(.versioCodex, .be, "No saved Codex conversation was found: the version is unknown.")
+        }
+        let font = deVius ? "from the saved conversations of the running codex processes"
+            : "from the most recent saved conversation"
+        let perVersio = Dictionary(grouping: metes.compactMap(\.versio).map(net), by: { $0 }).mapValues(\.count)
+        guard !perVersio.isEmpty else {
+            return Comprovacio(.versioCodex, .avis, "No cli_version in the "
+                + "\(Plural.compta(metes.count, "conversation", "conversations")) (\(font)). Codex may have changed the "
+                + "format of its saved conversations.")
+        }
+        let ordenades = perVersio.keys.sorted { a, b in
+            let (xa, xb) = (RangVersions.xifres(a) ?? [], RangVersions.xifres(b) ?? [])
+            return xa == xb ? a < b : xa.lexicographicallyPrecedes(xb)
+        }
+        let text = ordenades.map { "\($0) (\(Plural.compta(perVersio[$0] ?? 0, "conversation", "conversations")))" }
+            .joined(separator: ", ")
+        let noProvades = ordenades.filter { !VersionsProvades.provada($0, VersionsProvades.codex) }
+        guard noProvades.isEmpty else {
+            return Comprovacio(.versioCodex, .avis, "Codex CLI \(text), \(font): "
+                + "\(noProvades.joined(separator: ", ")) \(noProvades.count == 1 ? "hasn't" : "haven't") been tested with "
+                + "Warp Launch (tested: " + VersionsProvades.codex.map(\.description).joined(separator: ", ") + "). It isn't "
+                + "an error: if something fails, this may be why.")
+        }
+        return Comprovacio(.versioCodex, .be, "Codex CLI \(text), \(font): tested with Warp Launch.")
+    }
 }
 
 // MARK: - Anonimització
@@ -834,7 +986,7 @@ struct Anonimitzador: Sendable {
         Preferencies.nomFitxer, IntentActualitzacio.nomFitxer, "configuracio.json", "estat.json",
         "Applications", "Warp.app", "WarpPreview.app", "Contents", "MacOS", "stable", "preview",
         "Users", "Volumes", "System", "private", "var", "tmp", "usr", "local", "bin", "opt", "homebrew", "share", ".local",
-        "claude", "versions",
+        "claude", "versions", ".codex",
     ]
 
     /// La ruta, amb `~` en lloc de la carpeta d'inici i la forma dels noms que no són coneguts.

@@ -227,6 +227,18 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     de permisos: totes s'obren igualment sense permisos ni sandbox (decisió 3). A l'inspector des de la 1.1.6.
   - **d.** La plantilla de les pestanyes noves no pot ser de Codex: «Nova pestanya…» les fa de Claude (o només terminal), i
     després es pot triar Codex a «Obre-hi», a l'inspector (1.1.6).
+  - **Totes quatre són al codi de la 1.1.0 a la 1.1.8** (12/12/2026), sense provar a l'app. Si l'autor en vol una altra, és un
+    canvi petit: la a, a `PosadaAlDiaWarp`; la b, a `Importador.principal`; la c, el bloc de Codex de l'inspector; la d, la
+    plantilla. **Recomanació: deixar-les com són** fins a la prova real, que dirà si fa falta canviar-ne cap.
+  - **e. La prova real que falta (regla 1: només amb l'OK de l'autor, i mai en un repo de feina).** Res de Codex no s'ha obert
+    mai des de l'app: l'ordre `codex resume --dangerously-bypass-approvals-and-sandbox <id>` (les opcions en aquest ordre),
+    que la represa escrigui a la mateixa conversa guardada i no en comenci una altra, si Codex pregunta si confies en la carpeta
+    en reprendre-la, i que el procés es lligui amb la seva conversa a 3 s o menys (el marge surt d'una sola observació).
+    **Recomanació:** una sola prova L1 amb una carpeta de prova (`--config`) i una finestra d'**una pestanya de Codex en un repo
+    personal** (1 finestra, 1 pestanya, 1 Codex; cap Claude): primer «Obre a Warp…» amb una conversa nova; després, tancar la
+    pestanya a mà, fer «Actualitza l'estat de Warp» i tornar-la a obrir, que ha de reprendre la mateixa conversa; i
+    `warp-launch diagnostica`, que ha de donar «codex-sessions» i «codex-version» bé. Si surt bé, `VersionsProvades.codex` es
+    queda o s'hi afegeix la versió que hi hagi, i les decisions a–d es poden confirmar.
 - **D9. Més control per pestanya.** Splits i panes, `--remote-control <nom>`, comandes prèvies, color.
 - **D10. Com fem servir «el CLI de Warp»** (R8). Cap CLI de Warp no llista ni obre pestanyes: `oz` no ho fa,
   i `warpctrl` només és a les versions internes de Warp i no executa comandes (vegeu `fets-verificats.md`).

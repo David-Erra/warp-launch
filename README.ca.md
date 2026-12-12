@@ -8,6 +8,7 @@ cadascuna amb la seva sessió de Claude Code. Pot obrir-se sola en iniciar sessi
 **Estat (14/11/2026):** llegeix Warp, edita la configuració (finestres, pestanyes i com s'hi obre Claude),
 obre una finestra o totes a Warp i, si ho actives, s'obre en iniciar sessió. L'última versió publicada és la **1.0.0** (14/11/2026):
 signada amb Developer ID i notaritzada per Apple, en 10 llengües, i s'actualitza sola (vegeu «Actualitzacions automàtiques»). Instruccions per a agents: [`CLAUDE.md`](CLAUDE.md).
+Al codi, encara sense publicar ni provar a l'app (1.1.8, 12/12/2026): pestanyes de [Codex](https://github.com/openai/codex) (OpenAI), com les de Claude, que l'app importa i obre reprenent-ne la conversa, sempre sense permisos ni sandbox.
 
 ## Instal·lar-la
 
@@ -193,9 +194,9 @@ Warp torni a obrir les seves finestres en arrencar, torna a activar l'ajust a la
   la conversa). «Salta els permisos», l'esforç i «Ultracode» es trien a la Configuració (⌘,) › «Pestanyes noves», o per
   pestanya a l'inspector. Les pestanyes que ja tenien Claude obert en importar conserven l'ordre amb què es va obrir.
 - **Si alguna cosa falla** (des de la 0.30.0): Configuració (⌘,) › General › «Diagnòstic» › **Copia el diagnòstic** copia un
-  informe en anglès, sense el teu nom d'usuari ni els noms de les carpetes, per enganxar-lo en una issue de GitHub. Diu, per a 8
+  informe en anglès, sense el teu nom d'usuari ni els noms de les carpetes, per enganxar-lo en una issue de GitHub. Diu, per a 10
   comprovacions (els terminals de Warp, els fitxers de sessió, les transcripcions i `~/.claude.json` de Claude Code, les taules de
-  `warp.sqlite`, les versions i la restauració de Warp), si encara tenen la forma que l'app llegeix. Només llegeix: no obre, no
+  `warp.sqlite`, les versions, la restauració de Warp i, des de la 1.1.8, les converses guardades de Codex i la seva versió), si encara tenen la forma que l'app llegeix. Només llegeix: no obre, no
   atura ni escriu res. Des del codi: `warp-launch diagnostica [--json] [--anonimitza]`.
 - **Signatura:** des de la 1.0.0, les versions publicades estan signades amb el Developer ID d'en David (equip NPB9KH56SJ) i
   notaritzades per Apple: macOS les obre com qualsevol app, també baixades amb el navegador. Fins a la 0.99.0 portaven «Warp Launch
@@ -216,7 +217,7 @@ scripts/test.sh                      # proves (swift-testing); `swift test` sol 
 .build/debug/warp-launch --versio    # CLI
 .build/debug/warp-launch llegeix     # finestres, pestanyes i sessions de Claude (afegeix --json per al detall)
 .build/debug/warp-launch importa     # la configuració que sortiria de Warp (no escriu res)
-.build/debug/warp-launch diagnostica # si Warp i Claude Code tenen la forma que l'app llegeix (--anonimitza, per a una issue)
+.build/debug/warp-launch diagnostica # si Warp, Claude Code i Codex tenen la forma que l'app llegeix (--anonimitza, per a una issue)
 ```
 
 ## Documentació

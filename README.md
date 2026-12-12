@@ -8,6 +8,7 @@ session. It can open on its own when you log in and offer to open everything wit
 **Status (November 14, 2026):** it reads Warp, edits the configuration (windows, tabs and how Claude opens in them), opens one window
 or all of them in Warp and, if you turn it on, opens at login. The latest published version is **1.0.0** (November 14, 2026): signed
 with Developer ID and notarized by Apple, in 10 languages, and it updates itself (see “Automatic updates”). Instructions for agents: [`CLAUDE.md`](CLAUDE.md).
+In the code, not yet published or tested in the app (1.1.8, December 12, 2026): [Codex](https://github.com/openai/codex) (OpenAI) tabs, like Claude's, which the app imports and opens resuming their conversation, always without approvals or sandbox.
 
 ## Installing it
 
@@ -204,8 +205,9 @@ windows when it starts, turn the setting back on in Warp's settings.
   conversation). “Skip permissions”, the effort and “Ultracode” are chosen in Settings (⌘,) › “New Tabs”, or per tab in the
   inspector. Tabs that already had Claude open when imported keep the command it was opened with.
 - **If something goes wrong** (since 0.30.0): Settings (⌘,) › General › “Diagnostics” › **Copy Diagnostics** copies a report in
-  English, without your user name or folder names, to paste into a GitHub issue. For 8 checks (Warp's terminals; Claude Code's
-  session files, transcripts and `~/.claude.json`; the `warp.sqlite` tables; the versions; and Warp's session restore), it says
+  English, without your user name or folder names, to paste into a GitHub issue. For 10 checks (Warp's terminals; Claude Code's
+  session files, transcripts and `~/.claude.json`; the `warp.sqlite` tables; the versions; Warp's session restore; and, since
+  1.1.8, Codex's saved conversations and its version), it says
   whether they still have the shape the app reads. It only reads: it doesn't open, stop or write anything. From the source
   code: `warp-launch diagnostica [--json] [--anonimitza]`.
 - **Signature:** since 1.0.0, published versions are signed with David's Developer ID (team NPB9KH56SJ) and notarized by Apple:
@@ -227,7 +229,7 @@ scripts/test.sh                      # tests (swift-testing); `swift test` alone
 .build/debug/warp-launch --versio    # CLI
 .build/debug/warp-launch llegeix     # windows, tabs and Claude sessions (add --json for the details)
 .build/debug/warp-launch importa     # the configuration that Warp would give (writes nothing)
-.build/debug/warp-launch diagnostica # whether Warp and Claude Code have the shape the app reads (--anonimitza, for an issue)
+.build/debug/warp-launch diagnostica # whether Warp, Claude Code and Codex have the shape the app reads (--anonimitza, for an issue)
 ```
 
 ## Documentation
