@@ -83,6 +83,10 @@
 "no existeix" = "不存在";
 "Sessions de Claude que no són a cap pestanya de Warp:" = "不在任何Warp标签页中的Claude会话：";
 "Sessions de Claude:" = "Claude会话：";
+"Sessions de Codex: %lld, %lld fora de Warp." = "Codex会话：%lld，其中%lld在Warp之外。";
+"Sessions de Codex que no són a cap pestanya de Warp:" = "不在任何Warp标签页中的Codex会话：";
+"Sessions de Codex:" = "Codex会话：";
+"conversa desconeguda" = "未知对话";
 "fora de Warp" = "在Warp之外";
 "pestanya no trobada a la base de Warp" = "在Warp的数据库中找不到标签页";
 "a Warp" = "在Warp中";

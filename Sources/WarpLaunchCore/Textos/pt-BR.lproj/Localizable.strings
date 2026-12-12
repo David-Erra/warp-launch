@@ -83,6 +83,10 @@
 "no existeix" = "não existe";
 "Sessions de Claude que no són a cap pestanya de Warp:" = "Sessões do Claude que não estão em nenhuma aba do Warp:";
 "Sessions de Claude:" = "Sessões do Claude:";
+"Sessions de Codex: %lld, %lld fora de Warp." = "Sessões do Codex: %lld, %lld fora do Warp.";
+"Sessions de Codex que no són a cap pestanya de Warp:" = "Sessões do Codex que não estão em nenhuma aba do Warp:";
+"Sessions de Codex:" = "Sessões do Codex:";
+"conversa desconeguda" = "conversa desconhecida";
 "fora de Warp" = "fora do Warp";
 "pestanya no trobada a la base de Warp" = "aba não encontrada no banco de dados do Warp";
 "a Warp" = "no Warp";

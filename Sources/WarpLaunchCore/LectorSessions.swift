@@ -89,23 +89,9 @@ public struct LectorSessions: Sendable {
                 ordre: proces.argv,
                 opcions: OpcionsClaude.analitza(proces.argv),
                 paneUUID: proces.entorn["WARP_TERMINAL_SESSION_UUID"]?.lowercased(),
-                dinsDeWarp: penjaDeWarp(s.pid),
+                dinsDeWarp: processos.penjaDeWarp(s.pid),
                 marca: proces.entorn[OrdreClaude.variableMarca].flatMap(UUID.init(uuidString:))))
         }
         return (sessions.sorted { $0.pid < $1.pid }, noInteractives.sorted { $0.pid < $1.pid }, avisos)
-    }
-
-    /// Cerca entre els avantpassats el `stable terminal-server` de Warp, del qual pengen els shells.
-    private func penjaDeWarp(_ pid: Int32) -> Bool {
-        var actual = processos.pare(pid)
-        var passos = 0
-        while let p = actual, p > 1, passos < 16 {
-            if let info = processos.proces(p), info.argv.contains("terminal-server"), info.executable.contains("Warp") {
-                return true
-            }
-            actual = processos.pare(p)
-            passos += 1
-        }
-        return false
     }
 }

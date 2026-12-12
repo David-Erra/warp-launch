@@ -83,6 +83,10 @@
 "no existeix" = "存在しません";
 "Sessions de Claude que no són a cap pestanya de Warp:" = "Warpのどのタブにも属さないClaudeセッション：";
 "Sessions de Claude:" = "Claudeセッション：";
+"Sessions de Codex: %lld, %lld fora de Warp." = "Codexセッション：%lld、うち%lldはWarpの外。";
+"Sessions de Codex que no són a cap pestanya de Warp:" = "Warpのどのタブにも属さないCodexセッション：";
+"Sessions de Codex:" = "Codexセッション：";
+"conversa desconeguda" = "不明な会話";
 "fora de Warp" = "Warpの外";
 "pestanya no trobada a la base de Warp" = "Warpのデータベースにタブが見つかりません";
 "a Warp" = "Warp内";

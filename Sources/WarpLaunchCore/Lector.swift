@@ -17,6 +17,8 @@ public struct Lector: Sendable {
     /// `settings.toml` de Warp, per saber si desa les finestres. `nil`: no es mira, i es llegeix la base (`--warp`).
     public var rutaAjustos: URL?
     public var carpetaSessions: URL
+    /// Les converses guardades de Codex (`~/.codex/sessions` a l'app i al CLI, 1.1.3): per saber la de cada Codex viu.
+    public var lectorCodex: LectorCodex
     public var processos: any FontProcessos
     /// On és Warp Stable, segons macOS, i si hi ha Warp Preview (D-P12, 0.29.2). Es mira a cada lectura: Warp es pot
     /// instal·lar o moure amb l'app oberta. L'app i el CLI hi posen `TrobaWarp.delSistema` (l'obridor); les proves, una de
@@ -28,16 +30,19 @@ public struct Lector: Sendable {
     /// Cap paràmetre no té valor per defecte: una prova que se n'oblidés un llegiria Warp, Claude o els processos de debò, i
     /// cap guarda de línia no ho veuria (el valor per defecte no surt a la crida, i els arguments poden ocupar diverses
     /// línies). L'app i el CLI hi posen les rutes de debò (`LectorWarp.rutaPerDefecte`, `LectorAjustosWarp.rutaPerDefecte` i
-    /// `LectorSessions.carpetaPerDefecte`), els processos del sistema, la instal·lació de macOS i la carpeta d'inici.
+    /// `LectorSessions.carpetaPerDefecte`), el lector de Codex de debò (`LectorCodex.carpetaPerDefecte`), els processos del
+    /// sistema, la instal·lació de macOS i la carpeta d'inici.
     public init(rutaWarp: URL,
                 rutaAjustos: URL?,
                 carpetaSessions: URL,
                 processos: any FontProcessos,
                 warp: @escaping @Sendable () -> InstallacioWarp,
+                lectorCodex: LectorCodex,
                 inici: String) {
         self.rutaWarp = rutaWarp
         self.rutaAjustos = rutaAjustos
         self.carpetaSessions = carpetaSessions
+        self.lectorCodex = lectorCodex
         self.processos = processos
         self.warp = warp
         self.inici = inici
@@ -103,6 +108,25 @@ public struct Lector: Sendable {
             }
         }
 
+        let warp = installacio()
+        let terminals = processos.terminalsDeWarp(executable: warp.executable)
+        let sessionsCodex = llegeixCodex(terminals: terminals)
+        // El Codex de cada pane: només el del seu terminal (`TerminalViu.pidCodex`), no un de més avall amb el mateix
+        // entorn. Si n'hi ha dos amb el mateix UUID, es queda el més recent.
+        let pidsDelsTerminals = Set(terminals.compactMap(\.pidCodex))
+        var codexPerPane: [String: SessioCodex] = [:]
+        for sessio in sessionsCodex where sessio.dinsDeWarp && pidsDelsTerminals.contains(sessio.pid) {
+            guard let uuid = sessio.paneUUID else { continue }
+            if let altra = codexPerPane[uuid] {
+                let nova = (sessio.iniciada ?? .distantPast) > (altra.iniciada ?? .distantPast) ? sessio : altra
+                let vella = nova == sessio ? altra : sessio
+                avisos.append(t("dues sessions al mateix pane \(uuid): es mostra la del pid \(String(nova.pid)), no la del \(String(vella.pid))"))
+                codexPerPane[uuid] = nova
+            } else {
+                codexPerPane[uuid] = sessio
+            }
+        }
+
         let iniciCanonic = Rutes.canonica(inici)
         var lligades = Set<Int32>()
         let finestres = finestresWarp.map { finestra in
@@ -126,19 +150,56 @@ public struct Lector: Sendable {
                                 FileManager.default.fileExists(atPath: $0.carpeta, isDirectory: &esCarpetaClaude)
                                     && esCarpetaClaude.boolValue
                             } ?? true
+                            let codex = codexPerPane[pane.uuid]
+                            let existeixCodex = codex?.carpeta.map { carpeta -> Bool in
+                                var esCarpetaCodex: ObjCBool = false
+                                return FileManager.default.fileExists(atPath: carpeta, isDirectory: &esCarpetaCodex)
+                                    && esCarpetaCodex.boolValue
+                            }
                             return PaneLlegit(uuid: pane.uuid, carpeta: carpeta, origenCarpeta: origen,
                                               carpetaExisteix: existeix, claude: claude,
-                                              carpetaClaudeExisteix: existeixClaude)
+                                              carpetaClaudeExisteix: existeixClaude, codex: codex,
+                                              carpetaCodexExisteix: existeixCodex)
                         })
                 })
         }
         sessions.removeAll { lligades.contains($0.pid) }
-        let warp = installacio()
         let obert = processos.warpObert(executable: warp.executable)
         return LecturaWarp(finestres: finestres, sessionsSensePestanya: sessions, avisos: avisos,
                            sessionsNoInteractives: noInteractives, warpObert: obert,
-                           terminals: processos.terminalsDeWarp(executable: warp.executable), warpDesaFinestres: desaFinestres,
-                           warpPreview: warp.preview(processos, stableObert: obert))
+                           terminals: terminals, warpDesaFinestres: desaFinestres,
+                           warpPreview: warp.preview(processos, stableObert: obert), sessionsCodex: sessionsCodex)
+    }
+
+    /// Els Codex interactius vius de l'usuari (1.1.3): els processos `codex` (`InfoProces.esCodex`) i el de cada terminal de
+    /// Warp, amb la seva conversa (`LectorCodex.lliga`). Ordenats per pid. Sense cap Codex, no es llegeix cap conversa guardada.
+    func llegeixCodex(terminals: [TerminalViu]) -> [SessioCodex] {
+        let pids = Set(processos.pids(nom: "codex")).union(terminals.compactMap(\.pidCodex))
+        let vius = pids.sorted().compactMap { pid -> (pid: Int32, info: InfoProces)? in
+            guard let info = processos.proces(pid), info.esCodex else { return nil }
+            return (pid, info)
+        }
+        guard !vius.isEmpty else { return [] }
+        let dades = vius.map { viu in
+            (carpeta: processos.carpeta(viu.pid).map(Rutes.canonica),
+             iniciada: processos.inici(viu.pid).map {
+                 Date(timeIntervalSince1970: TimeInterval($0.segons) + TimeInterval($0.microsegons) / 1_000_000)
+             })
+        }
+        // Sense l'hora d'inici, cap carpeta per al lligam: ni per l'hora ni les converses des de l'inici (seria des de sempre).
+        let lligams = lectorCodex.lliga(zip(vius, dades).map { viu, d in
+            LectorCodex.Proces(pid: viu.pid, carpeta: d.iniciada == nil ? nil : d.carpeta, inici: d.iniciada ?? .distantPast,
+                               repren: OpcionsCodex.analitza(viu.info.argv).repren)
+        })
+        return zip(zip(vius, dades), lligams).map { parella, lligam in
+            let (viu, d) = parella
+            return SessioCodex(pid: viu.pid, sessionId: lligam.sessionId, carpeta: d.carpeta, iniciada: d.iniciada,
+                               ordre: viu.info.argv,
+                               paneUUID: viu.info.entorn["WARP_TERMINAL_SESSION_UUID"]?.lowercased(),
+                               dinsDeWarp: processos.penjaDeWarp(viu.pid),
+                               marca: viu.info.entorn[OrdreClaude.variableMarca].flatMap(UUID.init(uuidString:)),
+                               conversesDesDInici: lligam.conversesDesDInici)
+        }
     }
 
     /// Carpeta del pane. Si Warp hi té la carpeta d'inici, sovint és perquè l'ha perduda en restaurar-se:

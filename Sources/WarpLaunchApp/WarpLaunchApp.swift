@@ -132,9 +132,10 @@ final class Aplicacio {
         self.editor = editor
         self.sessions = sessions
         let processos = ProcessosDelSistema()
-        // Warp i Claude de debò (només lectura): el lector no té res per defecte.
+        // Warp, Claude i Codex de debò (només lectura): el lector no té res per defecte.
         let lector = Lector(rutaWarp: LectorWarp.rutaPerDefecte, rutaAjustos: LectorAjustosWarp.rutaPerDefecte,
                             carpetaSessions: LectorSessions.carpetaPerDefecte, processos: processos, warp: TrobaWarp.delSistema,
+                            lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),
                             inici: inici)
         // Les transcripcions i la confiança de Claude de debò (només lectura): els lectors no tenen cap ruta per defecte.
         let transcripcions = LectorTranscripcions(carpeta: LectorTranscripcions.carpetaPerDefecte)

@@ -28,6 +28,10 @@ public enum Informe {
         case nil: break
         }
         if let preview = lectura.warpPreview { linies.append("⚠ \(preview.text)") }
+        if !lectura.sessionsCodex.isEmpty {
+            let foraDeWarpCodex = lectura.sessionsCodex.filter { !$0.dinsDeWarp }.count
+            linies.append(t("Sessions de Codex: \(lectura.sessionsCodex.count), \(foraDeWarpCodex) fora de Warp."))
+        }
         if !lectura.sessionsNoInteractives.isEmpty {
             let tipus = Idioma.llista(Set(lectura.sessionsNoInteractives.map(\.tipus)).sorted())
             linies.append(t("Sessions de Claude en segon pla: \(lectura.sessionsNoInteractives.count) (\(tipus))."))
@@ -37,7 +41,7 @@ public enum Informe {
             linies.append("")
             linies.append(t("Terminals:"))
             for terminal in lectura.terminals {
-                let detalls = [terminal.claude ? "Claude" : t("sense Claude"),
+                let detalls = [terminal.claude ? "Claude" : terminal.codex ? "Codex" : t("sense Claude"),
                                terminal.marca.map { t("pestanya \($0.uuidString.prefix(8).lowercased())") },
                                terminal.pane.map { t("pane \(String($0.prefix(8)))") }].compactMap { $0 }
                 linies.append("  · \(terminal.carpeta.map(carpeta) ?? "?") · pid \(terminal.pid) · "
@@ -62,6 +66,9 @@ public enum Informe {
                     if let claude = pane.claude {
                         linies.append("       \(ordre(claude.ordre))  [\(descripcio(claude))]")
                     }
+                    if let codex = pane.codex {
+                        linies.append("       \(ordre(codex.ordre))  [\(descripcio(codex))]")
+                    }
                 }
             }
         }
@@ -72,6 +79,18 @@ public enum Informe {
             for sessio in lectura.sessionsSensePestanya {
                 let motiu = !sessio.dinsDeWarp ? t("fora de Warp") : desaFinestres ? t("pestanya no trobada a la base de Warp") : t("a Warp")
                 linies.append("  · \(ordre(sessio.ordre)) · \(carpeta(sessio.carpeta))  [\(descripcio(sessio)) · \(motiu)]")
+            }
+        }
+
+        // Els Codex que no són a cap pane de la base: fora de Warp, o sense la base (la restauració desactivada).
+        let codexAPanes = Set(panes.compactMap(\.codex?.pid))
+        let codexSols = lectura.sessionsCodex.filter { !codexAPanes.contains($0.pid) }
+        if !codexSols.isEmpty {
+            linies.append("")
+            linies.append(desaFinestres ? t("Sessions de Codex que no són a cap pestanya de Warp:") : t("Sessions de Codex:"))
+            for sessio in codexSols {
+                let motiu = !sessio.dinsDeWarp ? t("fora de Warp") : desaFinestres ? t("pestanya no trobada a la base de Warp") : t("a Warp")
+                linies.append("  · \(ordre(sessio.ordre)) · \(sessio.carpeta.map(carpeta) ?? "?")  [\(descripcio(sessio)) · \(motiu)]")
             }
         }
 
@@ -87,6 +106,13 @@ public enum Informe {
     private static func descripcio(_ sessio: SessioClaude) -> String {
         let marca = sessio.marca.map { t("pestanya \($0.uuidString.prefix(8).lowercased())") }
         return [sessio.nom, "pid \(sessio.pid)", sessio.estat, marca].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// `conversa · pid`, i la marca de la pestanya que el va obrir, si en té (1.1.3). Sense saber la conversa, ho diu.
+    private static func descripcio(_ sessio: SessioCodex) -> String {
+        let marca = sessio.marca.map { t("pestanya \($0.uuidString.prefix(8).lowercased())") }
+        return [sessio.sessionId ?? t("conversa desconeguda"), "pid \(sessio.pid)", marca].compactMap { $0 }
+            .joined(separator: " · ")
     }
 
     /// Ordre per mostrar, amb cometes on calen i `claude` en lloc de la ruta de l'executable.

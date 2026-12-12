@@ -58,7 +58,7 @@ struct LectorTests {
 
             try modifica(&processos, sessions)
             lector = Lector(rutaWarp: base.url, rutaAjustos: tmp.url("settings.toml"), carpetaSessions: sessions,
-                            processos: processos, warp: { .perOmissio }, inici: inici)
+                            processos: processos, warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         }
     }
 
@@ -133,7 +133,7 @@ struct LectorTests {
         try base.paneTerminal(10, pestanya: 1, uuid: uuidDeProva("a"), cwd: inici)
         try base.bloc(uuid: uuidDeProva("a"), pwd: inici + "/GitHub/web-moguda", hora: "2026-11-01 10:00:00.000000")
         let lector = Lector(rutaWarp: base.url, rutaAjustos: tmp.url("settings.toml"), carpetaSessions: tmp.url("sessions"),
-                            processos: ProcessosFalsos(), warp: { .perOmissio }, inici: inici)
+                            processos: ProcessosFalsos(), warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let lectura = try lector.llegeix()
         let pane = lectura.finestres[0].pestanyes[0].panes[0]
         #expect(pane.carpeta == inici + "/GitHub/web-moguda")
@@ -164,7 +164,7 @@ struct LectorTests {
         try escriuSessio(a: sessions, pid: 102, sessionId: "s-b", cwd: inici + "/esborrada")
         processos.claude(102, argv: ["claude"], uuid: uuidDeProva("b"))
         let lector = Lector(rutaWarp: base.url, rutaAjustos: tmp.url("settings.toml"), carpetaSessions: sessions,
-                            processos: processos, warp: { .perOmissio }, inici: inici)
+                            processos: processos, warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let panes = try lector.llegeix().finestres[0].pestanyes.flatMap(\.panes)
         #expect(panes.map(\.carpetaClaudeExisteix) == [true, false, true], "sense Claude, `true`")
     }
@@ -187,7 +187,7 @@ struct LectorTests {
         try escriuSessio(a: sessions, pid: 101, sessionId: "s-a", cwd: real + "/esborrada/")
         processos.claude(101, argv: ["claude", "--model", "opus"], uuid: uuidDeProva("a"))
         let lector = Lector(rutaWarp: base.url, rutaAjustos: tmp.url("settings.toml"), carpetaSessions: sessions,
-                            processos: processos, warp: { .perOmissio }, inici: inici)
+                            processos: processos, warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let importacio = Importador.importa(try lector.llegeix(), inici: Rutes.canonica(inici), plantilla: .perOmissio,
                                             nouId: { UUID() })
         let pestanya = importacio.configuracio.finestres[0].pestanyes[0]

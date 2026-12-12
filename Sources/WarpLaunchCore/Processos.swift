@@ -143,6 +143,21 @@ extension FontProcessos {
 }
 
 extension FontProcessos {
+    /// Cerca entre els avantpassats el `stable terminal-server` de Warp, del qual pengen els shells (abans, a `LectorSessions`;
+    /// des de la 1.1.3 també la fan servir els Codex, `Lector`).
+    func penjaDeWarp(_ pid: Int32) -> Bool {
+        var actual = pare(pid)
+        var passos = 0
+        while let p = actual, p > 1, passos < 16 {
+            if let info = proces(p), info.argv.contains("terminal-server"), info.executable.contains("Warp") {
+                return true
+            }
+            actual = pare(p)
+            passos += 1
+        }
+        return false
+    }
+
     /// Quants nivells per sota del shell es busca Codex (1.1.0): instal·lat amb npm, el shell obre `node`, i aquest, el
     /// binari `codex` (shell → `node` → `codex`); amb un nivell de marge.
     static var nivellsCodex: Int { 3 }

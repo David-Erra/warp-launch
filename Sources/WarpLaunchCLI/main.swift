@@ -3,13 +3,14 @@ import WarpLaunchCore
 import WarpLaunchObridor
 
 // Comanda `warp-launch`. La lògica és a `OrdreCLI` (WarpLaunchCore), que es prova amb fixtures; aquí només hi ha els
-// valors reals: Warp, les sessions de Claude i els processos del sistema, la carpeta d'inici, ~/.config/warp-launch,
-// i, per a `obre`, les transcripcions i ~/.claude.json (només lectura). Amb `obre --obre` (D17), l'obridor i la carpeta
-// de debò de Warp: l'única connexió del CLI amb `ObreWarp`.
+// valors reals: Warp, les sessions de Claude, les converses de Codex i els processos del sistema, la carpeta d'inici,
+// ~/.config/warp-launch i, per a `obre`, les transcripcions i ~/.claude.json (només lectura). Amb `obre --obre` (D17),
+// l'obridor i la carpeta de debò de Warp: l'única connexió del CLI amb `ObreWarp`.
 
 let processos = ProcessosDelSistema()
 let lector = Lector(rutaWarp: LectorWarp.rutaPerDefecte, rutaAjustos: LectorAjustosWarp.rutaPerDefecte,
                     carpetaSessions: LectorSessions.carpetaPerDefecte, processos: processos, warp: TrobaWarp.delSistema,
+                    lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),
                     inici: FileManager.default.homeDirectoryForCurrentUser.path)
 let entorn = EntornCLI(lector: lector, inici: lector.inici,
                        carpetaReal: Rutes.carpetaConfiguracio(inici: lector.inici),

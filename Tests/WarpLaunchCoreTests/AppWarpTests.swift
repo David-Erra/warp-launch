@@ -250,7 +250,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         var lector = Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                             carpetaSessions: tmp.url("sessions"), processos: ProcessosFalsos(),
                             warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: cerca.cerca) },
-                            inici: inici)
+                            lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         // Encara no s'ha instal·lat: no hi ha Warp, ni en corre cap.
         let abans = try lector.llegeix()
         #expect(abans.warpObert == false && abans.terminals.isEmpty && abans.warpPreview == .capWarp)
@@ -289,7 +289,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         var lector = Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                             carpetaSessions: tmp.url("sessions"), processos: processos,
                             warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: cerca.cerca) },
-                            inici: inici)
+                            lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let lectura = try lector.llegeix()
         #expect(lectura.warpObert == false)
         #expect(lectura.warpPreview == .obert)
@@ -335,7 +335,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         var lector = Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                             carpetaSessions: tmp.url("sessions"), processos: ProcessosFalsos(),
                             warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: { _ in nil }) },
-                            inici: inici)
+                            lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let lectura = try lector.llegeix()
         #expect(lectura.warpObert == false && lectura.warpPreview == .capWarp)
         let text = Informe.text(lectura, inici: inici)
@@ -366,7 +366,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         let lector = Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                             carpetaSessions: tmp.url("sessions"), processos: ProcessosFalsos(),
                             warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: cerca.cerca) },
-                            inici: inici)
+                            lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         #expect(lector.senseWarpStable() == .capWarp)
         #expect(throws: ErrorLectura.noHiHaBase(tmp.url("warp.sqlite").path)) { try lector.llegeix() }
         let deDebo = try lector.llegeix(base: .mai)
@@ -419,7 +419,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
             Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                    carpetaSessions: tmp.url("sessions"), processos: processos,
                    warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: cerca.cerca) },
-                   inici: inici)
+                   lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         }
         var oberts = ProcessosFalsos()
         ambWarp(binari, a: &oberts)
@@ -511,7 +511,7 @@ private func ambWarp(_ executable: String, pid: Int32 = 40, a processos: inout P
         return Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"),
                       carpetaSessions: tmp.url("sessions"), processos: processos,
                       warp: { InstallacioWarp.troba(aplicacions: tmp.url("Applications/Warp.app"), cerca: cerca.cerca) },
-                      inici: try tmp.carpeta("inici"))
+                      lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: try tmp.carpeta("inici"))
     }
 
     /// Dues còpies: macOS diu la d'Aplicacions, però corre la de Descàrregues. És oberta, se'n veuen els terminals i s'hi

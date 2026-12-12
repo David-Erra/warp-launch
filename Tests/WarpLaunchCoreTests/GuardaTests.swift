@@ -1138,9 +1138,11 @@ private let prohibidesArrossegar = [
         let deDebo = try sessionsIProcessosDeDebo(codi)
         #expect(deDebo.sorted() == [
             "\(app): carpetaSessions: LectorSessions.carpetaPerDefecte, processos: processos, warp: TrobaWarp.delSistema,",
+            "\(app): lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),",
             "\(app): let processos = ProcessosDelSistema()",
             "\(app): let transcripcions = LectorTranscripcions(carpeta: LectorTranscripcions.carpetaPerDefecte)",
             "\(cli): carpetaSessions: LectorSessions.carpetaPerDefecte, processos: processos, warp: TrobaWarp.delSistema,",
+            "\(cli): lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),",
             "\(cli): let processos = ProcessosDelSistema()",
             "\(cli): transcripcions: LectorTranscripcions(carpeta: LectorTranscripcions.carpetaPerDefecte),",
             "Sources/WarpLaunchCore/LectorCodex.swift: .appending(path: \".codex/sessions\")",
@@ -1320,13 +1322,15 @@ private let prohibidesArrossegar = [
     }
 
     /// 1.1.2: com els de Claude (`elsLectorsDeClaudeDeDeboNomesDeLAppIDelCLI`), el lector de Codex de debò (`~/.codex/sessions`)
-    /// només el crearan l'app i el CLI (encara no el crea ningú), el seu `init` no té cap valor per defecte, i cap paràmetre ni cap
+    /// només el creen l'app i el CLI (1.1.3, per al `Lector`), el seu `init` no té cap valor per defecte, i cap paràmetre ni cap
     /// variable del codi no en té un per defecte (`lectorsDeCodexDeDebo`). Cap altre `init` al seu fitxer: els seus tipus
     /// (`Meta`, `Proces`, `Lligam`) es creen amb el de sèrie.
     @Test func elsLectorsDeCodexDeDeboNomesDeLAppIDelCLI() throws {
         let deDebo = try lectorsDeCodexDeDebo(try fitxers("Sources"))
         let lector = rutesLectorsCodex[0]
         #expect(deDebo.sorted() == [
+            "Sources/WarpLaunchApp/WarpLaunchApp.swift: lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),",
+            "Sources/WarpLaunchCLI/main.swift: lectorCodex: LectorCodex(sessions: LectorCodex.carpetaPerDefecte),",
             "\(lector): public init(sessions: URL) {",
             "\(lector): public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
             "\(lector): public struct LectorCodex: Sendable {",
@@ -1426,7 +1430,7 @@ private let prohibidesArrossegar = [
         // Cada paràmetre del `init` del `Lector`, sense cap valor per defecte: un valor a la segona línia o a la darrera
         // (`inici: String = …`) no surt a la llista de sobre.
         let parametres = ["public init(rutaWarp: URL,", "rutaAjustos: URL?,", "carpetaSessions: URL,", "processos: any FontProcessos,",
-                          "warp: @escaping @Sendable () -> InstallacioWarp,", "inici: String) {"]
+                          "warp: @escaping @Sendable () -> InstallacioWarp,", "lectorCodex: LectorCodex,", "inici: String) {"]
         let textLector = try #require(codi.first { $0.ruta == lector }).text
         #expect(liniesDelInit(textLector, comenca: "public init(") == parametres)
         #expect(liniesDelInit("""

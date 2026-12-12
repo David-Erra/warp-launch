@@ -45,7 +45,7 @@ private struct MacDeProva {
         lector = Lector(rutaWarp: base.url, rutaAjustos: ajustos, carpetaSessions: sessions, processos: processos,
                         warp: { InstallacioWarp(app: AppWarp(url: app), executable: ProcessosFalsos.executableWarp,
                                                 hiHaStable: true) },
-                        inici: inici)
+                        lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
 
         let transcripcio = projectes.appending(path: try #require(LectorTranscripcions.projecte(projecte)))
         try FileManager.default.createDirectory(at: transcripcio, withIntermediateDirectories: true)

@@ -83,6 +83,10 @@
 "no existeix" = "n’existe pas";
 "Sessions de Claude que no són a cap pestanya de Warp:" = "Sessions Claude qui ne sont dans aucun onglet de Warp :";
 "Sessions de Claude:" = "Sessions Claude :";
+"Sessions de Codex: %lld, %lld fora de Warp." = "Sessions Codex : %lld, %lld hors de Warp.";
+"Sessions de Codex que no són a cap pestanya de Warp:" = "Sessions Codex qui ne sont dans aucun onglet de Warp :";
+"Sessions de Codex:" = "Sessions Codex :";
+"conversa desconeguda" = "conversation inconnue";
 "fora de Warp" = "hors de Warp";
 "pestanya no trobada a la base de Warp" = "onglet introuvable dans la base de données de Warp";
 "a Warp" = "dans Warp";

@@ -35,7 +35,7 @@ private struct Escenari {
         processos.claude(101, argv: argv, uuid: uuidDeProva("a"))
 
         let lector = Lector(rutaWarp: base.url, rutaAjustos: tmp.url("settings.toml"), carpetaSessions: sessions,
-                            processos: processos, warp: { .perOmissio }, inici: inici)
+                            processos: processos, warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         let ids = IdsDeProva()
         entorn = EntornCLI(lector: lector, inici: inici, carpetaReal: real,
                            transcripcions: LectorTranscripcions(carpeta: tmp.url("projects")),

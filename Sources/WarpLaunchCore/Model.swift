@@ -47,6 +47,10 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
     /// refresc s'ha tallat (també si el tall arriba quan l'espera ja s'ha acabat, abans de la lectura final), o no hi ha
     /// hagut cap refresc (el CLI, una carpeta de prova). Només a la memòria: no es desa enlloc.
     public var fotoSenseCanvis: Bool? = nil
+    /// Tots els Codex interactius vius de l'usuari (1.1.3), a Warp o fora, ordenats per pid: també els que són a `PaneLlegit.codex`
+    /// (a diferència de `sessionsSensePestanya`). Al JSON (`warp-launch llegeix --json`) només hi surt si n'hi ha cap: sense
+    /// Codex, el JSON és el d'abans, i un d'abans es llegeix.
+    public var sessionsCodex: [SessioCodex] = []
 
     /// Per què no es pot importar ni lligar res amb la restauració de sessió desactivada.
     public static var senseFinestres: String {
@@ -70,6 +74,9 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
     /// La conversa de cada Claude obert per l'app que encara no ha escrit la seva sessió (acaba d'arrencar, o s'ha aturat a
     /// preguntar si confies en la carpeta), amb la pestanya. Si ja l'ha escrita, mana la sessió: després d'un `/clear`, els
     /// arguments del procés continuen dient la conversa d'abans.
+    ///
+    /// També la de cada Codex obert per l'app amb `codex resume <id>` (1.1.3): Codex no escriu cap sessió, i la conversa de
+    /// l'`argv` és la seva (`SessioCodex.sessionId`).
     public var conversesArrencant: [String: UUID] {
         let ambSessio = Set(sessionsInteractives.compactMap(\.marca))
         var converses: [String: UUID] = [:]
@@ -77,13 +84,77 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
             if let conversa = terminal.conversa, let marca = terminal.marca, !ambSessio.contains(marca) {
                 converses[conversa] = marca
             }
+            if let conversa = terminal.conversaCodex.flatMap(LectorCodex.uuid), let marca = terminal.marca,
+               converses[conversa] == nil {
+                converses[conversa] = marca
+            }
         }
         return converses
     }
 
-    /// Les converses amb un Claude viu, en una pestanya, fora de Warp o en segon pla (R9).
+    /// Les converses amb un Claude o un Codex viu, en una pestanya, fora de Warp o en segon pla (R9). De Codex (1.1.3): la de
+    /// cada procés, totes les de la seva carpeta començades des que va arrencar (`SessioCodex.conversesDesDInici`) i la de
+    /// `codex resume <id>` dels terminals (en minúscules, com les converses guardades).
     public var conversesVives: Set<String> {
         Set(sessionsInteractives.map(\.sessionId)).union(sessionsNoInteractives.map(\.sessionId)).union(conversesArrencant.keys)
+            .union(totsElsCodex.compactMap(\.sessionId)).union(totsElsCodex.flatMap(\.conversesDesDInici))
+            .union(terminals.compactMap { $0.conversaCodex.flatMap(LectorCodex.uuid) })
+    }
+
+    /// Els Codex vius, els de `sessionsCodex` i els dels panes, sense repetir-ne cap pid.
+    var totsElsCodex: [SessioCodex] {
+        var vistos = Set<Int32>()
+        return (sessionsCodex + finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.codex))
+            .filter { vistos.insert($0.pid).inserted }
+    }
+
+    /// Les carpetes (canòniques) amb un Codex viu del qual no se sap la conversa (1.1.3, `SessioCodex.sessionId` a `nil`): la
+    /// conversa més recent d'aquesta carpeta pot ser la seva, i l'app no la reprendrà en una altra pestanya (D7, R9).
+    public var carpetesCodexDubtoses: Set<String> {
+        Set(totsElsCodex.filter { $0.sessionId == nil }.compactMap(\.carpeta))
+    }
+}
+
+/// `sessionsCodex` (1.1.3) és opcional al JSON: només hi surt si n'hi ha cap, i sense, es llegeix buit. La resta, com el
+/// `Codable` de sèrie (en una extensió, perquè es conservi l'`init` de sèrie amb tots els camps).
+extension LecturaWarp {
+    private enum CodingKeys: String, CodingKey {
+        case finestres, sessionsSensePestanya, avisos, sessionsNoInteractives, warpObert, terminals, warpDesaFinestres,
+             avisFoto, warpPreview, warpSenseBase, fotoSenseRefrescar, fotoSenseCanvis, sessionsCodex
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(finestres: try c.decode([FinestraLlegida].self, forKey: .finestres),
+                  sessionsSensePestanya: try c.decode([SessioClaude].self, forKey: .sessionsSensePestanya),
+                  avisos: try c.decode([String].self, forKey: .avisos),
+                  sessionsNoInteractives: try c.decode([SessioViva].self, forKey: .sessionsNoInteractives),
+                  warpObert: try c.decodeIfPresent(Bool.self, forKey: .warpObert),
+                  terminals: try c.decode([TerminalViu].self, forKey: .terminals),
+                  warpDesaFinestres: try c.decodeIfPresent(Bool.self, forKey: .warpDesaFinestres),
+                  avisFoto: try c.decodeIfPresent(String.self, forKey: .avisFoto),
+                  warpPreview: try c.decodeIfPresent(WarpPreview.self, forKey: .warpPreview),
+                  warpSenseBase: try c.decodeIfPresent(Bool.self, forKey: .warpSenseBase),
+                  fotoSenseRefrescar: try c.decodeIfPresent(Bool.self, forKey: .fotoSenseRefrescar),
+                  fotoSenseCanvis: try c.decodeIfPresent(Bool.self, forKey: .fotoSenseCanvis),
+                  sessionsCodex: try c.decodeIfPresent([SessioCodex].self, forKey: .sessionsCodex) ?? [])
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(finestres, forKey: .finestres)
+        try c.encode(sessionsSensePestanya, forKey: .sessionsSensePestanya)
+        try c.encode(avisos, forKey: .avisos)
+        try c.encode(sessionsNoInteractives, forKey: .sessionsNoInteractives)
+        try c.encodeIfPresent(warpObert, forKey: .warpObert)
+        try c.encode(terminals, forKey: .terminals)
+        try c.encodeIfPresent(warpDesaFinestres, forKey: .warpDesaFinestres)
+        try c.encodeIfPresent(avisFoto, forKey: .avisFoto)
+        try c.encodeIfPresent(warpPreview, forKey: .warpPreview)
+        try c.encodeIfPresent(warpSenseBase, forKey: .warpSenseBase)
+        try c.encodeIfPresent(fotoSenseRefrescar, forKey: .fotoSenseRefrescar)
+        try c.encodeIfPresent(fotoSenseCanvis, forKey: .fotoSenseCanvis)
+        if !sessionsCodex.isEmpty { try c.encode(sessionsCodex, forKey: .sessionsCodex) }
     }
 }
 
@@ -224,6 +295,10 @@ public struct PaneLlegit: Codable, Sendable, Equatable {
     public var claude: SessioClaude?
     /// La carpeta de la sessió de Claude encara existeix. Sense sessió, `true`.
     public var carpetaClaudeExisteix: Bool = true
+    /// El Codex interactiu que corre en aquest pane, si n'hi ha (1.1.3): el del seu terminal (`TerminalViu.pidCodex`).
+    public var codex: SessioCodex? = nil
+    /// La carpeta del Codex encara existeix (1.1.3). Sense Codex, o sense saber-ne la carpeta, `nil`: al JSON no hi surt.
+    public var carpetaCodexExisteix: Bool? = nil
 }
 
 public struct SessioClaude: Codable, Sendable, Equatable {
@@ -248,4 +323,43 @@ public struct SessioClaude: Codable, Sendable, Equatable {
     /// La pestanya de la configuració que el va obrir (`WARP_LAUNCH_PESTANYA` de l'entorn del procés, fase 3.1), si
     /// és un UUID. Les sessions que no ha obert l'app no en tenen.
     public var marca: UUID? = nil
+}
+
+/// Un Codex (OpenAI) interactiu viu (1.1.3, `InfoProces.esCodex`). Codex no escriu cap fitxer per procés: tot surt del procés
+/// (l'`argv`, l'entorn, la carpeta i l'hora d'inici), i la conversa, de `codex resume <id>` o de les converses guardades de la seva
+/// carpeta que van començar alhora (`LectorCodex.lliga`).
+public struct SessioCodex: Codable, Sendable, Equatable {
+    public var pid: Int32
+    /// La conversa (un UUID, en minúscules): la de `resume <id>` o, si no, l'única de la seva carpeta que va començar a
+    /// `LectorCodex.margeLligam` de l'hora d'inici del procés. `nil`: no se sap quina és (cap, diverses, o un `resume` amb nom
+    /// o amb el selector). Llavors la seva carpeta és dubtosa (`LecturaWarp.carpetesCodexDubtoses`).
+    public var sessionId: String?
+    /// La carpeta de treball del procés, canònica; `nil` si no es pot saber.
+    public var carpeta: String?
+    /// L'hora d'inici del procés; `nil` si no es pot saber (llavors no es lliga per l'hora).
+    public var iniciada: Date?
+    /// Arguments exactes del procés (`argv`), llegits del sistema.
+    public var ordre: [String]
+    /// `WARP_TERMINAL_SESSION_UUID` de l'entorn del procés, en minúscula.
+    public var paneUUID: String?
+    /// El procés penja de `stable terminal-server`, és a dir, d'un shell de Warp.
+    public var dinsDeWarp: Bool
+    /// La pestanya de la configuració que el va obrir (`WARP_LAUNCH_PESTANYA` de l'entorn del procés), si és un UUID.
+    public var marca: UUID?
+    /// Les converses del terminal de la seva carpeta començades des que va arrencar (`LectorCodex.Lligam`): qualsevol pot ser
+    /// la que té oberta ara (un `/new` en comença una altra), i cap no es pot reprendre en una altra pestanya (R9).
+    public var conversesDesDInici: [String]
+
+    public init(pid: Int32, sessionId: String? = nil, carpeta: String? = nil, iniciada: Date? = nil, ordre: [String],
+                paneUUID: String? = nil, dinsDeWarp: Bool, marca: UUID? = nil, conversesDesDInici: [String] = []) {
+        self.pid = pid
+        self.sessionId = sessionId
+        self.carpeta = carpeta
+        self.iniciada = iniciada
+        self.ordre = ordre
+        self.paneUUID = paneUUID
+        self.dinsDeWarp = dinsDeWarp
+        self.marca = marca
+        self.conversesDesDInici = conversesDesDInici
+    }
 }

@@ -206,7 +206,7 @@ struct LecturaSenseFinestresTests {
             processos.claude(101, argv: ["claude"], uuid: uuidDeProva("c"), entorn: [OrdreClaude.variableMarca: id(1).uuidString])
             processos.carpetes[1101] = a
             lector = Lector(rutaWarp: tmp.url("warp.sqlite"), rutaAjustos: tmp.url("settings.toml"), carpetaSessions: sessions,
-                            processos: processos, warp: { .perOmissio }, inici: inici)
+                            processos: processos, warp: { .perOmissio }, lectorCodex: LectorCodex(sessions: tmp.url("codex")), inici: inici)
         }
     }
 
