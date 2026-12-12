@@ -1263,6 +1263,14 @@ es va escriure. Mentre existeix, Warp el pot mostrar a ⌃⌘L (watcher amb 500 
   no mira les claus que no coneix (`ShellDeLEstatTests`, amb una còpia de les seves estructures); si el torna a desar, el perd,
   i la pestanya torna a ser com abans. Sense shell, el JSON és el d'abans. Les lectures de cada minut, importar, «Lliga» i
   el Desfés no el toquen.
+- **`sessioCodex` i `carpetaSessioCodex` (1.1.4, opcionals; pestanyes de Codex):** la darrera conversa de Codex vista a la
+  pestanya i la seva carpeta, a part de `sessio` (una pestanya que passa de Claude a Codex, o al revés, no perd la de l'altre).
+  La versió continua sent 1 i `origen` no guanya cap valor (un de nou deixaria la 1.0.8 sense poder llegir el fitxer): un Codex
+  fa servir `marca` i `pane`. La 1.0.8 el llegeix sense error (`CodexDeLEstatTests`, amb una còpia de les seves estructures) i,
+  si el torna a desar, el perd; però no hi pot escriure mentre la configuració tingui pestanyes de Codex (és de la versió 2).
+  `ActualitzaEstat.amb` hi aplica les regles de Claude amb tots els Codex vius (la marca i, si no, el pane); un Codex que no
+  diu quina conversa té (`SessioCodex.sessionId` a `nil`) dona el pane i no toca la conversa recordada. Importar i «Lliga»
+  l'hereten del mateix pane, com `sessio`; obrir (`ambPanes`) la manté.
 - **`llancaments`:** els 20 últims; per a les proves i per avisar si l'últim no es va confirmar.
 - **Pestanyes que ja no són a la configuració:** l'entrada es guarda 30 dies (`vista`), perquè el Desfés no perdi la
   conversa.

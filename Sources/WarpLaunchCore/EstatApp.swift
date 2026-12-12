@@ -35,6 +35,17 @@ public struct EstatApp: Sendable, Equatable {
         pestanyes.contains { $0.key != pestanya && $0.value.sessio == conversa && $0.value.foraDesDe == nil }
     }
 
+    /// La conversa de Codex que reprendria la pestanya, si se sap (1.1.4).
+    public func conversaCodex(de pestanya: UUID) -> String? {
+        pestanyes[pestanya]?.sessioCodex
+    }
+
+    /// És la darrera conversa de Codex vista en una altra pestanya de la configuració: no es pot agafar com a «la més
+    /// recent» (com `recordadaPerUnaAltra`, amb `sessioCodex`).
+    public func recordadaPerUnaAltraCodex(_ conversa: String, pestanya: UUID) -> Bool {
+        pestanyes.contains { $0.key != pestanya && $0.value.sessioCodex == conversa && $0.value.foraDesDe == nil }
+    }
+
     /// La conversa que reprendria la pestanya, per a l'inspector i «Copia l'ordre»: la més recent de `recents`, llevat de les
     /// vives (`vives`) i de les d'altres pestanyes, o, si no n'hi ha, la darrera vista. La seva pròpia compta encara que sigui
     /// viva: la pestanya és oberta. Qui mana en obrir és el pla (`PlaObertura`), amb una lectura d'aquell moment.
@@ -61,10 +72,12 @@ public enum OrigenVincle: String, Codable, Sendable {
     case importacio
     /// D'un llançament confirmat: el pane de la finestra nova.
     case llancament
-    /// D'una sessió de Claude amb la marca de la pestanya.
+    /// D'una sessió de Claude, o d'un Codex (1.1.4), amb la marca de la pestanya.
     case marca
-    /// D'una sessió vista al pane de la pestanya (un `/clear` o un `/resume` fets a mà).
+    /// D'una sessió de Claude o d'un Codex vist al pane de la pestanya (un `/clear` o un `/resume` fets a mà).
     case pane
+    // Cap `case` nou per a Codex (1.1.4): la 1.0.8 no llegiria tot el fitxer amb un valor que no coneix, i no podria obrir
+    // res. Un Codex fa servir `marca` i `pane`, com Claude.
 }
 
 /// El pane i la conversa d'una pestanya.
@@ -88,9 +101,20 @@ public struct VincleEstat: Codable, Sendable, Equatable {
     /// `JSONDecoder` no mira les claus que no coneix (`EstatAppTests`, amb una còpia de les seves estructures); però si hi torna
     /// a escriure, el perd, i la pestanya torna a ser com abans de la 0.34.0: es tornaria a obrir.
     public var shell: ShellRecordat?
+    /// La darrera conversa de Codex vista a la pestanya (1.1.4), per reprendre-la (`codex resume <id>`). Es manté quan Codex
+    /// surt, i també quan un Codex viu no diu quina conversa té (`SessioCodex.sessionId` a `nil`). És a part de `sessio`: una
+    /// pestanya que torna de Codex a Claude, o al revés, no perd la conversa de l'altre.
+    ///
+    /// **Format:** com `shell`, és opcional i la versió del fitxer continua sent 1 (regla 11). La 1.0.8 el llegeix sense error
+    /// (`CodexDeLEstatTests`, amb una còpia de les seves estructures); si hi torna a escriure, el perd. No hi pot escriure
+    /// mentre la configuració tingui pestanyes de Codex: és de la versió 2, i la 1.0.8 no la llegeix ni posa al dia l'estat.
+    public var sessioCodex: String?
+    /// La carpeta (canònica) d'aquell Codex quan es va veure.
+    public var carpetaSessioCodex: String?
 
     public init(pane: String? = nil, sessio: String? = nil, carpetaSessio: String? = nil, origen: OrigenVincle,
-                vista: Date, foraDesDe: Date? = nil, shell: ShellRecordat? = nil) {
+                vista: Date, foraDesDe: Date? = nil, shell: ShellRecordat? = nil, sessioCodex: String? = nil,
+                carpetaSessioCodex: String? = nil) {
         self.pane = pane
         self.sessio = sessio
         self.carpetaSessio = carpetaSessio
@@ -98,6 +122,8 @@ public struct VincleEstat: Codable, Sendable, Equatable {
         self.vista = ActualitzaEstat.segons(vista)
         self.foraDesDe = foraDesDe.map(ActualitzaEstat.segons)
         self.shell = shell
+        self.sessioCodex = sessioCodex
+        self.carpetaSessioCodex = carpetaSessioCodex
     }
 }
 
@@ -158,12 +184,18 @@ public struct VincleImportat: Sendable, Equatable {
     /// La carpeta de Warp, si no coincideix amb la de Claude (l'avís de «Per revisar»). No es desa a `estat.json`: el seu
     /// format no canvia.
     public var carpetaWarp: String?
+    /// La conversa del Codex viu del pane, si se sap (1.1.4), i la seva carpeta.
+    public var sessioCodex: String?
+    public var carpetaSessioCodex: String?
 
-    public init(pane: String, sessio: String? = nil, carpetaSessio: String? = nil, carpetaWarp: String? = nil) {
+    public init(pane: String, sessio: String? = nil, carpetaSessio: String? = nil, carpetaWarp: String? = nil,
+                sessioCodex: String? = nil, carpetaSessioCodex: String? = nil) {
         self.pane = pane
         self.sessio = sessio
         self.carpetaSessio = carpetaSessio
         self.carpetaWarp = carpetaWarp
+        self.sessioCodex = sessioCodex
+        self.carpetaSessioCodex = carpetaSessioCodex
     }
 }
 
@@ -258,7 +290,9 @@ public enum ActualitzaEstat {
     /// - Una sessió interactiva al pane P sense marca d'una pestanya de la configuració dona la seva sessió a la pestanya
     ///   que té el pane P: així es recullen el `/clear` i el `/resume` fets a mà. Si la marca és d'una entrada que ja no
     ///   és a la configuració (s'ha tornat a importar), es posen al dia totes dues.
-    /// - Si Claude surt, la sessió es manté.
+    /// - Els Codex vius (1.1.4, `LecturaWarp.totsElsCodex`) segueixen les mateixes regles amb `sessioCodex`: la marca, i si
+    ///   no, el pane. Un Codex que no diu quina conversa té (`sessionId` a `nil`) dona el pane, però no toca `sessioCodex`.
+    /// - Si Claude o Codex surten, la sessió es manté.
     /// - Dues pestanyes de la configuració amb el mateix pane: el conserva la que ha canviat més tard.
     /// - L'entrada d'una pestanya que no és a la configuració es guarda 30 dies (`foraDesDe`), pel Desfés.
     ///
@@ -267,16 +301,41 @@ public enum ActualitzaEstat {
         let ara = segons(ara)
         var nou = estat
         let ids = Set(configuracio.finestres.flatMap(\.pestanyes).map(\.id))
-        let sessions = (lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude)
-            + lectura.sessionsSensePestanya)
+        /// Un agent viu: un Claude o un Codex (1.1.4). Tots dos, per ordre d'inici, en una sola llista.
+        enum Viu {
+            case claude(SessioClaude)
+            case codex(SessioCodex)
+
+            var iniciada: Date? { switch self { case let .claude(s): s.iniciada; case let .codex(s): s.iniciada } }
+            var pid: Int32 { switch self { case let .claude(s): s.pid; case let .codex(s): s.pid } }
+            var marca: UUID? { switch self { case let .claude(s): s.marca; case let .codex(s): s.marca } }
+            var pane: String? {
+                switch self {
+                case let .claude(s): s.dinsDeWarp ? s.paneUUID : nil
+                case let .codex(s): s.dinsDeWarp ? s.paneUUID : nil
+                }
+            }
+        }
+        let claudes = (lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude)
+            + lectura.sessionsSensePestanya).map(Viu.claude)
+        let sessions = (claudes + lectura.totsElsCodex.map(Viu.codex))
             .sorted { ($0.iniciada ?? .distantPast, $0.pid) < ($1.iniciada ?? .distantPast, $1.pid) }
 
-        func posa(_ id: UUID, pane: String?, sessio: SessioClaude, origen: OrigenVincle) {
+        func posa(_ id: UUID, pane: String?, sessio: Viu, origen: OrigenVincle) {
             var vincle = nou.pestanyes[id] ?? VincleEstat(origen: origen, vista: ara)
             let abans = vincle
             vincle.pane = pane
-            vincle.sessio = sessio.sessionId
-            vincle.carpetaSessio = sessio.carpeta
+            switch sessio {
+            case let .claude(claude):
+                vincle.sessio = claude.sessionId
+                vincle.carpetaSessio = claude.carpeta
+            case let .codex(codex):
+                // Si no se sap quina conversa té, es manté la que es recordava.
+                if let conversa = codex.sessionId {
+                    vincle.sessioCodex = conversa
+                    vincle.carpetaSessioCodex = codex.carpeta
+                }
+            }
             if vincle != abans || nou.pestanyes[id] == nil {
                 vincle.origen = origen
                 vincle.vista = ara
@@ -285,7 +344,7 @@ public enum ActualitzaEstat {
         }
 
         for sessio in sessions {
-            let pane = sessio.dinsDeWarp ? sessio.paneUUID : nil
+            let pane = sessio.pane
             if let marca = sessio.marca, ids.contains(marca) {
                 posa(marca, pane: pane ?? nou.pestanyes[marca]?.pane, sessio: sessio, origen: .marca)
                 continue
@@ -331,6 +390,7 @@ public enum ActualitzaEstat {
 
     /// Els lligams d'una importació (en crear la configuració o tornar a importar). Una pestanya sense sessió viva
     /// hereta la de l'entrada que tenia el mateix pane, si n'hi havia. El shell de la pestanya (0.34.0), si en tenia, es manté.
+    /// La conversa de Codex (1.1.4), igual: la del Codex viu o, si no, la de l'entrada amb el mateix pane.
     public static func vincula(_ vincles: [UUID: VincleImportat], estat: EstatApp, ara: Date) -> EstatApp {
         let ara = segons(ara)
         var nou = estat
@@ -338,9 +398,15 @@ public enum ActualitzaEstat {
             let anterior = estat.pestanyes.values
                 .filter { $0.pane == vincle.pane && $0.sessio != nil }
                 .max { $0.vista < $1.vista }
-            nou.pestanyes[id] = VincleEstat(pane: vincle.pane, sessio: vincle.sessio ?? anterior?.sessio,
-                                            carpetaSessio: vincle.sessio != nil ? vincle.carpetaSessio : anterior?.carpetaSessio,
-                                            origen: .importacio, vista: ara, shell: estat.pestanyes[id]?.shell)
+            let anteriorCodex = estat.pestanyes.values
+                .filter { $0.pane == vincle.pane && $0.sessioCodex != nil }
+                .max { $0.vista < $1.vista }
+            nou.pestanyes[id] = VincleEstat(
+                pane: vincle.pane, sessio: vincle.sessio ?? anterior?.sessio,
+                carpetaSessio: vincle.sessio != nil ? vincle.carpetaSessio : anterior?.carpetaSessio,
+                origen: .importacio, vista: ara, shell: estat.pestanyes[id]?.shell,
+                sessioCodex: vincle.sessioCodex ?? anteriorCodex?.sessioCodex,
+                carpetaSessioCodex: vincle.sessioCodex != nil ? vincle.carpetaSessioCodex : anteriorCodex?.carpetaSessioCodex)
         }
         return nou
     }
@@ -348,7 +414,7 @@ public enum ActualitzaEstat {
     /// Després d'obrir una finestra: el pane de cada pestanya a la finestra nova (`Confirmacio.panes`) i el shell de cada
     /// pestanya de terminal (`Confirmacio.shells`, 0.34.0). La conversa es manté (la de la marca ja la posa `amb`, a cada
     /// lectura), i el shell també, si no n'hi ha cap de nou. Un pane, una pestanya, i un shell, una pestanya: si una altra el
-    /// tenia, el perd.
+    /// tenia, el perd. La conversa de Codex (1.1.4) també es manté.
     public static func ambPanes(_ panes: [UUID: String], shells: [UUID: ShellRecordat], estat: EstatApp,
                                 ara: Date) -> EstatApp {
         let ara = segons(ara)
@@ -361,7 +427,8 @@ public enum ActualitzaEstat {
             guard nou.pestanyes[id]?.pane != pane else { continue }
             let abans = nou.pestanyes[id]
             nou.pestanyes[id] = VincleEstat(pane: pane, sessio: abans?.sessio, carpetaSessio: abans?.carpetaSessio,
-                                            origen: .llancament, vista: ara, shell: abans?.shell)
+                                            origen: .llancament, vista: ara, shell: abans?.shell,
+                                            sessioCodex: abans?.sessioCodex, carpetaSessioCodex: abans?.carpetaSessioCodex)
         }
         for (id, shell) in shells.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
             for (altra, vincle) in nou.pestanyes where altra != id && vincle.shell == shell {

@@ -424,3 +424,278 @@ private enum Estat033 {
         #expect(lligat.pestanyes[id(2)]?.pane == pane("x") && lligat.pestanyes[id(2)]?.shell == shell7)
     }
 }
+
+// MARK: - La conversa de Codex (1.1.4)
+
+/// Un Codex viu (`SessioCodex`), com els que dona `Lector.llegeix`.
+private func codex(_ sessionId: String?, pane: String?, marca: UUID? = nil, dinsDeWarp: Bool = true,
+                   carpeta: String = "/x/t1", iniciada: Date = t0, pid: Int32 = 4321) -> SessioCodex {
+    SessioCodex(pid: pid, sessionId: sessionId, carpeta: carpeta, iniciada: iniciada, ordre: ["codex"], paneUUID: pane,
+                dinsDeWarp: dinsDeWarp, marca: marca)
+}
+
+/// Una lectura amb Codex vius i, si cal, Claude vius.
+private func lectura(codex: [SessioCodex], claude: [SessioClaude] = []) -> LecturaWarp {
+    var lectura = LecturaWarp(finestres: [], sessionsSensePestanya: claude, avisos: [])
+    lectura.sessionsCodex = codex
+    return lectura
+}
+
+private let conversaA = "019a0000-0000-7000-8000-00000000000a"
+private let conversaB = "019a0000-0000-7000-8000-00000000000b"
+
+/// `estat.json` tal com el llegeix la 1.0.8 (`git show f085be0:Sources/WarpLaunchCore/EstatApp.swift`, l'últim codi de la
+/// 1.0.8): les seves estructures, copiades aquí tal com eren, i la seva lectura. Són les de la 0.34.0 (amb el shell). No
+/// s'han de posar al dia: són la versió publicada, que s'actualitza sola.
+private enum Estat108 {
+    enum OrigenVincle: String, Codable { case importacio, llancament, marca, pane }
+
+    struct IniciProces: Codable, Hashable {
+        var segons: Int64
+        var microsegons: Int32
+    }
+
+    struct ShellRecordat: Codable, Hashable {
+        var pid: Int32
+        var inici: IniciProces
+    }
+
+    struct VincleEstat: Codable, Equatable {
+        var pane: String?
+        var sessio: String?
+        var carpetaSessio: String?
+        var origen: OrigenVincle
+        var vista: Date
+        var foraDesDe: Date?
+        var shell: ShellRecordat?
+    }
+
+    struct Llancament: Codable, Equatable {
+        enum Estat: String, Codable { case pendent, confirmat, senseConfirmar, error }
+        var id: UUID
+        var fitxer: String
+        var mida: Int
+        var creat: Date
+        var finestra: UUID
+        var pestanyes: [UUID]
+        var estat: Estat
+        var esborrat: Bool
+        var segons: Double?
+    }
+
+    struct Fitxer: Codable {
+        var versio: Int
+        var generador: String?
+        var pestanyes: [String: VincleEstat]
+        var llancaments: [Llancament]
+    }
+
+    /// Com `EstatApp.llegeix` de la 1.0.8: primer la versió (com a molt, l'1), i després tot el fitxer.
+    static func llegeix(_ dades: Data) throws -> Fitxer {
+        struct NomesVersio: Decodable { var versio: Int }
+        let descodificador = JSONDecoder()
+        descodificador.dateDecodingStrategy = .iso8601
+        let versio = try descodificador.decode(NomesVersio.self, from: dades).versio
+        guard versio <= 1 else { throw CocoaError(.fileReadUnknown) }
+        return try descodificador.decode(Fitxer.self, from: dades)
+    }
+
+    /// Com `EstatApp.json` de la 1.0.8.
+    static func json(_ fitxer: Fitxer) throws -> Data {
+        let codificador = JSONEncoder()
+        codificador.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        codificador.dateEncodingStrategy = .iso8601
+        return try codificador.encode(fitxer) + Data("\n".utf8)
+    }
+}
+
+@Suite struct CodexDeLEstatTests {
+    /// Els dos camps nous són opcionals i van dins de cada pestanya, sense canviar la versió (1) ni cap `origen`. Sense Codex,
+    /// el JSON és el d'abans (`ShellDeLEstatTests.elFormat`, `EstatAppTests.anadaITornada`).
+    @Test func elFormat() throws {
+        let estat = EstatApp(pestanyes: [
+            id(4): VincleEstat(pane: pane("d"), origen: .marca, vista: t0, sessioCodex: conversaA,
+                               carpetaSessioCodex: "/x/t4"),
+        ])
+        let json = try estat.json(generador: "Warp Launch 1.1.4")
+        #expect(try EstatApp.llegeix(json) == estat)
+        #expect(String(decoding: json, as: UTF8.self) == """
+            {
+              "generador" : "Warp Launch 1.1.4",
+              "llancaments" : [
+
+              ],
+              "pestanyes" : {
+                "00000000-0000-0000-0000-000000000004" : {
+                  "carpetaSessioCodex" : "/x/t4",
+                  "origen" : "marca",
+                  "pane" : "dddddddddddddddddddddddddddddddd",
+                  "sessioCodex" : "\(conversaA)",
+                  "vista" : "2026-11-04T00:00:00Z"
+                }
+              },
+              "versio" : 1
+            }
+
+            """)
+    }
+
+    /// Regla 11: la 1.0.8, ja publicada i que s'actualitza sola, llegeix el fitxer de la 1.1.4 sense cap error, amb tot el que
+    /// ja coneixia (també el shell). Si el torna a desar, la conversa de Codex es perd, i res més; la 1.1.4 llegeix el resultat
+    /// com un fitxer sense Codex.
+    @Test func la108LlegeixElFitxerAmbCodex() throws {
+        var estat = estatInicial
+        estat.pestanyes[id(1)]?.sessioCodex = conversaA
+        estat.pestanyes[id(1)]?.carpetaSessioCodex = "/x/t1"
+        estat.pestanyes[id(2)]?.shell = shell7
+        estat.pestanyes[id(9)] = VincleEstat(origen: .marca, vista: t0 + 60, foraDesDe: t0 + 120, sessioCodex: conversaB,
+                                             carpetaSessioCodex: "/x/t9")
+        estat.desa(Llancament(id: id(500), fitxer: "warp-launch-x.yaml", mida: 812, creat: t0, finestra: id(100),
+                              pestanyes: [id(1), id(2)], estat: .confirmat, esborrat: true, segons: 0.8))
+        let json = try estat.json()
+        let text = String(decoding: json, as: UTF8.self)
+        #expect(text.contains("\"sessioCodex\" : \"\(conversaA)\"") && text.contains("\"versio\" : 1"))
+
+        let vell = try Estat108.llegeix(json)
+        #expect(vell.versio == 1)
+        #expect(vell.pestanyes.count == 3)
+        #expect(vell.pestanyes[id(1).uuidString] == Estat108.VincleEstat(pane: pane("a"), sessio: "s1", carpetaSessio: "/x/t1",
+                                                                          origen: .importacio, vista: t0))
+        #expect(vell.pestanyes[id(2).uuidString] == Estat108.VincleEstat(
+            pane: pane("b"), origen: .importacio, vista: t0,
+            shell: Estat108.ShellRecordat(pid: 7, inici: Estat108.IniciProces(segons: 1_793_750_000, microsegons: 123_456))))
+        #expect(vell.pestanyes[id(9).uuidString] == Estat108.VincleEstat(origen: .marca, vista: t0 + 60, foraDesDe: t0 + 120))
+        #expect(vell.llancaments.map(\.id) == [id(500)] && vell.llancaments.first?.estat == .confirmat)
+
+        // La 1.0.8 el torna a desar: la conversa de Codex es perd, i res més.
+        let desatPerLa108 = try Estat108.json(vell)
+        #expect(!String(decoding: desatPerLa108, as: UTF8.self).contains("Codex"))
+        var senseCodex = estat
+        for clau in senseCodex.pestanyes.keys {
+            senseCodex.pestanyes[clau]?.sessioCodex = nil
+            senseCodex.pestanyes[clau]?.carpetaSessioCodex = nil
+        }
+        #expect(try EstatApp.llegeix(desatPerLa108) == senseCodex)
+    }
+
+    /// Un Codex amb la marca dona a la pestanya el pane i la seva conversa (`origen` `marca`), sense tocar la de Claude; fora
+    /// de Warp, la conversa sí, el pane no.
+    @Test func laMarcaDonaElPaneILaConversaDeCodex() {
+        let nou = ActualitzaEstat.amb(lectura(codex: [codex(conversaA, pane: pane("c"), marca: id(3), carpeta: "/x/t3")]),
+                                      configuracio: configuracio, estat: estatInicial, ara: t0 + 10)
+        #expect(nou.pestanyes[id(3)] == VincleEstat(pane: pane("c"), origen: .marca, vista: t0 + 10, sessioCodex: conversaA,
+                                                     carpetaSessioCodex: "/x/t3"))
+        #expect(nou.pestanyes[id(1)] == estatInicial.pestanyes[id(1)])
+
+        let fora = ActualitzaEstat.amb(lectura(codex: [codex(conversaB, pane: pane("z"), marca: id(1), dinsDeWarp: false)]),
+                                       configuracio: configuracio, estat: estatInicial, ara: t0 + 10)
+        #expect(fora.pestanyes[id(1)]?.pane == pane("a"))
+        #expect(fora.pestanyes[id(1)]?.sessioCodex == conversaB)
+        #expect(fora.pestanyes[id(1)]?.sessio == "s1", "la conversa de Claude no es perd")
+    }
+
+    /// Un Codex sense marca al pane d'una pestanya (un `/new` o un `codex resume` fets a mà) dona la conversa a la pestanya
+    /// del pane; un de fora de Warp sense marca, o en un pane que no és de cap pestanya, no compta.
+    @Test func unCodexAlPaneDonaLaConversa() {
+        let nou = ActualitzaEstat.amb(lectura(codex: [codex(conversaA, pane: pane("b"), carpeta: "/x/t2")]),
+                                      configuracio: configuracio, estat: estatInicial, ara: t0 + 3600.4)
+        #expect(nou.pestanyes[id(2)] == VincleEstat(pane: pane("b"), origen: .pane, vista: t0 + 3600, sessioCodex: conversaA,
+                                                     carpetaSessioCodex: "/x/t2"))
+        let res = ActualitzaEstat.amb(lectura(codex: [codex(conversaA, pane: pane("a"), dinsDeWarp: false),
+                                                      codex(conversaB, pane: pane("q"), pid: 4322)]),
+                                      configuracio: configuracio, estat: estatInicial, ara: t0 + 10)
+        #expect(res == estatInicial)
+    }
+
+    /// Un Codex que no diu quina conversa té (`sessionId` a `nil`: cap, diverses, o un `resume` amb nom) dona el pane, però
+    /// no esborra la conversa recordada; i si Codex surt, la conversa es manté.
+    @Test func unaConversaDesconegudaNoEsborraLaRecordada() {
+        var estat = estatInicial
+        estat.pestanyes[id(2)]?.sessioCodex = conversaA
+        estat.pestanyes[id(2)]?.carpetaSessioCodex = "/x/t2"
+        let nou = ActualitzaEstat.amb(lectura(codex: [codex(nil, pane: pane("e"), marca: id(2))]),
+                                      configuracio: configuracio, estat: estat, ara: t0 + 10)
+        #expect(nou.pestanyes[id(2)]?.pane == pane("e"))
+        #expect(nou.pestanyes[id(2)]?.sessioCodex == conversaA && nou.pestanyes[id(2)]?.carpetaSessioCodex == "/x/t2")
+        #expect(nou.pestanyes[id(2)]?.origen == .marca)
+        // Sense cap Codex (ha sortit), o amb el mateix: no canvia res.
+        #expect(ActualitzaEstat.amb(lectura(codex: []), configuracio: configuracio, estat: nou, ara: t0 + 70) == nou)
+        #expect(ActualitzaEstat.amb(lectura(codex: [codex(nil, pane: pane("e"), marca: id(2))]),
+                                    configuracio: configuracio, estat: nou, ara: t0 + 70) == nou)
+    }
+
+    /// Un pane, una pestanya, també amb Codex: un Codex amb la marca de T3 al pane de T1 se l'emporta, i T1 conserva les seves
+    /// converses.
+    @Test func unPaneUnaPestanyaAmbCodex() {
+        var estat = estatInicial
+        estat.pestanyes[id(1)]?.sessioCodex = conversaB
+        let nou = ActualitzaEstat.amb(lectura(codex: [codex(conversaA, pane: pane("a"), marca: id(3))]),
+                                      configuracio: configuracio, estat: estat, ara: t0 + 10)
+        #expect(nou.pestanyes[id(3)]?.pane == pane("a") && nou.pestanyes[id(3)]?.sessioCodex == conversaA)
+        #expect(nou.pestanyes[id(1)]?.pane == nil)
+        #expect(nou.pestanyes[id(1)]?.sessio == "s1" && nou.pestanyes[id(1)]?.sessioCodex == conversaB)
+    }
+
+    /// El Codex del pane d'una pestanya (`PaneLlegit.codex`) també compta, i un Claude i un Codex vius a dues pestanyes es
+    /// posen al dia en la mateixa lectura.
+    @Test func elsCodexDelsPanesIClaudeAlhora() {
+        let pane1 = PaneLlegit(uuid: pane("b"), carpeta: "/x/t2", origenCarpeta: .pane, carpetaExisteix: true,
+                               codex: codex(conversaA, pane: pane("b"), carpeta: "/x/t2"))
+        var lectura = LecturaWarp(finestres: [FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: [
+            PestanyaLlegida(posicio: 0, titol: "T2", color: nil, panes: [pane1]),
+        ])], sessionsSensePestanya: [sessio("s9", pane: pane("a"))], avisos: [])
+        lectura.sessionsCodex = []
+        let nou = ActualitzaEstat.amb(lectura, configuracio: configuracio, estat: estatInicial, ara: t0 + 10)
+        #expect(nou.pestanyes[id(1)]?.sessio == "s9" && nou.pestanyes[id(1)]?.sessioCodex == nil)
+        #expect(nou.pestanyes[id(2)]?.sessioCodex == conversaA && nou.pestanyes[id(2)]?.sessio == nil)
+    }
+
+    /// La conversa de Codex d'una altra pestanya no és «la més recent» d'aquesta; la pròpia, sí; i la d'una pestanya que ja no
+    /// és a la configuració, tampoc no compta.
+    @Test func recordadaPerUnaAltraCodex() {
+        var estat = estatInicial
+        estat.pestanyes[id(1)]?.sessioCodex = conversaA
+        estat.pestanyes[id(9)] = VincleEstat(origen: .marca, vista: t0, foraDesDe: t0, sessioCodex: conversaB)
+        #expect(estat.conversaCodex(de: id(1)) == conversaA && estat.conversaCodex(de: id(2)) == nil)
+        #expect(estat.recordadaPerUnaAltraCodex(conversaA, pestanya: id(2)))
+        #expect(!estat.recordadaPerUnaAltraCodex(conversaA, pestanya: id(1)))
+        #expect(!estat.recordadaPerUnaAltraCodex(conversaB, pestanya: id(2)))
+        #expect(!estat.recordadaPerUnaAltra(conversaA, pestanya: id(2)), "la de Claude és a part")
+    }
+
+    /// Tornar a importar: la conversa del Codex viu, o la de l'entrada amb el mateix pane; «Lliga»: la viva, la pròpia o
+    /// l'heretada; obrir (`ambPanes`): es manté.
+    @Test func importarLligarIObrirConservenLaConversaDeCodex() {
+        var estat = estatInicial
+        estat.pestanyes[id(1)]?.sessioCodex = conversaA
+        estat.pestanyes[id(1)]?.carpetaSessioCodex = "/x/t1"
+
+        let importat = ActualitzaEstat.vincula([
+            id(11): VincleImportat(pane: pane("a")),
+            id(12): VincleImportat(pane: pane("x"), sessioCodex: conversaB, carpetaSessioCodex: "/x/t12"),
+            id(13): VincleImportat(pane: pane("b")),
+        ], estat: estat, ara: t0 + 5)
+        #expect(importat.pestanyes[id(11)] == VincleEstat(pane: pane("a"), sessio: "s1", carpetaSessio: "/x/t1",
+                                                           origen: .importacio, vista: t0 + 5, sessioCodex: conversaA,
+                                                           carpetaSessioCodex: "/x/t1"))
+        #expect(importat.pestanyes[id(12)]?.sessioCodex == conversaB && importat.pestanyes[id(12)]?.carpetaSessioCodex == "/x/t12")
+        #expect(importat.pestanyes[id(13)]?.sessioCodex == nil)
+
+        let lligat = ActualitzaEstat.lliga([
+            id(1): VincleImportat(pane: pane("y")),
+            id(3): VincleImportat(pane: pane("b")),
+            id(2): VincleImportat(pane: pane("z"), sessioCodex: conversaB, carpetaSessioCodex: "/x/t2"),
+        ], estat: estat, ara: t0 + 5)
+        #expect(lligat.pestanyes[id(1)]?.sessioCodex == conversaA, "la pròpia")
+        #expect(lligat.pestanyes[id(2)]?.sessioCodex == conversaB, "la viva")
+        #expect(lligat.pestanyes[id(3)]?.sessioCodex == nil)
+        var ambHeretada = estat
+        ambHeretada.pestanyes[id(2)]?.sessioCodex = conversaB
+        let heretat = ActualitzaEstat.lliga([id(3): VincleImportat(pane: pane("b"))], estat: ambHeretada, ara: t0 + 5)
+        #expect(heretat.pestanyes[id(3)]?.sessioCodex == conversaB, "l'heretada del pane")
+
+        let obert = ActualitzaEstat.ambPanes([id(1): pane("w")], shells: [:], estat: estat, ara: t0 + 10)
+        #expect(obert.pestanyes[id(1)]?.pane == pane("w") && obert.pestanyes[id(1)]?.sessioCodex == conversaA
+            && obert.pestanyes[id(1)]?.carpetaSessioCodex == "/x/t1")
+    }
+}

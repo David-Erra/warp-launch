@@ -327,13 +327,15 @@ extension ActualitzaEstat {
     /// «Lliga amb Warp…»: el pane de cada pestanya (`origen` `importacio`, com en importar). La conversa és la del Claude
     /// viu del pane; si no n'hi ha, la pestanya conserva la que recordava o, si no en recordava cap, hereta la de
     /// l'entrada que tenia el pane. Un pane, una pestanya: si una altra entrada el tenia, el perd. El shell de la pestanya
-    /// (0.34.0), si en tenia, es manté: «Lliga» no en desa cap, perquè el pane de la foto de Warp no diu quin shell és.
+    /// (0.34.0), si en tenia, es manté: «Lliga» no en desa cap, perquè el pane de la foto de Warp no diu quin shell és. La
+    /// conversa de Codex (1.1.4), amb les mateixes regles que la de Claude.
     public static func lliga(_ vincles: [UUID: VincleImportat], estat: EstatApp, ara: Date) -> EstatApp {
         let ara = segons(ara)
         var nou = estat
         for (id, vincle) in vincles.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
             let anterior = nou.pestanyes.filter { $0.key != id && $0.value.pane == vincle.pane }
             let heretada = anterior.values.filter { $0.sessio != nil }.max { $0.vista < $1.vista }
+            let heretadaCodex = anterior.values.filter { $0.sessioCodex != nil }.max { $0.vista < $1.vista }
             for altra in anterior.keys {
                 nou.pestanyes[altra]?.pane = nil
                 nou.pestanyes[altra]?.vista = ara
@@ -346,8 +348,16 @@ extension ActualitzaEstat {
             } else {
                 (heretada?.sessio, heretada?.carpetaSessio)
             }
+            let (sessioCodex, carpetaCodex): (String?, String?) = if let viva = vincle.sessioCodex {
+                (viva, vincle.carpetaSessioCodex)
+            } else if let propia = abans?.sessioCodex {
+                (propia, abans?.carpetaSessioCodex)
+            } else {
+                (heretadaCodex?.sessioCodex, heretadaCodex?.carpetaSessioCodex)
+            }
             nou.pestanyes[id] = VincleEstat(pane: vincle.pane, sessio: sessio, carpetaSessio: carpeta,
-                                            origen: .importacio, vista: ara, shell: abans?.shell)
+                                            origen: .importacio, vista: ara, shell: abans?.shell,
+                                            sessioCodex: sessioCodex, carpetaSessioCodex: carpetaCodex)
         }
         return nou
     }
