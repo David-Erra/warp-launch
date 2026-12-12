@@ -28,6 +28,61 @@ import Testing
         #expect(Finestra(id: UUID(), nom: "buida").resum == "0 pestanyes · 0 amb Claude")
     }
 
+    /// 1.1.6: amb Codex, « · N amb Codex» i « · N sessions de Codex» al final; sense, les frases d'abans.
+    @Test func resumsAmbCodex() {
+        #expect(ResumWarp(finestres: 4, pestanyes: 30, sessionsClaude: 6, sessionsCodex: 2).descripcio
+            == "Warp: 4 finestres · 30 pestanyes · 6 sessions de Claude · 2 sessions de Codex")
+        #expect(ResumWarp(finestres: 0, pestanyes: 0, sessionsClaude: 0, sessionsCodex: 1, terminals: 3).descripcio
+            == "Warp: 3 terminals · 0 sessions de Claude · 1 sessió de Codex")
+        let codex = Pestanya(id: UUID(), titol: "x", carpeta: "/x", claude: .nomesTerminal, codex: CodexPestanya())
+        let finestra = Finestra(id: UUID(), nom: "f", pestanyes: [
+            codex, Pestanya(id: UUID(), titol: "a", carpeta: "/a", claude: .habituals),
+        ])
+        #expect(finestra.ambClaude == 1 && finestra.ambCodex == 1)
+        #expect(finestra.resum == "2 pestanyes · 1 amb Claude · 1 amb Codex")
+        #expect(codex.resum == "Codex")
+        #expect(finestra.pestanyes[1].resum == ClaudePestanya.habituals.resum)
+        #expect(Pestanya.nom(.claude) == "Claude Code" && Pestanya.nom(.codex) == "Codex" && Pestanya.nom(nil) == "Només terminal")
+    }
+
+    /// La lectura compta els Codex de dins de Warp, un cop cadascun (també el d'un pane que surt a `sessionsCodex`).
+    @Test func resumDeWarpAmbElsCodexVius() {
+        let dins = SessioCodex(pid: 1, ordre: ["codex"], paneUUID: "p", dinsDeWarp: true)
+        let fora = SessioCodex(pid: 2, ordre: ["codex"], dinsDeWarp: false)
+        var lectura = LecturaWarp(finestres: [FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: [
+            PestanyaLlegida(posicio: 0, titol: nil, color: nil, panes: [
+                PaneLlegit(uuid: "p", carpeta: "/x", origenCarpeta: .pane, carpetaExisteix: true, codex: dins),
+            ]),
+        ])], sessionsSensePestanya: [], avisos: [])
+        lectura.sessionsCodex = [dins, fora]
+        #expect(ResumWarp(lectura) == ResumWarp(finestres: 1, pestanyes: 1, sessionsClaude: 0, sessionsCodex: 1))
+        lectura.warpDesaFinestres = false
+        lectura.terminals = [TerminalViu(pid: 9)]
+        #expect(ResumWarp(lectura).sessionsCodex == 1)
+    }
+
+    /// Canviar l'agent: mai Claude i Codex actius alhora, i les opcions de Claude es conserven.
+    @Test func posarLAgentDUnaPestanya() throws {
+        var p = Pestanya(id: UUID(), titol: "x", carpeta: "/x", claude: .habituals)
+        p.posaAgent(.codex)
+        #expect(p.agent == .codex && !p.claude.activat && p.codex == CodexPestanya())
+        #expect(p.claude.saltaPermisos && p.claude.esforc == "xhigh")
+        p.codex?.continua = false
+        p.posaAgent(.codex)
+        #expect(p.codex?.continua == false, "ja ho era: no canvia res")
+        p.posaAgent(nil)
+        #expect(p.esNomesTerminal && p.codex == nil)
+        p.posaAgent(.claude)
+        #expect(p.agent == .claude && p.claude == .habituals)
+        // L'ordre de cada agent, per mostrar-la.
+        #expect(try OrdreCodex.text(de: p, repren: nil).get() == "claude --dangerously-skip-permissions --effort ultracode")
+        p.posaAgent(.codex)
+        #expect(try OrdreCodex.text(de: p, repren: nil).get() == "codex --dangerously-bypass-approvals-and-sandbox")
+        #expect((try? OrdreCodex.text(de: p, repren: "no-és-cap-uuid").get()) == nil)
+        p.posaAgent(nil)
+        #expect(try OrdreCodex.text(de: p, repren: nil).get() == nil)
+    }
+
     // MARK: Arguments de l'app
 
     private let real = Rutes.carpetaConfiguracio(inici: "/Users/prova")

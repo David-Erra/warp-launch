@@ -300,6 +300,8 @@ struct Cas: Sendable {
         let fila = VistaEditor.inspectorMinim - 2 * Mides.margeInspector
         let capcaleres: [@MainActor @Sendable () -> String] = [
             { t("Pestanya") }, { t("Finestra") }, { t("Claude Code a \(12) pestanyes") }, { t("Altres opcions") }, { t("Ordre") },
+            // 1.1.6: la secció de l'agent.
+            { t("Agent") }, { t("Agent a \(12) pestanyes") },
         ]
         let caselles: [@MainActor @Sendable () -> String] = [
             { t("Obre Claude Code en aquesta pestanya") }, { t("Obre Claude Code") }, { ClaudePestanya.nomUltracode },
@@ -326,6 +328,21 @@ struct Cas: Sendable {
                 // El valor, fins a dues línies al costat de l'etiqueta.
                 Cas("Inspector, finestra", [.text { t("\(12) pestanyes · \(12) amb Claude") }, .text { t("Pestanyes") }],
                     separacio: Mides.separacioValor, disponible: fila, regla: .linies(2)),
+                // 1.1.6: amb Codex, també en dues línies.
+                Cas("Inspector, finestra amb Codex", [
+                    // El que fa `Finestra.resum` amb Codex (`ResumTests`).
+                    .text { t("\(12) pestanyes · \(12) amb Claude") + " · " + t("\(12) amb Codex") },
+                    .text { t("Pestanyes") },
+                ], separacio: Mides.separacioValor, disponible: fila, regla: .linies(2)),
+                // «Obre-hi» (1.1.6): el desplegable de l'agent, sencer al costat de l'etiqueta, també amb «Valors diversos».
+                .desplegable("Inspector, agent", { t("Obre-hi") }, {
+                    [t("Valors diversos"), Pestanya.nom(.claude), Pestanya.nom(.codex), Pestanya.nom(nil)]
+                }, disponible: fila),
+                // El bloc de Codex: la fila fixa dels permisos (amb la icona), fins a dues línies; i l'ordre d'una de terminal.
+                Cas("Inspector, permisos de Codex", [.text({ t("Sempre sense permisos ni sandbox") }, vores: Mides.icona)],
+                    disponible: fila, regla: .linies(2)),
+                Cas("Inspector, ordre", [.text { t("Només terminal: no s'hi obre cap agent.") }], disponible: fila,
+                    regla: .linies(2)),
             ]
     }
 
@@ -388,6 +405,10 @@ struct Cas: Sendable {
                 Cas("Full de lligar, llegint",
                     [.textos { LlegintWarp.linies(titol: t("Llegint Warp i les sessions de Claude…"), demanaGest: true) }],
                     disponible: lligar - Mides.indicadorPetit - LlegintWarp.separacio),
+                // 1.1.6: el text d'ara, amb Codex.
+                Cas("Full de lligar, llegint",
+                    [.textos { LlegintWarp.linies(titol: t("Llegint Warp i les sessions de Claude i de Codex…"), demanaGest: true) }],
+                    disponible: lligar - Mides.indicadorPetit - LlegintWarp.separacio),
                 // Els botons del peu.
                 Cas("Full d'importar, botons", [
                     .boto { WarpLaunch.ordreActualitzaEstat }, .boto { t("Cancel·la") }, .botons { [t("Crea"), t("Substitueix")] },
@@ -444,7 +465,7 @@ struct Cas: Sendable {
             - 2 * Mides.margeLlista
         let noms = Peca.textos { [t("Pestanya nova"), t("Pestanya \("12")"), "warp-launch"] }
         let resums = Peca.textos {
-            [t("Només terminal")] + ClaudePestanya.modelsConeguts.flatMap { model in
+            [t("Només terminal"), Pestanya.nomCodex] + ClaudePestanya.modelsConeguts.flatMap { model in
                 ClaudePestanya.esforcosConeguts.map { ClaudePestanya(model: model, esforc: $0, ultracode: true).resum }
             }
         }
@@ -459,8 +480,8 @@ struct Cas: Sendable {
         let llengues = Idioma.llenguesDisponibles
         #expect(llengues.count == 10)
         let casos = Self.casos
-        // La taula sencera: si un lloc desapareix, es veu.
-        #expect(casos.count == 106, "\(casos.count) llocs")
+        // La taula sencera: si un lloc desapareix, es veu. 1.1.6: 7 llocs més (l'agent i Codex).
+        #expect(casos.count == 113, "\(casos.count) llocs")
         let claus = Idioma.$deProva.withValue("ca") {
             casos.map { cas in cas.peces.map { "«\($0.amplada().text)»" }.joined(separator: " + ") }
         }

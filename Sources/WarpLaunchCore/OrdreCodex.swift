@@ -40,4 +40,14 @@ public enum OrdreCodex {
         case nil: nil
         }
     }
+
+    /// El text de l'ordre de l'agent de la pestanya, per mostrar-lo i copiar-lo (l'inspector i «Copia l'ordre», 1.1.6):
+    /// `nil` si només és un terminal, o l'error si no se'n pot fer cap.
+    public static func text(de pestanya: Pestanya, repren: String?) -> Result<String?, OrdreClaude.ErrorOrdre> {
+        do {
+            return .success(try argv(de: pestanya, repren: repren).map(OrdreClaude.text))
+        } catch {
+            return .failure(error)
+        }
+    }
 }

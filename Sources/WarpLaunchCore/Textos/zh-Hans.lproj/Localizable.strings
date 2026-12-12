@@ -809,3 +809,17 @@
 "a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "其文件夹中有一个打开的Codex，不知道其对话：将开始新对话";
 "%lld amb Codex (%@)" = "%lld个带Codex（%@）";
 "Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@中的Codex尚未启动：请在Warp中检查。";
+
+/* Pestanyes de Codex: l'inspector («Obre-hi»), els menús, els resums i els fulls (1.1.6) */
+"Obre-hi" = "在其中打开";
+"Agent" = "智能体";
+"Sempre sense permisos ni sandbox" = "始终无权限确认且无沙盒";
+"Codex s'obre amb --dangerously-bypass-approvals-and-sandbox: no demana permís per a res i no té sandbox." = "Codex以--dangerously-bypass-approvals-and-sandbox打开：不会请求任何权限，也没有沙盒。";
+"Només terminal: no s'hi obre cap agent." = "仅终端：不会在其中打开任何智能体。";
+"Obre-hi Claude Code" = "在其中打开Claude Code";
+"Obre-hi Codex" = "在其中打开Codex";
+"Obre-hi només el terminal" = "仅打开终端";
+"%lld amb Codex" = "%lld个带Codex";
+"Llegint Warp i les sessions de Claude i de Codex…" = "正在读取Warp以及Claude和Codex会话…";
+"Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "保持为仅终端。要在其中打开Claude，请在检查器的“在其中打开”中选择“Claude Code”：它会以此命令打开。";
+"Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "保持为仅终端。要在其中打开Claude，请在检查器的“在其中打开”中选择“Claude Code”：它们会以此命令打开。";

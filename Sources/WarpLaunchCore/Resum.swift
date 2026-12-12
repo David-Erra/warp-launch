@@ -15,43 +15,93 @@ public struct ResumWarp: Sendable, Equatable {
     public var pestanyes: Int
     /// Sessions de Claude que corren en alguna pestanya de Warp.
     public var sessionsClaude: Int
+    /// Els Codex vius dins de Warp (1.1.6). Sense cap, la descripció és la d'abans.
+    public var sessionsCodex: Int
     /// Els terminals vius, si Warp no desa les finestres (llavors no se'n saben les finestres ni les pestanyes).
     public var terminals: Int?
 
-    public init(finestres: Int, pestanyes: Int, sessionsClaude: Int, terminals: Int? = nil) {
+    public init(finestres: Int, pestanyes: Int, sessionsClaude: Int, sessionsCodex: Int = 0, terminals: Int? = nil) {
         self.finestres = finestres
         self.pestanyes = pestanyes
         self.sessionsClaude = sessionsClaude
+        self.sessionsCodex = sessionsCodex
         self.terminals = terminals
     }
 
     public init(_ lectura: LecturaWarp) {
+        // Els Codex, pels processos (també sense la foto de Warp): els de dins de Warp, un cop cadascun.
+        let codex = lectura.totsElsCodex.filter(\.dinsDeWarp).count
         if lectura.warpDesaFinestres == false {
             self.init(finestres: 0, pestanyes: 0, sessionsClaude: lectura.sessionsSensePestanya.filter(\.dinsDeWarp).count,
-                      terminals: lectura.terminals.count)
+                      sessionsCodex: codex, terminals: lectura.terminals.count)
             return
         }
         let pestanyes = lectura.finestres.flatMap(\.pestanyes)
         self.init(finestres: lectura.finestres.count, pestanyes: pestanyes.count,
-                  sessionsClaude: pestanyes.flatMap(\.panes).filter { $0.claude != nil }.count)
+                  sessionsClaude: pestanyes.flatMap(\.panes).filter { $0.claude != nil }.count, sessionsCodex: codex)
     }
 
-    /// «Warp: 4 finestres · 30 pestanyes · 6 sessions de Claude», o «Warp: 6 terminals · 6 sessions de Claude».
+    /// «Warp: 4 finestres · 30 pestanyes · 6 sessions de Claude», o «Warp: 6 terminals · 6 sessions de Claude». Amb Codex,
+    /// al final, « · 2 sessions de Codex».
     public var descripcio: String {
-        if let terminals {
-            return t("Warp: \(terminals) terminals · \(sessionsClaude) sessions de Claude")
+        let text = if let terminals {
+            t("Warp: \(terminals) terminals · \(sessionsClaude) sessions de Claude")
+        } else {
+            t("Warp: \(finestres) finestres · \(pestanyes) pestanyes · \(sessionsClaude) sessions de Claude")
         }
-        return t("Warp: \(finestres) finestres · \(pestanyes) pestanyes · \(sessionsClaude) sessions de Claude")
+        return sessionsCodex == 0 ? text : text + " · " + t("\(sessionsCodex) sessions de Codex")
     }
 }
 
 extension Finestra {
     /// Pestanyes que obriran Claude.
-    public var ambClaude: Int { pestanyes.filter(\.claude.activat).count }
+    public var ambClaude: Int { pestanyes.filter { $0.agent == .claude }.count }
 
-    /// «12 pestanyes · 8 amb Claude».
+    /// Pestanyes que obriran Codex (1.1.6).
+    public var ambCodex: Int { pestanyes.filter { $0.agent == .codex }.count }
+
+    /// «12 pestanyes · 8 amb Claude», i « · 2 amb Codex» si n'hi ha cap.
     public var resum: String {
-        t("\(pestanyes.count) pestanyes · \(ambClaude) amb Claude")
+        let text = t("\(pestanyes.count) pestanyes · \(ambClaude) amb Claude")
+        return ambCodex == 0 ? text : text + " · " + t("\(ambCodex) amb Codex")
+    }
+}
+
+extension Pestanya {
+    /// El nom de Codex, que no es tradueix (1.1.6): la fila de la llista, l'inspector i el menú «Obre-hi».
+    public static let nomCodex = "Codex"
+    /// El de Claude Code, igual.
+    public static let nomClaudeCode = "Claude Code"
+
+    /// Per a la fila de la llista: el resum de Claude («Opus · Molt alt · Ultracode», «Claude» o «Només terminal») o, en una
+    /// pestanya de Codex, «Codex».
+    public var resum: String {
+        agent == .codex ? Self.nomCodex : claude.resum
+    }
+
+    /// El nom d'un agent per al desplegable «Obre-hi» i el menú: «Claude Code», «Codex» o «Només terminal».
+    public static func nom(_ agent: Agent?) -> String {
+        switch agent {
+        case .claude: nomClaudeCode
+        case .codex: nomCodex
+        case nil: t("Només terminal")
+        }
+    }
+
+    /// Canvia l'agent de la pestanya (1.1.6: l'inspector i el menú «Obre-hi»). Les opcions de Claude es conserven sempre (en
+    /// tornar a Claude, hi són), i les de Codex, mentre la pestanya sigui de Codex. Mai totes dues actives (format v2).
+    public mutating func posaAgent(_ agent: Agent?) {
+        switch agent {
+        case .claude:
+            codex = nil
+            claude.activat = true
+        case .codex:
+            if codex == nil { codex = CodexPestanya() }
+            claude.activat = false
+        case nil:
+            codex = nil
+            claude.activat = false
+        }
     }
 }
 

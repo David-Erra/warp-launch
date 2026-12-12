@@ -1148,5 +1148,34 @@
 			<string>탭 %lld개</string>
 		</dict>
 	</dict>
+	<key>Agent a %lld pestanyes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>에이전트(%#@n@)</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>탭 %lld개</string>
+		</dict>
+	</dict>
+	<!-- Pestanyes de Codex: el menú de la icona (1.1.6) -->
+	<key>%lld sessions de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>Codex 세션 %lld개</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

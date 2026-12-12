@@ -1310,8 +1310,9 @@ private func lecturaVariada() -> LecturaWarp {
         ])
         // L'ordre que hi tindran si s'hi activa Claude: la de la plantilla segura.
         #expect(full.ordrePlantilla == "claude")
-        #expect(full.notaSenseClaudeObert == "Queden només terminal. Per obrir-hi Claude, marca «Obre Claude Code en "
-            + "aquesta pestanya» a l'inspector: s'hi obrirà amb aquesta ordre.")
+        // 1.1.6: la casella ja no hi és; és el desplegable «Obre-hi».
+        #expect(full.notaSenseClaudeObert == "Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», "
+            + "a l'inspector: s'hi obrirà amb aquesta ordre.")
         #expect(full.importacio?.resum.saltenPermisos == 0)
         #expect(full.importacio?.configuracio.finestres.flatMap(\.pestanyes).contains { $0.claude.ultracode } == false)
         #expect(full.perRevisar == 2)

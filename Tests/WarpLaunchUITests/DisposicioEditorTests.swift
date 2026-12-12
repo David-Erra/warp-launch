@@ -717,4 +717,29 @@ private extension Mides {
         }
         try b.desaBe()
     }
+
+    /// 1.1.6: l'inspector d'una pestanya de Codex («Obre-hi» i el bloc de Codex), d'una de terminal i de tres triades (una de
+    /// Codex, una de Claude i una de terminal: «Valors diversos»), a 680 pt (l'inspector al mínim) i a 900. L'editor no queda en
+    /// blanc (com el defecte de la 1.0.6): cap `NSSplitView` més gran que la finestra, files a les dues llistes, l'inspector
+    /// obert i la llista amb el seu mínim.
+    @Test(arguments: [CGFloat(680), 900])
+    func lInspectorDeCodexNoBuidaLEditor(amplada: CGFloat) throws {
+        let b = try Banc()
+        b.editor.mostraInspector = true
+        b.editor.finestraSeleccionada = uid(1000)
+        b.editor.posaAgent([uid(1)], .codex)
+        b.editor.posaAgent([uid(3)], nil)
+        b.editor.pestanyesSeleccionades = [uid(1)]
+        b.obre(amplada: amplada)
+        defer { b.tanca() }
+        for (nom, triades) in [("Codex", [1]), ("terminal", [3]), ("tres agents", [1, 2, 3])] {
+            b.editor.pestanyesSeleccionades = Set(triades.map(uid))
+            b.estabilitza()
+            let m = b.mesura("\(Int(amplada)) amb l'inspector: \(nom)")
+            comprova(m, botons: [], baners: 0)
+            #expect(m.finestra.width - m.columna.maxX >= VistaEditor.inspectorMinim - 0.5, "l'inspector no es veu: \(m)")
+            #expect(m.columna.width >= VistaEditor.llistaMinima - 0.5, "\(m)")
+        }
+        #expect(b.editor.triaAgent == .diversos)
+    }
 }

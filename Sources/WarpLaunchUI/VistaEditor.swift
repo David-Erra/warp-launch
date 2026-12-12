@@ -581,11 +581,13 @@ private struct OrdresLlista: ViewModifier {
             }
         }
         Divider()
-        if pestanyes.contains(where: { !$0.claude.activat }) {
-            Button(t("Activa Claude")) { editor.activaClaude(ids, true) }
-        }
-        if pestanyes.contains(where: \.claude.activat) {
-            Button(t("Desactiva Claude")) { editor.activaClaude(ids, false) }
+        // 1.1.6: l'agent, com al menú Pestanya i a l'inspector. Només els que alguna de les pestanyes no té.
+        Menu(t("Obre-hi")) {
+            ForEach(MenuAgent.agents, id: \.self) { agent in
+                if pestanyes.contains(where: { $0.agent != agent }) {
+                    Button(Pestanya.nom(agent)) { editor.posaAgent(ids, agent) }
+                }
+            }
         }
         Divider()
         Button(t("Elimina"), role: .destructive) {
@@ -656,7 +658,7 @@ enum PortaRetallsSistema {
 }
 
 /// Una pestanya: el nom, i a sota la carpeta o l'avís més greu (sempre amb icona i text). A la dreta, el resum de
-/// Claude: «Molt alt · Ultracode», o «Només terminal».
+/// l'agent: «Molt alt · Ultracode», «Codex» o «Només terminal».
 private struct FilaPestanya: View {
     let editor: Editor
     let pestanya: Pestanya
@@ -691,7 +693,7 @@ private struct FilaPestanya: View {
                 .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Text(pestanya.claude.resum)
+            Text(pestanya.resum)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }

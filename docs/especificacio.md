@@ -218,6 +218,15 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     demana que passis a Warp. 2: que el menú calli la frase quan no sobren terminals, com l'editor; seria un plural nou en
     les 10 llengües. **Recomanació: la 1** per ara, perquè és un cas rar i, passat el minut, el menú ja demana passar a
     Warp; la 2, només si es fa alhora que el text nou d'aquesta mateixa d. No s'ha canviat res.
+- **D23. Pestanyes de Codex: les tries que no són a les quatre decisions de l'autor (12/12/2026).** Les ha pres l'agent, de
+  manera provisional; s'apliquen per ara i les ha de confirmar l'autor:
+  - **a.** Una pestanya que ja és a la configuració no canvia d'agent amb «Actualitza l'estat de Warp», com la resta de la
+    configuració que ja existeix.
+  - **b.** Una pestanya de Warp amb un pane de Claude i un de Codex: mana el primer pane, amb la nota de panes descartats.
+  - **c.** Una pestanya de Codex pot triar «Continua la conversa» (si no, en comença una de nova), com Claude. No és cap opció
+    de permisos: totes s'obren igualment sense permisos ni sandbox (decisió 3). A l'inspector des de la 1.1.6.
+  - **d.** La plantilla de les pestanyes noves no pot ser de Codex: «Nova pestanya…» les fa de Claude (o només terminal), i
+    després es pot triar Codex a «Obre-hi», a l'inspector (1.1.6).
 - **D9. Més control per pestanya.** Splits i panes, `--remote-control <nom>`, comandes prèvies, color.
 - **D10. Com fem servir «el CLI de Warp»** (R8). Cap CLI de Warp no llista ni obre pestanyes: `oz` no ho fa,
   i `warpctrl` només és a les versions internes de Warp i no executa comandes (vegeu `fets-verificats.md`).

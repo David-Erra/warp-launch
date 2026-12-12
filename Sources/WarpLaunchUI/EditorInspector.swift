@@ -12,7 +12,7 @@ extension Editor {
         /// Cap pestanya triada: la finestra.
         case finestra(Finestra)
         case pestanya(Pestanya)
-        /// Diverses pestanyes: només el bloc de Claude, amb «Valors diversos».
+        /// Diverses pestanyes: el desplegable «Obre-hi» i el bloc de l'agent, si és el mateix, amb «Valors diversos».
         case pestanyes([Pestanya])
     }
 
@@ -177,6 +177,61 @@ extension Editor {
     /// «Salta els permisos» és activat a totes les triades: Claude no fa cas del mode (2.1.318), i el control queda
     /// desactivat. Si en tenen un, l'avís ofereix treure'l.
     public var modeSenseEfecte: Bool { siNo(.saltaPermisos) == .un(true) }
+
+    // MARK: - Agent (1.1.6)
+
+    /// El valor del desplegable «Obre-hi» a les pestanyes triades.
+    public enum TriaAgent: Hashable, Sendable {
+        /// `nil`: només terminal.
+        case agent(Pestanya.Agent?)
+        /// Les pestanyes triades no hi coincideixen.
+        case diversos
+    }
+
+    public struct OpcioAgent: Hashable, Sendable, Identifiable {
+        public let tria: TriaAgent
+        public let text: String
+        public var id: TriaAgent { tria }
+    }
+
+    /// L'agent de les pestanyes triades. Sense cap pestanya, només terminal (no hi ha inspector).
+    public var triaAgent: TriaAgent {
+        switch comu(\.agent) {
+        case .cap: .agent(nil)
+        case let .un(agent): .agent(agent)
+        case .diversos: .diversos
+        }
+    }
+
+    /// «Claude Code», «Codex» i «Només terminal»; amb agents diferents, primer «Valors diversos».
+    public var opcionsAgent: [OpcioAgent] {
+        let opcions = ([.claude, .codex, nil] as [Pestanya.Agent?]).map { OpcioAgent(tria: .agent($0), text: Pestanya.nom($0)) }
+        return triaAgent == .diversos ? [OpcioAgent(tria: .diversos, text: t("Valors diversos"))] + opcions : opcions
+    }
+
+    /// Posa l'agent a totes les pestanyes triades, en un sol pas de Desfés. «Valors diversos» no fa res.
+    public func posaAgent(_ tria: TriaAgent) {
+        guard case let .agent(agent) = tria else { return }
+        posaAgent(Set(pestanyes.map(\.id)), agent)
+    }
+
+    /// Totes les triades són de Codex: l'inspector hi mostra el bloc de Codex.
+    public var totesDeCodex: Bool { comu(\.agent) == .un(.codex) }
+
+    /// Alguna de les triades és de Codex: el bloc de Claude no hi surt (les seves opcions no s'aplicarien).
+    public var algunaDeCodex: Bool { pestanyes.contains { $0.agent == .codex } }
+
+    /// «Continua la conversa» de Codex a les triades (només compten les de Codex).
+    public var continuaCodex: Comu<Bool> {
+        let valors = pestanyes.compactMap(\.codex?.continua)
+        guard let primer = valors.first else { return .cap }
+        return valors.allSatisfy { $0 == primer } ? .un(primer) : .diversos
+    }
+
+    /// Posa «Continua la conversa» a les pestanyes de Codex triades, en un sol pas de Desfés (el mateix nom que a Claude).
+    public func posaContinuaCodex(_ valor: Bool) {
+        canviaCodex(Set(pestanyes.map(\.id)), nom: CampSiNo.continua.accio(valor)) { $0.continua = valor }
+    }
 
     // MARK: - Camps de text
 

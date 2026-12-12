@@ -1325,5 +1325,38 @@
 			<string>%lld pestanyes</string>
 		</dict>
 	</dict>
+	<key>Agent a %lld pestanyes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Agent a %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
+		</dict>
+	</dict>
+	<!-- Pestanyes de Codex: el menú de la icona (1.1.6) -->
+	<key>%lld sessions de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sessió de Codex</string>
+			<key>other</key>
+			<string>%lld sessions de Codex</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

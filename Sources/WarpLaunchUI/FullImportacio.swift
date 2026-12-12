@@ -196,8 +196,8 @@ public final class FullImportacio {
         let n = importacio.resum.senseClaudeObert
         // El nombre no surt al text: dues frases senceres.
         return n == 1
-            ? t("Queda només terminal. Per obrir-hi Claude, marca «Obre Claude Code en aquesta pestanya» a l'inspector: s'hi obrirà amb aquesta ordre.")
-            : t("Queden només terminal. Per obrir-hi Claude, marca «Obre Claude Code en aquesta pestanya» a l'inspector: s'hi obrirà amb aquesta ordre.")
+            ? t("Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre.")
+            : t("Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre.")
     }
 
     /// «6 pestanyes sortiran a «Per revisar»», o `nil` si no n'hi ha cap.

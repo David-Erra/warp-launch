@@ -15,8 +15,11 @@ public final class EstatSessions {
     public private(set) var bloqueig: String?
     /// L'últim desat ha fallat (es torna a provar al següent canvi). L'estat de la memòria sí que està al dia.
     public private(set) var errorDesar: String?
-    /// Les converses amb un Claude viu, de l'última lectura de Warp.
+    /// Les converses amb un Claude o un Codex viu, de l'última lectura de Warp.
     private var vives: Set<String> = []
+    /// Les carpetes (canòniques) amb un Codex viu del qual no se sap la conversa, de l'última lectura (1.1.6): la més recent
+    /// podria ser la seva, i l'inspector no en proposa cap, com el pla d'obrir.
+    private var carpetesCodexDubtoses: Set<String> = []
 
     /// La carpeta de Warp de cada pane, de l'última lectura amb la foto o de la importació (l'avís de «Per revisar»). Només a la
     /// memòria: el format d'`estat.json` no canvia, i després d'un reinici només queda el que diu `carpetaSessio`.
@@ -27,6 +30,10 @@ public final class EstatSessions {
     /// Les converses recents de cada carpeta, fins a la pròxima lectura de Warp: l'inspector les demana a cada redibuix, i
     /// llegir-les pot trigar 60 ms (05/11/2026). En obrir, el pla les torna a llegir.
     @ObservationIgnored private var recents: [String: [LectorTranscripcions.Recent]] = [:]
+    /// Igual, les de Codex (1.1.6), i si cada conversa de Codex recordada encara és guardada (`LectorCodex.on` recorre tots
+    /// els dies).
+    @ObservationIgnored private var recentsCodex: [String: [LectorTranscripcions.Recent]] = [:]
+    @ObservationIgnored private var guardadesCodex: [String: Bool] = [:]
 
     @ObservationIgnored private let magatzem: MagatzemEstat?
     /// La carpeta de la configuració, si l'app en té.
@@ -66,7 +73,31 @@ public final class EstatSessions {
         estat.conversa(de: pestanya)
     }
 
-    /// La conversa que reprendria la pestanya, per a l'inspector i «Copia l'ordre» (`EstatApp.conversaAReprendre`).
+    /// La conversa que reprendria la pestanya, per a l'inspector i «Copia l'ordre»: la de Claude (`EstatApp.conversaAReprendre`)
+    /// o, en una pestanya de Codex (1.1.6), la de Codex (`conversaCodexAReprendre`).
+    public func conversaAReprendre(_ pestanya: Pestanya, transcripcions: LectorTranscripcions, codex: LectorCodex) -> String? {
+        pestanya.agent == .codex ? conversaCodexAReprendre(pestanya, codex: codex)
+            : conversaAReprendre(pestanya, transcripcions: transcripcions)
+    }
+
+    /// La conversa de Codex que reprendria la pestanya (1.1.6), com la tria el pla d'obrir (`PlaObertura`, decisions 1 i 2 de
+    /// l'autor): la recordada, si encara és guardada; si no, la més recent de la carpeta que no sigui viva ni d'una altra pestanya.
+    /// Cap si la pestanya no continua la conversa, o si a la carpeta hi corre un Codex del qual no se sap la conversa.
+    public func conversaCodexAReprendre(_ pestanya: Pestanya, codex: LectorCodex) -> String? {
+        guard let opcions = pestanya.codex, opcions.continua else { return nil }
+        if let recordada = estat.conversaCodex(de: pestanya.id) {
+            let guardada = guardadesCodex[recordada] ?? (codex.on(sessio: recordada) != nil)
+            guardadesCodex[recordada] = guardada
+            if guardada { return recordada }
+        }
+        let carpeta = Rutes.canonica(pestanya.carpeta)
+        guard !carpetesCodexDubtoses.contains(carpeta) else { return nil }
+        let llista = recentsCodex[carpeta] ?? codex.recents(carpeta: carpeta)
+        recentsCodex[carpeta] = llista
+        return llista.first { !vives.contains($0.id) && !estat.recordadaPerUnaAltraCodex($0.id, pestanya: pestanya.id) }?.id
+    }
+
+    /// La conversa de Claude que reprendria la pestanya (`EstatApp.conversaAReprendre`).
     public func conversaAReprendre(_ pestanya: Pestanya, transcripcions: LectorTranscripcions) -> String? {
         let carpeta = Rutes.canonica(pestanya.carpeta)
         let llista = recents[carpeta] ?? transcripcions.recents(carpeta: carpeta)
@@ -77,7 +108,10 @@ public final class EstatSessions {
     /// Posa al dia els lligams amb una lectura de Warp.
     public func actualitza(amb lectura: LecturaWarp, configuracio: Configuracio) {
         if vives != lectura.conversesVives { vives = lectura.conversesVives }
+        if carpetesCodexDubtoses != lectura.carpetesCodexDubtoses { carpetesCodexDubtoses = lectura.carpetesCodexDubtoses }
         recents = [:]
+        recentsCodex = [:]
+        guardadesCodex = [:]
         // Les lectures de cada minut no porten les finestres: la foto es queda fins a la pròxima.
         let foto = Self.carpetesDeWarp(lectura, abans: carpetesWarp)
         let fotoNova = foto != carpetesWarp

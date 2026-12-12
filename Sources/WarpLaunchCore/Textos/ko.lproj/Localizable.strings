@@ -809,3 +809,17 @@
 "a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "폴더에서 Codex가 열려 있지만 대화를 알 수 없음: 새 대화를 시작합니다";
 "%lld amb Codex (%@)" = "Codex 사용 %lld개(%@)";
 "Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@에서 Codex가 아직 시작되지 않았습니다: Warp에서 확인하십시오.";
+
+/* Pestanyes de Codex: l'inspector («Obre-hi»), els menús, els resums i els fulls (1.1.6) */
+"Obre-hi" = "열 항목";
+"Agent" = "에이전트";
+"Sempre sense permisos ni sandbox" = "항상 권한 확인과 샌드박스 없음";
+"Codex s'obre amb --dangerously-bypass-approvals-and-sandbox: no demana permís per a res i no té sandbox." = "Codex는 --dangerously-bypass-approvals-and-sandbox로 열립니다: 어떤 권한도 묻지 않고 샌드박스도 없습니다.";
+"Només terminal: no s'hi obre cap agent." = "터미널만: 이 탭에서는 에이전트를 열지 않습니다.";
+"Obre-hi Claude Code" = "Claude Code 열기";
+"Obre-hi Codex" = "Codex 열기";
+"Obre-hi només el terminal" = "터미널만 열기";
+"%lld amb Codex" = "Codex 사용 %lld개";
+"Llegint Warp i les sessions de Claude i de Codex…" = "Warp와 Claude, Codex 세션을 읽는 중…";
+"Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "터미널만 사용합니다. 이 탭에서 Claude를 열려면 인스펙터의 ‘열 항목’에서 ‘Claude Code’를 선택하십시오: 이 명령으로 열립니다.";
+"Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "터미널만 사용합니다. 이 탭들에서 Claude를 열려면 인스펙터의 ‘열 항목’에서 ‘Claude Code’를 선택하십시오: 이 명령으로 열립니다.";

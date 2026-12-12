@@ -1500,5 +1500,42 @@
 			<string>%lld pannelli</string>
 		</dict>
 	</dict>
+	<key>Agent a %lld pestanyes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Agente in %#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pannello</string>
+			<key>many</key>
+			<string>%lld pannelli</string>
+			<key>other</key>
+			<string>%lld pannelli</string>
+		</dict>
+	</dict>
+	<!-- Pestanyes de Codex: el menú de la icona (1.1.6) -->
+	<key>%lld sessions de Codex</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@s@</string>
+		<key>s</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld sessione di Codex</string>
+			<key>many</key>
+			<string>%lld sessioni di Codex</string>
+			<key>other</key>
+			<string>%lld sessioni di Codex</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

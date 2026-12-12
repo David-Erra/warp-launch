@@ -48,7 +48,7 @@ struct FullObertura: View {
             Section(t("Obre «\(nom)» a Warp")) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(t("Llegint Warp i les sessions de Claude…"))
+                    Text(t("Llegint Warp i les sessions de Claude i de Codex…"))
                 }
             }
         case let .noEsPot(motiu):
@@ -67,7 +67,7 @@ struct FullObertura: View {
             Section(t("Obre-ho tot a Warp")) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(t("Llegint Warp i les sessions de Claude…"))
+                    Text(t("Llegint Warp i les sessions de Claude i de Codex…"))
                 }
             }
         case let .confirmantTot(proposta):

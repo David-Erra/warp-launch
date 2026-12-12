@@ -208,7 +208,7 @@ final class Aplicacio {
         idioma = ServeiIdioma.entorn.map { SelectorIdioma(entorn: $0) }
         let desinstallacio = Desinstallacio(consentiment: consentiment, arrencada: arrencada, surt: { NSApp.terminate(nil) })
         self.desinstallacio = desinstallacio
-        editor.conversaDe = { sessions.conversaAReprendre($0, transcripcions: transcripcions) }
+        editor.conversaDe = { sessions.conversaAReprendre($0, transcripcions: transcripcions, codex: lector.lectorCodex) }
         editor.enImportar = { sessions.vincula($0.vincles) }
         editor.avisCarpetaDeClaude = { sessions.avisCarpeta($0, inici: $1, carpetaExisteix: $2) }
         sessions.enCanviar = { editor.refrescaAvisos() }

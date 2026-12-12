@@ -19,14 +19,16 @@ Una sola finestra d'editor (`Window` amb id `editor`): `NavigationSplitView` amb
     amb una carpeta que ja no existeix.
   - «Finestres»: una fila per finestra de Warp (`macwindow` i el nombre de pestanyes).
 - **Llista de pestanyes** (selecció múltiple). Cada fila: el nom, i a sota la carpeta abreujada o l'avís més greu.
-  A la dreta, un resum: «Opus · Molt alt · Ultracode», o «Només terminal».
+  A la dreta, un resum: «Opus · Molt alt · Ultracode», «Codex» (1.1.6) o «Només terminal».
 - **Inspector** (`Form` agrupat):
   - **Pestanya:** nom i carpeta (amb «Tria…»).
-  - **Claude Code:** «Obre Claude Code en aquesta pestanya» (si està apagat, la resta queda desactivada), model,
-    esforç, ultracode, continua la conversa, nom fix de la sessió, salta els permisos i mode de permisos.
-    Les opcions que l'editor no entén surten en només lectura.
-  - **Ordre:** la línia de comanda que s'executarà, seleccionable, amb «Copia l'ordre».
-  - Amb diverses pestanyes seleccionades, només el bloc Claude, amb «Valors diversos».
+  - **Agent** (1.1.6; abans, «Claude Code» amb la casella «Obre Claude Code en aquesta pestanya»): el desplegable «Obre-hi»
+    (Claude Code, Codex o Només terminal) i, a sota, el bloc de l'agent triat. **Claude:** model, esforç, ultracode, continua
+    la conversa, nom fix de la sessió, salta els permisos i mode de permisos; les opcions que l'editor no entén surten en només
+    lectura. **Codex:** continua la conversa, quina reprendria i una fila fixa, «Sempre sense permisos ni sandbox».
+  - **Ordre:** la línia de comanda que s'executarà (la de Claude o la de Codex), seleccionable, amb «Copia l'ordre».
+  - Amb diverses pestanyes seleccionades, «Obre-hi» amb «Valors diversos» i, si no n'hi ha cap de Codex, el bloc de Claude; si
+    totes són de Codex, el de Codex; amb una barreja amb Codex, només el desplegable.
   - Sense cap pestanya seleccionada, la finestra: nom, xifres i «Obre a Warp…» (desactivat fins a la fase 3).
 - **Títol:** el nom de la finestra seleccionada. **Subtítol:** «12 pestanyes · 8 amb Claude · 2 avisos».
 - **Estats buits** (`ContentUnavailableView`):
@@ -518,6 +520,27 @@ Sense provar de debò (regla 1): la prova L1 amb una pestanya de Codex és l'úl
   Codex» i «Codex encara no ha arrencat a …». Un terminal nou amb Codex no és el shell de cap pestanya de terminal.
 - **Les xifres:** `ambCodex` i `reprenenCodex`, a part; `memoriaGB` no compta Codex (no s'ha mesurat), i l'avís de moltes
   sessions tampoc. La confiança i `--fork-session` són només de Claude.
+
+### L'agent de cada pestanya a l'editor (1.1.6)
+
+Només proves i codi llegit: no s'ha vist a l'app. Proves: `EditorCodexTests`, `ResumTests`, `AmpladesTests`, `PseudollenguaTests` i
+`DisposicioEditorTests.lInspectorDeCodexNoBuidaLEditor`.
+
+- **«Obre-hi»**, a l'inspector, al menú Pestanya i al menú contextual de la llista (submenú, en lloc de «Activa Claude» i
+  «Desactiva Claude»): Claude Code, Codex o Només terminal, a totes les triades en un sol pas de Desfés («Desfés Obre-hi
+  Codex»). Passar a Codex desactiva Claude però en conserva les opcions (`Pestanya.posaAgent`): en tornar a Claude, hi són.
+  Mai totes dues actives: activar Claude per qualsevol camí (el model antic `posa(.activat, true)`, «Activa Claude») treu Codex.
+  Canviar les opcions de Claude d'una pestanya de Codex no la passa a Claude.
+- **El bloc de Codex:** «Continua la conversa» (D23, c), la conversa que reprendria (`EstatSessions.conversaCodexAReprendre`,
+  la mateixa tria que el pla d'obrir, amb les converses guardades a la memòria fins a la lectura següent) i la fila fixa dels
+  permisos (decisió 3). Ni model, ni esforç, ni «Altres opcions».
+- **Els resums:** «Codex» a la fila; « · N amb Codex» a `Finestra.resum` (la barra lateral, el subtítol, el menú de la icona i el
+  full d'importar) i « · N sessions de Codex» al menú de la icona (`ResumWarp`, els Codex de dins de Warp, pels processos), només
+  si n'hi ha cap: sense Codex, els textos d'abans.
+- **La plantilla** continua sent només de Claude (D23, d). Els fulls d'obrir i de lligar diuen «Llegint Warp i les sessions de
+  Claude i de Codex…», i la nota del full d'importar ja no cita la casella: «tria «Claude Code» a «Obre-hi»».
+- **Textos:** 12 claus i 2 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar). «Codex» i «Claude Code» no
+  es tradueixen.
 
 ### Desar
 

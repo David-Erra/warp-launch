@@ -159,12 +159,22 @@ extension Editor {
     /// Pestanya › Mou a ▸: hi ha pestanyes triades.
     public var potMoureTriades: Bool { ordresActives && !pestanyes.isEmpty }
 
-    public var potActivarClaude: Bool { ordresActives && pestanyes.contains { !$0.claude.activat } }
-    public var potDesactivarClaude: Bool { ordresActives && pestanyes.contains(where: \.claude.activat) }
+    public var potActivarClaude: Bool { ordresActives && pestanyes.contains { $0.agent != .claude } }
+    public var potDesactivarClaude: Bool { ordresActives && pestanyes.contains { $0.agent == .claude } }
 
     public func activaClaudeTriades(_ activat: Bool) {
         guard activat ? potActivarClaude : potDesactivarClaude else { return }
         activaClaude(Set(pestanyes.map(\.id)), activat)
+    }
+
+    /// Pestanya › Obre-hi ▸ (1.1.6): alguna de les triades no té aquest agent.
+    public func potPosarAgent(_ agent: Pestanya.Agent?) -> Bool {
+        ordresActives && pestanyes.contains { $0.agent != agent }
+    }
+
+    public func posaAgentTriades(_ agent: Pestanya.Agent?) {
+        guard potPosarAgent(agent) else { return }
+        posaAgent(Set(pestanyes.map(\.id)), agent)
     }
 
     /// Edició › Elimina (⌫) a la llista: hi ha pestanyes triades.

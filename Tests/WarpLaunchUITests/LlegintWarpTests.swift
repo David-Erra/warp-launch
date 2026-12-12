@@ -60,7 +60,7 @@ private func casLlegint(_ codi: String) throws -> String {
         #expect(try codi("FullImportacio.swift").contains("public var demanaGest: Bool { warp.demanaGest }"))
         // El full de lligar: `Lligam` no té l'estat de Warp, i el full el rep de l'editor.
         #expect(try casLlegint(lligar).contains(
-            #"LlegintWarp(titol: t("Llegint Warp i les sessions de Claude…"), demanaGest: warp.demanaGest)"#))
+            #"LlegintWarp(titol: t("Llegint Warp i les sessions de Claude i de Codex…"), demanaGest: warp.demanaGest)"#))
         #expect(lligar.contains("    let warp: EstatWarp\n"))
         #expect(editor.contains("FullLligam(lligam: lligam, warp: warp, inici: inici)"))
         // El bàner de progrés, amb la llista i sense: sempre amb el que diu l'estat de Warp.

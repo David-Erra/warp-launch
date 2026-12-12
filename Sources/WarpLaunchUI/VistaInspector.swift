@@ -3,8 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WarpLaunchCore
 
-/// L'inspector (docs/disseny.md, «Disposició»): la pestanya triada (nom, carpeta, Claude Code i l'ordre), el bloc de
-/// Claude de diverses pestanyes amb «Valors diversos», o la finestra si no hi ha cap pestanya triada. Cada canvi es
+/// L'inspector (docs/disseny.md, «Disposició»): la pestanya triada (nom, carpeta, l'agent i l'ordre), l'agent de diverses
+/// pestanyes amb «Valors diversos», o la finestra si no hi ha cap pestanya triada. Cada canvi es
 /// desa sol i es desfà amb ⌘Z. No obre res de Warp ni de Claude.
 struct VistaInspector: View {
     @Bindable var editor: Editor
@@ -23,9 +23,16 @@ struct VistaInspector: View {
             case let .pestanyes(pestanyes):
                 Form {
                     Section {
-                        BlocClaude(editor: editor, unaSola: nil)
+                        TriaAgent(editor: editor)
+                        // El bloc de l'agent, només si no n'hi ha cap de Codex (el de Claude, com abans, també amb les de
+                        // terminal) o si totes en són (1.1.6). Amb una barreja amb Codex, només el desplegable.
+                        if editor.totesDeCodex {
+                            BlocCodex(editor: editor, unaSola: nil)
+                        } else if !editor.algunaDeCodex {
+                            BlocClaude(editor: editor, unaSola: nil)
+                        }
                     } header: {
-                        Text(t("Claude Code a \(pestanyes.count) pestanyes"))
+                        Text(t("Agent a \(pestanyes.count) pestanyes"))
                     } footer: {
                         Text(t("Cada canvi s'aplica a totes."))
                             .foregroundStyle(.secondary)
@@ -127,16 +134,21 @@ private struct InspectorPestanya: View {
                     FilaAvis(avis: avis)
                 }
             }
-            // Un nom propi: no es tradueix.
+            // L'agent (1.1.6): el desplegable «Obre-hi» i, a sota, el bloc de Claude o el de Codex.
             Section {
-                BlocClaude(editor: editor, unaSola: pestanya)
+                TriaAgent(editor: editor)
+                switch pestanya.agent {
+                case .claude: BlocClaude(editor: editor, unaSola: pestanya)
+                case .codex: BlocCodex(editor: editor, unaSola: pestanya)
+                case nil: EmptyView()
+                }
                 ForEach(Array(avisos.claude.enumerated()), id: \.offset) { _, avis in
                     FilaAvis(avis: avis)
                 }
             } header: {
-                Text(verbatim: "Claude Code")
+                Text(t("Agent"))
             }
-            let nomesLectura = pestanya.claude.opcionsNomesLectura
+            let nomesLectura = pestanya.agent == .claude ? pestanya.claude.opcionsNomesLectura : []
             if !nomesLectura.isEmpty {
                 Section {
                     ForEach(nomesLectura, id: \.nom) { opcio in
@@ -154,7 +166,7 @@ private struct InspectorPestanya: View {
                 }
             }
             Section(t("Ordre")) {
-                BlocOrdre(claude: pestanya.claude, repren: editor.conversaDe(pestanya))
+                BlocOrdre(pestanya: pestanya, repren: editor.conversaDe(pestanya))
             }
         }
         .formStyle(.grouped)
@@ -169,19 +181,60 @@ private struct InspectorPestanya: View {
     }
 }
 
+// MARK: - Agent
+
+/// «Obre-hi» (1.1.6): Claude Code, Codex o només terminal, a la pestanya o a les triades, amb «Valors diversos». Substitueix
+/// la casella «Obre Claude Code en aquesta pestanya».
+private struct TriaAgent: View {
+    let editor: Editor
+
+    var body: some View {
+        Picker(t("Obre-hi"), selection: Binding { editor.triaAgent } set: { editor.posaAgent($0) }) {
+            ForEach(editor.opcionsAgent) { opcio in
+                Text(opcio.text).tag(opcio.tria)
+            }
+        }
+    }
+}
+
+// MARK: - Codex
+
+/// Les opcions de Codex d'una pestanya (`unaSola`) o de les triades (`nil`): només «Continua la conversa» i, d'una sola, quina
+/// conversa reprendria. Els permisos no són cap opció: sempre sense permisos ni sandbox (decisió 3 de l'autor, 12/12/2026).
+private struct BlocCodex: View {
+    let editor: Editor
+    let unaSola: Pestanya?
+
+    var body: some View {
+        Toggle(t("Continua la conversa"), sources: fonts, isOn: \.self)
+            .toggleStyle(.checkbox)
+            .help(t("En obrir-la, la pestanya reprèn la conversa més recent de la seva carpeta en lloc de començar-ne una de nova"))
+        if let pestanya = unaSola, pestanya.codex?.continua == true {
+            LabeledContent(t("Conversa"), value: BlocClaude.conversa(editor.conversaDe(pestanya)))
+                .help(t("La conversa més recent de la seva carpeta. Si no n'hi ha cap, se'n començarà una de nova"))
+        }
+        // Dins del `Form`, el text es parteix sol: sense fixar-ne l'alçada (`capVistaDeLesColumnesFixaLAlcada`).
+        Label(t("Sempre sense permisos ni sandbox"), systemImage: "lock.open")
+            .help(t("Codex s'obre amb --dangerously-bypass-approvals-and-sandbox: no demana permís per a res i no té sandbox."))
+    }
+
+    /// Una casella per pestanya de Codex triada: amb valors diferents, el control es mostra mixt.
+    private var fonts: [Binding<Bool>] {
+        editor.pestanyes.compactMap { pestanya in
+            pestanya.codex.map { codex in Binding { codex.continua } set: { editor.posaContinuaCodex($0) } }
+        }
+    }
+}
+
 // MARK: - Claude Code
 
 /// Els camps de Claude d'una pestanya (`unaSola`) o de les triades (`nil`, sense el nom fix: dues sessions amb el
-/// mateix nom es confondrien). Amb Claude apagat a totes, la resta queda desactivada.
+/// mateix nom es confondrien). Amb Claude apagat a totes, queden desactivats. Si s'obre Claude, ho diu «Obre-hi» (`TriaAgent`).
 private struct BlocClaude: View {
     let editor: Editor
     let unaSola: Pestanya?
 
     var body: some View {
-        Toggle(unaSola == nil ? t("Obre Claude Code") : t("Obre Claude Code en aquesta pestanya"),
-               sources: fonts(.activat), isOn: \.self)
-            // Caselles i no interruptors: només una casella mostra el guió de «Valors diversos» (NSSwitch no en té).
-            .toggleStyle(.checkbox)
         Group {
             tria(.model, t("Model"))
             tria(.esforc, t("Esforç"))
@@ -239,16 +292,30 @@ private struct BlocClaude: View {
     }
 }
 
-/// L'ordre que s'escriurà a la pestanya, seleccionable, amb «Copia l'ordre». També a la Configuració (la plantilla).
+/// L'ordre que s'escriurà a la pestanya, seleccionable, amb «Copia l'ordre»: la de Claude o la de Codex (1.1.6). També a la
+/// Configuració (la plantilla, només de Claude).
 struct BlocOrdre: View {
-    let claude: ClaudePestanya
-    /// La conversa que reprendria (D7), si se sap; si no, l'ordre en comença una de nova.
-    var repren: String? = nil
+    let ordre: Result<String?, OrdreClaude.ErrorOrdre>
+    /// Si l'agent és Claude: llavors, sense ordre, diu que no s'hi obre Claude (la plantilla).
+    let nomesClaude: Bool
+
+    /// La plantilla, o les opcions de Claude d'una pestanya. `repren`: la conversa que reprendria (D7), si se sap; si no,
+    /// l'ordre en comença una de nova.
+    init(claude: ClaudePestanya, repren: String? = nil) {
+        ordre = OrdreClaude.text(de: claude, repren: repren)
+        nomesClaude = true
+    }
+
+    /// L'ordre de l'agent de la pestanya (Claude, Codex o cap).
+    init(pestanya: Pestanya, repren: String?) {
+        ordre = OrdreCodex.text(de: pestanya, repren: repren)
+        nomesClaude = false
+    }
 
     var body: some View {
-        switch OrdreClaude.text(de: claude, repren: repren) {
+        switch ordre {
         case .success(nil):
-            Text(t("Només terminal: no s'hi obre Claude."))
+            Text(nomesClaude ? t("Només terminal: no s'hi obre Claude.") : t("Només terminal: no s'hi obre cap agent."))
                 .foregroundStyle(.secondary)
         case let .success(ordre?):
             Text(ordre)

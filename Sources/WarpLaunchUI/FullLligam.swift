@@ -42,7 +42,7 @@ struct FullLligam: View {
             Section(t("Lliga amb Warp")) {
                 // 1.0.8: a sota, quan toca (`EstatWarp.demanaGest`), el gest que fa desar Warp, com al bàner de progrés de
                 // l'editor: el full fa el mateix refresc. Cada línia, sencera en les 10 llengües (`AmpladesTests`).
-                LlegintWarp(titol: t("Llegint Warp i les sessions de Claude…"), demanaGest: warp.demanaGest)
+                LlegintWarp(titol: t("Llegint Warp i les sessions de Claude i de Codex…"), demanaGest: warp.demanaGest)
             }
         case let .error(motiu):
             Section(t("No es pot lligar amb Warp")) {

@@ -113,10 +113,15 @@ public struct OrdresEditor: Commands {
             }
             .disabled(editor?.potMoureTriades != true)
             Divider()
-            Button(t("Activa Claude")) { editor?.activaClaudeTriades(true) }
-                .disabled(editor?.potActivarClaude != true)
-            Button(t("Desactiva Claude")) { editor?.activaClaudeTriades(false) }
-                .disabled(editor?.potDesactivarClaude != true)
+            // 1.1.6: «Obre-hi ▸ Claude Code · Codex · Només terminal», com el desplegable de l'inspector (abans, «Activa Claude»
+            // i «Desactiva Claude»). Cada un, desactivat si totes les triades ja el tenen.
+            Menu(t("Obre-hi")) {
+                ForEach(MenuAgent.agents, id: \.self) { agent in
+                    Button(Pestanya.nom(agent)) { editor?.posaAgentTriades(agent) }
+                        .disabled(editor?.potPosarAgent(agent) != true)
+                }
+            }
+            .disabled(editor?.potMoureTriades != true)
             Divider()
             let ordres = editor?.ordresSeleccionades ?? ""
             Button((editor?.pestanyes.count ?? 0) > 1 ? t("Copia les ordres") : t("Copia l'ordre")) {
@@ -137,4 +142,9 @@ public struct OrdresEditor: Commands {
             .disabled(editor?.estat != .oberta)
         }
     }
+}
+
+/// Les opcions del menú «Obre-hi» (1.1.6), en l'ordre del desplegable de l'inspector. `nil`: només terminal.
+enum MenuAgent {
+    static let agents: [Pestanya.Agent?] = [.claude, .codex, nil]
 }

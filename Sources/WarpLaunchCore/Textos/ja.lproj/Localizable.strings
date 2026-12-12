@@ -809,3 +809,17 @@
 "a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "フォルダでCodexが開いていて、その会話が分かりません：新しい会話を始めます";
 "%lld amb Codex (%@)" = "Codexあり%lld個（%@）";
 "Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@でCodexがまだ起動していません：Warpで確認してください。";
+
+/* Pestanyes de Codex: l'inspector («Obre-hi»), els menús, els resums i els fulls (1.1.6) */
+"Obre-hi" = "開くもの";
+"Agent" = "エージェント";
+"Sempre sense permisos ni sandbox" = "常に権限確認とサンドボックスなし";
+"Codex s'obre amb --dangerously-bypass-approvals-and-sandbox: no demana permís per a res i no té sandbox." = "Codexは--dangerously-bypass-approvals-and-sandboxで開きます：何も許可を求めず、サンドボックスもありません。";
+"Només terminal: no s'hi obre cap agent." = "ターミナルのみ：エージェントは開きません。";
+"Obre-hi Claude Code" = "Claude Codeを開く";
+"Obre-hi Codex" = "Codexを開く";
+"Obre-hi només el terminal" = "ターミナルのみにする";
+"%lld amb Codex" = "Codexあり%lld個";
+"Llegint Warp i les sessions de Claude i de Codex…" = "WarpとClaude、Codexのセッションを読み取っています…";
+"Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "“ターミナルのみ”のままです。Claudeを開くには、インスペクタの“開くもの”で“Claude Code”を選択してください：このコマンドで開きます。";
+"Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "どれも“ターミナルのみ”のままです。Claudeを開くには、インスペクタの“開くもの”で“Claude Code”を選択してください：このコマンドで開きます。";

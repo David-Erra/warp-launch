@@ -152,8 +152,8 @@ public final class Editor {
     /// Edició › Desfés (⌘Z) i els camps de text; no es perd en amagar l'editor, perquè la finestra només s'amaga.
     /// Fins llavors (i a les proves) és un de propi.
     @ObservationIgnored public private(set) var undoManager: UndoManager
-    /// La conversa que reprendria cada pestanya, per a l'ordre que es mostra i es copia (D15). L'app hi posa la
-    /// d'`EstatSessions`; sense, cap (l'ordre en comença una de nova).
+    /// La conversa que reprendria cada pestanya, per a l'ordre que es mostra i es copia (D15): la de Claude o, en una pestanya
+    /// de Codex, la de Codex (1.1.6). L'app hi posa la d'`EstatSessions`; sense, cap (l'ordre en comença una de nova).
     @ObservationIgnored public var conversaDe: @MainActor (Pestanya) -> String? = { _ in nil }
     /// Després de crear la configuració o tornar a importar: l'app hi desa els lligams de les pestanyes (`estat.json`).
     @ObservationIgnored public var enImportar: @MainActor (Importacio) -> Void = { _ in }
@@ -333,7 +333,7 @@ public final class Editor {
         perRevisar ? t("Per revisar") : finestra?.nom ?? WarpLaunch.nom
     }
 
-    /// «12 pestanyes · 8 amb Claude · 2 avisos». Si no s'ha pogut desar, ho diu.
+    /// «12 pestanyes · 8 amb Claude · 2 avisos» (amb Codex, «… · 2 amb Codex · 2 avisos»). Si no s'ha pogut desar, ho diu.
     public var subtitol: String {
         if let errorDesat {
             return errorDesat == .modificadaFora ? t("El fitxer ha canviat fora de l'app") : t("No s'ha pogut desar")
@@ -345,7 +345,11 @@ public final class Editor {
         guard let finestra else { return "" }
         let n = finestra.pestanyes.filter { avisPrincipal($0.id) != nil }.count
             + (avisPrincipal(finestra: finestra.id) == nil ? 0 : 1)
-        return n == 0 ? finestra.resum : t("\(finestra.pestanyes.count) pestanyes · \(finestra.ambClaude) amb Claude · \(n) avisos")
+        guard n > 0 else { return finestra.resum }
+        // Amb Codex (1.1.6), el resum de la finestra i els avisos a part; sense, la frase d'abans.
+        return finestra.ambCodex == 0
+            ? t("\(finestra.pestanyes.count) pestanyes · \(finestra.ambClaude) amb Claude · \(n) avisos")
+            : finestra.resum + " · " + t("\(n) avisos")
     }
 
     /// On s'obre el diàleg de «Nova pestanya…»: la carpeta que conté la de l'última pestanya seleccionada (o la de
@@ -1055,9 +1059,43 @@ public final class Editor {
         canvia(t("Canvia la carpeta"), agrupa: Self.clau(agrupa, ids)) { $0.canviaPestanyes(ids) { $0.carpeta = carpeta } }
     }
 
+    /// «Activa Claude» passa la pestanya a Claude, també si era de Codex (`posaAgent`). «Desactiva Claude» només toca les de
+    /// Claude: una de Codex es queda de Codex.
     public func activaClaude(_ ids: Set<Pestanya.ID>, _ activat: Bool) {
         guard potEditar else { return }
-        canvia(activat ? t("Activa Claude") : t("Desactiva Claude")) { $0.canviaPestanyes(ids) { $0.claude.activat = activat } }
+        canvia(activat ? t("Activa Claude") : t("Desactiva Claude")) {
+            $0.canviaPestanyes(ids) { pestanya in
+                if activat { pestanya.posaAgent(.claude) } else { pestanya.claude.activat = false }
+            }
+        }
+    }
+
+    /// L'agent que s'obre a unes pestanyes (1.1.6, «Obre-hi»: Claude Code, Codex o només terminal), en un sol pas de Desfés.
+    /// Si totes ja el tenen, no hi ha cap pas.
+    public func posaAgent(_ ids: Set<Pestanya.ID>, _ agent: Pestanya.Agent?) {
+        guard potEditar else { return }
+        canvia(Self.accioAgent(agent)) { $0.canviaPestanyes(ids) { $0.posaAgent(agent) } }
+    }
+
+    /// El nom del pas de Desfés de «Obre-hi»: «Desfés Obre-hi Codex».
+    public static func accioAgent(_ agent: Pestanya.Agent?) -> String {
+        switch agent {
+        case .claude: t("Obre-hi Claude Code")
+        case .codex: t("Obre-hi Codex")
+        case nil: t("Obre-hi només el terminal")
+        }
+    }
+
+    /// Canvia les opcions de Codex de les pestanyes de Codex d'entre `ids` (l'inspector). Les altres no canvien.
+    public func canviaCodex(_ ids: Set<Pestanya.ID>, nom: String, _ canvi: (inout CodexPestanya) -> Void) {
+        guard potEditar else { return }
+        canvia(nom) {
+            $0.canviaPestanyes(ids) { pestanya in
+                guard var codex = pestanya.codex else { return }
+                canvi(&codex)
+                pestanya.codex = codex
+            }
+        }
     }
 
     /// Canvia les opcions de Claude d'una o de diverses pestanyes (l'inspector).
@@ -1072,6 +1110,9 @@ public final class Editor {
             $0.canviaPestanyes(ids) { pestanya in
                 canvi(&pestanya.claude)
                 pestanya.claude = pestanya.claude.normalitzada()
+                // Claude activat en una pestanya de Codex (la casella antiga, `posa(.activat, true)`): passa a Claude. Totes
+                // dues actives serien un error del format v2.
+                if pestanya.claude.activat { pestanya.codex = nil }
             }
         }
     }
@@ -1099,7 +1140,7 @@ public final class Editor {
     /// Les ordres d'unes pestanyes de la llista (el menú contextual pot ser d'una fila que no és la triada).
     public func ordres(_ ids: Set<Pestanya.ID>) -> String {
         pestanyesVisibles.filter { ids.contains($0.id) }
-            .compactMap { try? OrdreClaude.text(de: $0.claude, repren: conversaDe($0)).get() }
+            .compactMap { try? OrdreCodex.text(de: $0, repren: conversaDe($0)).get() }
             .joined(separator: "\n")
     }
 

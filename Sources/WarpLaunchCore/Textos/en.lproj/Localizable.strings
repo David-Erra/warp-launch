@@ -809,3 +809,17 @@
 "a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "a Codex is open in its folder and its conversation isn't known: it will start a new one";
 "%lld amb Codex (%@)" = "%lld with Codex (%@)";
 "Codex encara no ha arrencat a %@: mira-ho a Warp." = "Codex hasn't started yet in %@: check in Warp.";
+
+/* Pestanyes de Codex: l'inspector («Obre-hi»), els menús, els resums i els fulls (1.1.6) */
+"Obre-hi" = "Open In";
+"Agent" = "Agent";
+"Sempre sense permisos ni sandbox" = "Always without permissions or sandbox";
+"Codex s'obre amb --dangerously-bypass-approvals-and-sandbox: no demana permís per a res i no té sandbox." = "Codex opens with --dangerously-bypass-approvals-and-sandbox: it doesn't ask permission for anything and has no sandbox.";
+"Només terminal: no s'hi obre cap agent." = "Terminal only: no agent opens in it.";
+"Obre-hi Claude Code" = "Open Claude Code in Tab";
+"Obre-hi Codex" = "Open Codex in Tab";
+"Obre-hi només el terminal" = "Open Terminal Only";
+"%lld amb Codex" = "%lld with Codex";
+"Llegint Warp i les sessions de Claude i de Codex…" = "Reading Warp and the Claude and Codex sessions…";
+"Queda només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "It stays terminal only. To open Claude in it, choose “Claude Code” in “Open In” in the inspector: it will open with this command.";
+"Queden només terminal. Per obrir-hi Claude, tria «Claude Code» a «Obre-hi», a l'inspector: s'hi obrirà amb aquesta ordre." = "They stay terminal only. To open Claude in them, choose “Claude Code” in “Open In” in the inspector: it will open with this command.";
