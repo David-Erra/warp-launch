@@ -1001,6 +1001,26 @@ gest de les 13:20, al final, la fa l'autor.
   949. El text alemany de la 1.0.7 (de l'historial), 1.114. No s'ha vist a l'app què en fa macOS quan l'ítem no hi cap a la
   pantalla.
 
+## Codex (12/12/2026, Codex CLI 0.177.3, macOS 27.2)
+
+Comprovat amb la primera pestanya de Codex de l'autor, oberta a Warp aquell dia en un repo de feina, amb `ps`, `lsof`, `codex --help`,
+`codex resume --help` i llegint només l'estructura dels fitxers (no el contingut de les converses). Res no s'ha obert ni executat.
+
+- **El procés:** `codex --yolo`, de nom `codex`, fill directe del shell de la pestanya (`-zsh`), que penja de `stable terminal-server`,
+  com Claude. La carpeta de treball del procés és la de la pestanya. El binari és `~/.local/bin/codex`, un enllaç a
+  `~/.codex/packages/standalone/current/bin/codex`. A més, hi corren processos de Codex que no són de cap pestanya: `codex app-server`
+  (un dimoni, fill de `launchd`) i `codex-code-mode-host`.
+- **Les converses:** un fitxer per conversa a `~/.codex/sessions/AAAA/MM/DD/rollout-<data>-<id>.jsonl`. La primera línia és
+  `session_meta`, amb `payload.id` (un UUID), `payload.cwd` (la carpeta), `payload.timestamp` (UTC), `originator` (`codex-tui`) i
+  `cli_version`. Les línies `turn_context` porten `cwd`, `approval_policy` i `sandbox_policy` (amb `--yolo`: `never` i
+  `danger-full-access`). El procés no té el fitxer obert: la conversa d'una pestanya viva es reconeix per la carpeta i l'hora.
+  L'hora d'inici del procés (16:54:53) i el `timestamp` de la seva conversa (15:54:54Z, 1 s després) coincideixen.
+- **Reprendre:** `codex resume [SESSION_ID]` (un UUID o un nom), `--last` per a la més recent i, sense res, un selector. `codex resume`
+  accepta `--dangerously-bypass-approvals-and-sandbox` i `-C <carpeta>`. `--yolo` no surt a l'ajuda: és un àlies amagat. No s'ha provat
+  de reprendre res.
+- **Altres fitxers:** `~/.codex/history.jsonl` (`session_id`, `ts`, `text`: el que escriu l'usuari) i diverses bases SQLite
+  (`state_5.sqlite`, `thread_history_1.sqlite`…), que Codex escriu en calent: l'app no les llegeix.
+
 ## Swift: expressions regulars i crides de sistema (08/11/2026, Swift 6.4.2)
 
 - **`\b` a les `Regex` de Swift** fa servir per defecte el límit de paraula d'Unicode (UAX #29), on un punt entre dues lletres no
