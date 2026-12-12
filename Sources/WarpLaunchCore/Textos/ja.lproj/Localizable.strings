@@ -264,6 +264,8 @@
 "%@: id repetit; se n'ha posat un de nou" = "%@：IDが重複しています。新しいIDを設定しました";
 "falta la plantilla; es fan servir valors segurs (sense saltar permisos)" = "テンプレートがありません。安全な値（権限をスキップしない）を使います";
 "%@: la carpeta ha de ser una ruta absoluta (que comenci per / o ~/)" = "%@：フォルダは絶対パス（/または~/で始まる）でなければなりません";
+"el fitxer és de la versió 1, però té pestanyes de Codex: es desarà com a versió 2" = "このファイルはバージョン1ですが、Codexのタブがあります。バージョン2として保存されます";
+"Claude i Codex no poden ser actius alhora a la mateixa pestanya" = "同じタブでClaudeとCodexを同時に有効にすることはできません";
 "el fitxer ha de ser text UTF-8" = "ファイルはUTF-8テキストでなければなりません";
 "ha de ser un objecte JSON" = "JSONオブジェクトでなければなりません";
 "clau «%@» repetida" = "キー“%@”が重複しています";

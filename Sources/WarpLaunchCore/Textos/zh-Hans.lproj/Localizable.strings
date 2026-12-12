@@ -264,6 +264,8 @@
 "%@: id repetit; se n'ha posat un de nou" = "%@：ID重复；已设置新ID";
 "falta la plantilla; es fan servir valors segurs (sense saltar permisos)" = "缺少模板；使用安全值（不跳过权限）";
 "%@: la carpeta ha de ser una ruta absoluta (que comenci per / o ~/)" = "%@：文件夹必须是绝对路径（以/或~/开头）";
+"el fitxer és de la versió 1, però té pestanyes de Codex: es desarà com a versió 2" = "该文件为版本 1，但包含 Codex 标签页：将保存为版本 2";
+"Claude i Codex no poden ser actius alhora a la mateixa pestanya" = "同一标签页中不能同时启用 Claude 和 Codex";
 "el fitxer ha de ser text UTF-8" = "文件必须是UTF-8文本";
 "ha de ser un objecte JSON" = "必须是JSON对象";
 "clau «%@» repetida" = "键“%@”重复";

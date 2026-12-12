@@ -264,6 +264,8 @@
 "%@: id repetit; se n'ha posat un de nou" = "%@: 중복된 id. 새 id를 설정했습니다";
 "falta la plantilla; es fan servir valors segurs (sense saltar permisos)" = "템플릿이 없습니다. 안전한 값을 사용합니다(권한 건너뛰기 없음)";
 "%@: la carpeta ha de ser una ruta absoluta (que comenci per / o ~/)" = "%@: 폴더는 절대 경로여야 합니다(/ 또는 ~/로 시작)";
+"el fitxer és de la versió 1, però té pestanyes de Codex: es desarà com a versió 2" = "이 파일은 버전 1이지만 Codex 탭이 있습니다. 버전 2로 저장됩니다";
+"Claude i Codex no poden ser actius alhora a la mateixa pestanya" = "같은 탭에서 Claude와 Codex를 동시에 켤 수 없습니다";
 "el fitxer ha de ser text UTF-8" = "파일은 UTF-8 텍스트여야 합니다";
 "ha de ser un objecte JSON" = "JSON 객체여야 합니다";
 "clau «%@» repetida" = "중복된 키 ‘%@’";

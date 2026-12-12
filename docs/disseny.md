@@ -441,6 +441,38 @@ no hi ha ordre, o Claude s'aturaria). El CLI en mostra els avisos i els errors.
 - Una `versio` més nova que la de l'app: l'editor obre en només lectura. Tot canvi de format puja la versió,
   porta una migració que no perd dades, i necessita l'OK d'en David (regla 11).
 
+### Format v2: pestanyes de Codex (1.1.1)
+
+La decisió 4 de l'autor (12/12/2026, `docs/especificacio.md`): **la versió 2 només quan hi ha alguna pestanya de Codex.**
+
+- **Què hi afegeix:** un bloc `codex` a la pestanya, que vol dir que és de Codex. Només té `continua` (reprendre la
+  conversa, decisió 1; absent, `true`): sense opcions de permisos, perquè Codex s'obre sempre sense permisos ni sandbox
+  (decisió 3). Res més no canvia: ni la finestra, ni la plantilla (que continua sent de Claude: una pestanya nova no pot
+  començar amb Codex, D23 d), ni el bloc `claude`.
+- **La pestanya de Codex conserva el bloc `claude`, desactivat** (`"activat" : false`), perquè les opcions de Claude no es
+  perdin si torna a Claude. Un bloc `codex` amb Claude actiu (o amb un bloc `claude` sense `activat`, que vol dir `true`) és
+  un error: «Claude i Codex no poden ser actius alhora a la mateixa pestanya». Sense bloc `claude`, la pestanya de Codex no
+  avisa que queda com a només terminal.
+- **La versió que s'escriu** és `Configuracio.versioNecessaria`: la 2 si alguna pestanya té `codex`, i la 1 si no.
+  `Configuracio.versioActual` (2) és la més alta que llegeix l'app. Sense Codex, els bytes són exactament els de la 1.0.8;
+  en treure l'última pestanya de Codex, el fitxer torna a la versió 1.
+- **Llegir:** la 1 i la 2 es descodifiquen igual (la migració de la 1 a la 2 és la identitat); la 3 o més, «cal una versió
+  més nova». Un fitxer amb `versio: 1` i blocs `codex` (només si algú l'ha editat a mà) es llegeix amb un avís («el fitxer
+  és de la versió 1, però té pestanyes de Codex: es desarà com a versió 2») i, com que no és canònic, en desar se'n fa la
+  còpia `fora`. Una clau desconeguda dins de `codex` avisa com les altres.
+- **Una còpia antiga (1.0.8 o anterior) davant d'un fitxer v2** diu que és d'una versió més nova, l'editor obre en només
+  lectura, i ni l'app ni el CLI no l'escriuen (regla 11); tampoc no posa al dia `estat.json`. Copiar i enganxar o
+  arrossegar pestanyes de Codex fa servir el mateix JSON, amb la versió 2: una còpia antiga no les sap enganxar.
+- Proves: `ConfiguracioTests` (els bytes sense Codex, el v2 exacte, tornar a la 1, l'error, el v1 amb `codex`, la 3
+  refusada i `Lector108`, una còpia de la comprovació de la versió de la 1.0.8, que refusa el v2) i `MagatzemTests`.
+
+```json
+{ "carpeta" : "/Users/prova/GitHub/repo",
+  "claude" : { "activat" : false, "continua" : true, "saltaPermisos" : false, "ultracode" : false },
+  "codex" : { "continua" : true },
+  "id" : "…", "titol" : "repo" }
+```
+
 ### Desar
 
 - Desat automàtic 1 s després de l'últim canvi, i a l'instant en amagar l'editor o sortir.

@@ -264,6 +264,8 @@
 "%@: id repetit; se n'ha posat un de nou" = "%@: id repetido; foi atribuído um novo";
 "falta la plantilla; es fan servir valors segurs (sense saltar permisos)" = "falta o modelo; são usados valores seguros (sem pular permissões)";
 "%@: la carpeta ha de ser una ruta absoluta (que comenci per / o ~/)" = "%@: a pasta deve ser um caminho absoluto (que comece com / ou ~/)";
+"el fitxer és de la versió 1, però té pestanyes de Codex: es desarà com a versió 2" = "o arquivo é da versão 1, mas tem abas do Codex: será salvo como versão 2";
+"Claude i Codex no poden ser actius alhora a la mateixa pestanya" = "Claude e Codex não podem estar ativos ao mesmo tempo na mesma aba";
 "el fitxer ha de ser text UTF-8" = "o arquivo deve ser texto UTF-8";
 "ha de ser un objecte JSON" = "deve ser um objeto JSON";
 "clau «%@» repetida" = "chave “%@” repetida";

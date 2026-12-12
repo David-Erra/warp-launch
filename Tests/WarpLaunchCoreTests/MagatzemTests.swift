@@ -135,6 +135,37 @@ private func contingut(_ carpeta: URL) -> [String] {
         #expect(try Data(contentsOf: m.fitxer) == malmes)
     }
 
+    /// Una versió del format més nova que l'app (la 3, com la 2 per a la 1.0.8): no es carrega i no s'hi escriu res.
+    @Test func unFitxerDUnaVersioMesNovaNoEsCarregaINoEsToca() throws {
+        let tmp = try CarpetaTemporal()
+        let m = magatzem(tmp)
+        try FileManager.default.createDirectory(at: m.carpeta, withIntermediateDirectories: true)
+        let nou = Data("{\"versio\": 3, \"plantilla\": {}, \"finestres\": []}\n".utf8)
+        try nou.write(to: m.fitxer)
+        #expect(throws: ErrorMagatzem.format(.versioMesNova(3))) { try m.carrega() }
+        #expect(throws: ErrorMagatzem.modificadaFora) { try m.desa(configuracio(), sobre: nil) }
+        #expect(try Data(contentsOf: m.fitxer) == nou)
+        #expect(contingut(m.carpeta) == [MagatzemConfiguracio.nomFitxer])
+    }
+
+    /// Una pestanya de Codex es desa amb la versió 2; en treure-la, el fitxer torna a la 1.
+    @Test func ambCodexEsDesaLaVersio2ISenseLa1() throws {
+        let tmp = try CarpetaTemporal()
+        let m = magatzem(tmp)
+        var c = configuracio()
+        c.finestres[0].pestanyes.append(Pestanya(id: uuid(3), titol: "Repo", carpeta: "/Users/prova/GitHub/repo",
+                                                 claude: .nomesTerminal, codex: CodexPestanya()))
+        var empremta = try m.desa(c, sobre: nil)
+        #expect(String(decoding: empremta, as: UTF8.self).hasSuffix("  \"versio\" : 2\n}\n"))
+        let carregada = try #require(try m.carrega())
+        #expect(carregada.configuracio.finestres[0].pestanyes[1].codex == CodexPestanya())
+        #expect(carregada.avisos.isEmpty)
+        c.finestres[0].pestanyes.removeLast()
+        empremta = try m.desa(c, sobre: empremta)
+        #expect(empremta == (try m.desa(configuracio(), sobre: empremta)))
+        #expect(String(decoding: empremta, as: UTF8.self).hasSuffix("  \"versio\" : 1\n}\n"))
+    }
+
     // MARK: Còpies
 
     @Test func faCopiaDelQueHiHaviaAbansDeSobreescriure() throws {

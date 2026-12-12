@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import WarpLaunchCore
 
-// Format v1 de la configuració (docs/disseny.md, apartat 2). Tot amb dades fictícies; cap prova toca el disc.
+// Formats v1 i v2 (pestanyes de Codex) de la configuració (docs/disseny.md, apartat 2). Tot amb dades fictícies; cap prova toca el disc.
 
 /// UUID fix per a les proves: `uuid(7)` és `00000000-0000-0000-0000-000000000007`.
 func uuid(_ n: Int) -> UUID {
@@ -127,6 +127,81 @@ private let jsonDeMostra = #"""
 }
 
 """#
+
+/// Una finestra amb una pestanya de Claude i una de Codex (que conserva les opcions de Claude, desactivades).
+private let configuracioAmbCodex = Configuracio(
+    plantilla: .perOmissio,
+    finestres: [
+        Finestra(id: uuid(1), nom: "feina", pestanyes: [
+            Pestanya(id: uuid(2), titol: "Botiga", carpeta: "/Users/prova/GitHub/botiga", claude: .perOmissio),
+            Pestanya(id: uuid(3), titol: "Repo", carpeta: "/Users/prova/GitHub/repo",
+                     claude: ClaudePestanya(activat: false, esforc: "high"), codex: CodexPestanya(continua: true)),
+        ]),
+    ],
+    generador: "Warp Launch 1.1.1")
+
+private let jsonAmbCodex = #"""
+{
+  "finestres" : [
+    {
+      "id" : "00000000-0000-0000-0000-000000000001",
+      "nom" : "feina",
+      "pestanyes" : [
+        {
+          "carpeta" : "/Users/prova/GitHub/botiga",
+          "claude" : {
+            "activat" : true,
+            "continua" : true,
+            "saltaPermisos" : false,
+            "ultracode" : false
+          },
+          "id" : "00000000-0000-0000-0000-000000000002",
+          "titol" : "Botiga"
+        },
+        {
+          "carpeta" : "/Users/prova/GitHub/repo",
+          "claude" : {
+            "activat" : false,
+            "continua" : true,
+            "esforc" : "high",
+            "saltaPermisos" : false,
+            "ultracode" : false
+          },
+          "codex" : {
+            "continua" : true
+          },
+          "id" : "00000000-0000-0000-0000-000000000003",
+          "titol" : "Repo"
+        }
+      ]
+    }
+  ],
+  "generador" : "Warp Launch 1.1.1",
+  "plantilla" : {
+    "activat" : true,
+    "continua" : true,
+    "saltaPermisos" : false,
+    "ultracode" : false
+  },
+  "versio" : 2
+}
+
+"""#
+
+/// Còpia de la comprovació de la versió de `Configuracio.llegeix` a la 1.0.8 (`versioActual = 1`), que és la que
+/// decideix si una còpia antiga llegeix el fitxer. No s'ha de posar al dia: és la de la 1.0.8.
+private enum Lector108 {
+    static let versioActual = 1
+
+    /// L'error de versió que donaria la 1.0.8, o `nil` si en passaria la comprovació.
+    static func versio(_ dades: Data) -> ErrorConfiguracio? {
+        guard let objecte = (try? JSONSerialization.jsonObject(with: dades)) as? [String: Any] else { return nil }
+        guard let versio = objecte["versio"] as? Int else { return .senseVersio }
+        if versio > versioActual { return .versioMesNova(versio) }
+        if versio < 1 { return .versioDesconeguda(versio) }
+        return nil
+    }
+}
 
 @Suite struct ConfiguracioTests {
     @Test func escriuExactamentElFormatV1() throws {
@@ -435,7 +510,7 @@ private let jsonDeMostra = #"""
     // MARK: Errors
 
     @Test func unaVersioMesNovaNoEsLlegeix() {
-        #expect(error(#"{"versio": 2, "finestres": []}"#) == .versioMesNova(2))
+        #expect(error(#"{"versio": 3, "finestres": []}"#) == .versioMesNova(3))
     }
 
     @Test(arguments: [
@@ -490,6 +565,126 @@ private let jsonDeMostra = #"""
             return
         }
         #expect(cami == "finestres[0].pestanyes[0].claude.saltaPermisos")
+    }
+
+    // MARK: Pestanyes de Codex (format v2, decisió 4 de l'autor, 12/12/2026)
+
+    @Test func senseCodexLaVersioNecessariaEsLaUIElsBytesSonElsDeLa108() throws {
+        #expect(Configuracio.versioActual == 2)
+        #expect(configuracioDeMostra.versioNecessaria == 1)
+        #expect(Configuracio().versioNecessaria == 1)
+        // Els mateixos bytes que escrivia la 1.0.8: cap clau «codex» i «versio : 1».
+        let json = String(decoding: try configuracioDeMostra.json(), as: UTF8.self)
+        #expect(json == jsonDeMostra)
+        #expect(!json.contains("codex"))
+    }
+
+    @Test func ambCodexEscriuLaVersio2ITornaIgualSenseAvisos() throws {
+        let json = String(decoding: try configuracioAmbCodex.json(), as: UTF8.self)
+        #expect(configuracioAmbCodex.versioNecessaria == 2)
+        #expect(json == jsonAmbCodex)
+        let llegida = try Configuracio.llegeix(Data(json.utf8), inici: inici)
+        #expect(llegida.configuracio == configuracioAmbCodex)
+        #expect(llegida.avisos.isEmpty)
+        #expect(MagatzemConfiguracio.esCanonic(Data(json.utf8), inici: inici))
+    }
+
+    @Test func treureLUltimaPestanyaDeCodexTornaAlaVersio1() throws {
+        var c = configuracioAmbCodex
+        c.finestres[0].pestanyes[1].codex = nil
+        #expect(c.versioNecessaria == 1)
+        let json = String(decoding: try c.json(), as: UTF8.self)
+        #expect(json.hasSuffix("  \"versio\" : 1\n}\n"))
+        #expect(!json.contains("codex"))
+        // La pestanya torna a ser només terminal: les opcions de Claude s'han conservat, desactivades.
+        let llegida = try Configuracio.llegeix(Data(json.utf8), inici: inici)
+        #expect(llegida.configuracio.finestres[0].pestanyes[1].claude == ClaudePestanya(activat: false, esforc: "high"))
+        #expect(llegida.configuracio.finestres[0].pestanyes[1].esNomesTerminal)
+    }
+
+    @Test func elsPredicatsDeLAgent() {
+        let p = configuracioAmbCodex.finestres[0].pestanyes
+        #expect(p[0].agent == .claude && !p[0].esNomesTerminal)
+        #expect(p[1].agent == .codex && !p[1].esNomesTerminal)
+        let terminal = Pestanya(id: uuid(9), titol: "t", carpeta: "/x", claude: .nomesTerminal)
+        #expect(terminal.agent == nil && terminal.esNomesTerminal)
+        // Al model, Codex mana sobre Claude; al fitxer, totes dues actives són un error.
+        let totes = Pestanya(id: uuid(9), titol: "t", carpeta: "/x", claude: .perOmissio, codex: .perOmissio)
+        #expect(totes.agent == .codex)
+    }
+
+    @Test func unBlocCodexBuitReprenLaConversa() throws {
+        let llegida = try llegeix("""
+            {"versio": 2, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a",
+                            "pestanyes": [{"id": "\(uuid(2))", "carpeta": "/x", "claude": {"activat": false}, "codex": {}}]}]}
+            """)
+        #expect(llegida.configuracio.finestres[0].pestanyes[0].codex == CodexPestanya(continua: true))
+        #expect(llegida.avisos.isEmpty)
+    }
+
+    @Test func unaPestanyaDeCodexSenseBlocClaudeNoAvisaDeNomesTerminal() throws {
+        let llegida = try llegeix("""
+            {"versio": 2, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a",
+                            "pestanyes": [{"id": "\(uuid(2))", "carpeta": "/x", "codex": {"continua": false}}]}]}
+            """)
+        let pestanya = llegida.configuracio.finestres[0].pestanyes[0]
+        #expect(pestanya.claude == .nomesTerminal)
+        #expect(pestanya.codex == CodexPestanya(continua: false))
+        #expect(llegida.avisos.isEmpty)
+    }
+
+    @Test(arguments: [#""claude": {}"#, #""claude": {"activat": true}"#])
+    func claudeICodexActiusAlhoraSonUnError(claude: String) {
+        let json = """
+            {"versio": 2, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a", "pestanyes": [
+                {"id": "\(uuid(2))", "carpeta": "/x", "claude": {"activat": false}},
+                {"id": "\(uuid(3))", "carpeta": "/x", \(claude), "codex": {}}]}]}
+            """
+        #expect(error(json) == .formaIncorrecta(cami: "finestres[0].pestanyes[1]",
+                                                detall: "Claude i Codex no poden ser actius alhora a la mateixa pestanya"))
+    }
+
+    @Test func unFitxerV1AmbCodexAvisaUnSolCopISeDesaComAVersio2() throws {
+        let text = """
+            {"versio": 1, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a", "pestanyes": [
+                {"id": "\(uuid(2))", "carpeta": "/x", "claude": {"activat": false}, "codex": {}},
+                {"id": "\(uuid(3))", "carpeta": "/y", "claude": {"activat": false}, "codex": {"continua": false}}]}]}
+            """
+        let llegida = try llegeix(text)
+        #expect(llegida.avisos == [.codexAVersio1])
+        #expect(llegida.configuracio.finestres[0].pestanyes.map(\.codex) == [CodexPestanya(), CodexPestanya(continua: false)])
+        let json = String(decoding: try llegida.configuracio.json(), as: UTF8.self)
+        #expect(json.hasSuffix("  \"versio\" : 2\n}\n"))
+        // No és la forma que escriu l'app: en desar se'n fa la còpia «fora».
+        #expect(!MagatzemConfiguracio.esCanonic(Data(text.utf8), inici: inici))
+    }
+
+    @Test func unaClauDesconegudaDinsDelBlocCodexAvisa() throws {
+        let llegida = try llegeix("""
+            {"versio": 2, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a", "pestanyes": [
+                {"id": "\(uuid(2))", "carpeta": "/x", "claude": {"activat": false}, "codex": {"model": "gpt"}}]}]}
+            """)
+        #expect(llegida.avisos == [.clauDesconeguda(cami: "finestres[0].pestanyes[0].codex.model")])
+    }
+
+    @Test func unaVersio3NoEsLlegeixILa2Si() throws {
+        #expect(error(#"{"versio": 3, "finestres": []}"#) == .versioMesNova(3))
+        #expect(try llegeix(#"{"versio": 2, "plantilla": {}, "finestres": []}"#).avisos.isEmpty)
+    }
+
+    /// La 1.0.8 refusa el fitxer v2 amb Codex (diu que és més nou i no el toca), i continua llegint el v1 sense Codex.
+    @Test func unaCopiaDelLectorDeLa108RefusaLaVersio2() throws {
+        let ambCodex = try configuracioAmbCodex.json()
+        #expect(Lector108.versio(ambCodex) == .versioMesNova(2))
+        #expect(Lector108.versio(try configuracioDeMostra.json()) == nil)
+        var senseCodex = configuracioAmbCodex
+        senseCodex.finestres[0].pestanyes[1].codex = nil
+        #expect(Lector108.versio(try senseCodex.json()) == nil)
     }
 
     @Test func elsMissatgesDErrorSonEnCatala() {
