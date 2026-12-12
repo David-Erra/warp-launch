@@ -166,7 +166,7 @@ extension ProcessosFalsos {
         processos[shell] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), dinsDeWarp ? 50 : 60)
         var entorn = mesEntorn
         if let uuid { entorn["WARP_TERMINAL_SESSION_UUID"] = uuid }
-        processos[pid] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex",
+        processos[pid] = (InfoProces(executable: "/Users/prova/.local/share/codex/packages/standalone/current/bin/codex",
                                      argv: argv, entorn: entorn), shell)
     }
 }
@@ -187,4 +187,37 @@ extension ClaudePestanya {
     /// Dada de prova: `claude --dangerously-skip-permissions --effort ultracode`, continuant la conversa. Fins a la 0.27.3
     /// era la plantilla d'importar sense configuració; des de la 0.28.0 l'app ja no la té (D11, revisada el 07/11/2026). La mateixa a `WarpLaunchUITests/AjudesDeProva.swift`.
     static let habituals = ClaudePestanya(esforc: "xhigh", ultracode: true, saltaPermisos: true)
+}
+
+/// Escriu una conversa guardada de Codex com les de la seva carpeta, `AAAA/MM/DD/rollout-<data>-<id>.jsonl` (1.1.2): la primera
+/// línia, `session_meta`, i una altra de `turn_context`. `dia`: la carpeta del dia (`AAAA/MM/DD`), per defecte el de `timestamp`
+/// en UTC. `modificat`: la data de modificació del fitxer. `primeraLinia`: una altra primera línia (una de trencada).
+@discardableResult
+func escriuRollout(a sessions: URL, id: String, cwd: String, timestamp: Date, originator: String = "codex-tui",
+                   dia: String? = nil, modificat: Date? = nil, primeraLinia: String? = nil) throws -> URL {
+    var calendari = Calendar(identifier: .gregorian)
+    calendari.timeZone = TimeZone(identifier: "UTC")!
+    let c = calendari.dateComponents([.year, .month, .day, .hour, .minute, .second], from: timestamp)
+    let carpeta = sessions.appending(path: dia ?? String(format: "%04d/%02d/%02d", c.year!, c.month!, c.day!))
+    try FileManager.default.createDirectory(at: carpeta, withIntermediateDirectories: true)
+    let hora = timestamp.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true))
+    let meta: [String: Any] = [
+        "timestamp": hora, "type": "session_meta",
+        "payload": ["id": id, "timestamp": hora, "cwd": cwd, "originator": originator, "cli_version": "0.177.3",
+                    "instructions": String(repeating: "x", count: 100_000)] as [String: Any],
+    ]
+    let context: [String: Any] = [
+        "timestamp": hora, "type": "turn_context",
+        "payload": ["cwd": cwd, "approval_policy": "never"] as [String: Any],
+    ]
+    let primera = try primeraLinia ?? String(decoding: JSONSerialization.data(withJSONObject: meta), as: UTF8.self)
+    let segona = String(decoding: try JSONSerialization.data(withJSONObject: context), as: UTF8.self)
+    let nom = String(format: "rollout-%04d-%02d-%02dT%02d-%02d-%02d-", c.year!, c.month!, c.day!, c.hour!, c.minute!, c.second!)
+        + id + ".jsonl"
+    let fitxer = carpeta.appending(path: nom)
+    try Data((primera + "\n" + segona + "\n").utf8).write(to: fitxer)
+    if let modificat {
+        try FileManager.default.setAttributes([.modificationDate: modificat], ofItemAtPath: fitxer.path)
+    }
+    return fitxer
 }

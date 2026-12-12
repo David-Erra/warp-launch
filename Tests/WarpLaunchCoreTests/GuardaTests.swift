@@ -475,6 +475,11 @@ private func obrenOTanquen(_ codi: [(ruta: String, text: String)]) throws -> [St
 /// porta-retalls fals. Sense `\b`: amb les regles d'Unicode, `WarpLaunchCore.LectorConfianca(` no hi té cap límit de paraula.
 private let lectorTranscripcions = #"(^|[^A-Za-z0-9_])LectorTranscripcions(\.init)?\((?!carpeta:)"#
 private let lectorConfianca = #"(^|[^A-Za-z0-9_])LectorConfianca(\.init)?\((?!ruta:)"#
+/// 1.1.2: el de Codex, també només amb una carpeta (`sessions:`).
+private let lectorCodex = #"(^|[^A-Za-z0-9_])LectorCodex(\.init)?\((?!sessions:)"#
+/// 1.1.2: la carpeta de Codex de debò, escrita en una ruta (`~/.codex`, `"/Users/x/.codex/sessions"`, `".codex"`). Una propietat
+/// `codex` (`pestanya.codex`, `.codex`) no hi compta: davant del punt hi ha d'haver `/`, `~` o unes cometes.
+private let carpetaCodex = #"(^|[/~"'])\.codex(?![A-Za-z0-9_])"#
 private let copiaDiagnostic = #"(^|[^A-Za-z0-9_])CopiaDiagnostic\((?![^\n]*escriu:)"#
 
 /// Pla A4: el diagnòstic només llegeix. Res que escrigui, esborri, mogui, creï carpetes (també `altresEsborrenOMouen`,
@@ -522,9 +527,10 @@ private func retiradaForaDeLloc(_ codi: [(ruta: String, text: String)]) throws -
 /// defecte no surt a la crida i els arguments poden ocupar diverses línies. Les línies de `Sources` que els esmenten, fora
 /// dels comentaris. De les carpetes, qualsevol `carpetaPerDefecte` (també la de les transcripcions): amb
 /// `Self.carpetaPerDefecte`, una extensió de `LectorSessions` en un altre fitxer en podria tornar a fer un valor per defecte.
+/// Les converses de Codex (`~/.codex/sessions`, 1.1.2), igual: la seva `carpetaPerDefecte` i la ruta escrita.
 private let rutaLectorSessions = "Sources/WarpLaunchCore/LectorSessions.swift"
 private func sessionsIProcessosDeDebo(_ codi: [(ruta: String, text: String)]) throws -> [String] {
-    let rutaEscrita = try Regex(#""[^"]*\.claude/sessions"#)
+    let rutaEscrita = try Regex(#""[^"]*\.(claude|codex)/sessions"#)
     return codi.flatMap { f in
         f.text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.hasPrefix("//") }
@@ -554,6 +560,13 @@ private let rutesLectorsClaude = [
 ]
 private func lectorsDeClaudeDeDebo(_ codi: [(ruta: String, text: String)]) throws -> [String] {
     try lectorsDeDebo(codi, nom: #"Lector(Transcripcions|Confianca)"#, etiquetes: "carpeta|ruta", rutes: rutesLectorsClaude)
+}
+
+/// El lector de Codex de debò (1.1.2), amb la mateixa guarda: `LectorCodex` llegeix `~/.codex/sessions` amb `carpetaPerDefecte`.
+/// La seva etiqueta és `sessions:`, que no fa servir cap altre tipus de `Sources`: `.init(sessions:` sense el nom també compta.
+private let rutesLectorsCodex = ["Sources/WarpLaunchCore/LectorCodex.swift"]
+private func lectorsDeCodexDeDebo(_ codi: [(ruta: String, text: String)]) throws -> [String] {
+    try lectorsDeDebo(codi, nom: #"LectorCodex"#, etiquetes: "sessions", rutes: rutesLectorsCodex)
 }
 
 /// Els lectors de Warp de debò (decisió 7, ronda 6), amb la mateixa guarda: `LectorWarp` (`warp.sqlite`), `LectorAjustosWarp`
@@ -1130,6 +1143,8 @@ private let prohibidesArrossegar = [
             "\(cli): carpetaSessions: LectorSessions.carpetaPerDefecte, processos: processos, warp: TrobaWarp.delSistema,",
             "\(cli): let processos = ProcessosDelSistema()",
             "\(cli): transcripcions: LectorTranscripcions(carpeta: LectorTranscripcions.carpetaPerDefecte),",
+            "Sources/WarpLaunchCore/LectorCodex.swift: .appending(path: \".codex/sessions\")",
+            "Sources/WarpLaunchCore/LectorCodex.swift: public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
             "\(rutaLectorSessions): .appending(path: \".claude/sessions\")",
             "\(rutaLectorSessions): public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
             "Sources/WarpLaunchCore/LectorTranscripcions.swift: public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
@@ -1150,6 +1165,10 @@ private let prohibidesArrossegar = [
                 """),
             (ruta: rutaLectorSessions, text: "public init(carpeta: URL = carpetaPerDefecte, processos: any FontProcessos) {"),
             (ruta: "Sources/WarpLaunchCore/OrdreCLI.swift", text: "    Només llegeix Warp, ~/.claude/sessions i ~/.claude/projects."),
+            (ruta: "Sources/WarpLaunchCore/Lector.swift", text: """
+                codex: LectorCodex = LectorCodex(sessions: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".codex/sessions")),
+                let s = URL(filePath: "~/.codex/sessions")
+                """),
             (ruta: "Sources/WarpLaunchCore/Diagnostic.swift", text: """
                 extension LectorSessions {
                     init(processos: any FontProcessos) { self.init(carpeta: Self.carpetaPerDefecte, processos: processos) }
@@ -1160,6 +1179,8 @@ private let prohibidesArrossegar = [
             "Sources/WarpLaunchCore/Lector.swift: processos: any FontProcessos = ProcessosDelSistema(),",
             "Sources/WarpLaunchCore/Lector.swift: carpetaSessions: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: \".claude/sessions\"),",
             "\(rutaLectorSessions): public init(carpeta: URL = carpetaPerDefecte, processos: any FontProcessos) {",
+            "Sources/WarpLaunchCore/Lector.swift: codex: LectorCodex = LectorCodex(sessions: FileManager.default.homeDirectoryForCurrentUser.appending(path: \".codex/sessions\")),",
+            "Sources/WarpLaunchCore/Lector.swift: let s = URL(filePath: \"~/.codex/sessions\")",
             "Sources/WarpLaunchCore/Diagnostic.swift: init(processos: any FontProcessos) { self.init(carpeta: Self.carpetaPerDefecte, processos: processos) }",
         ])
     }
@@ -1298,6 +1319,75 @@ private let prohibidesArrossegar = [
         ])
     }
 
+    /// 1.1.2: com els de Claude (`elsLectorsDeClaudeDeDeboNomesDeLAppIDelCLI`), el lector de Codex de debò (`~/.codex/sessions`)
+    /// només el crearan l'app i el CLI (encara no el crea ningú), el seu `init` no té cap valor per defecte, i cap paràmetre ni cap
+    /// variable del codi no en té un per defecte (`lectorsDeCodexDeDebo`). Cap altre `init` al seu fitxer: els seus tipus
+    /// (`Meta`, `Proces`, `Lligam`) es creen amb el de sèrie.
+    @Test func elsLectorsDeCodexDeDeboNomesDeLAppIDelCLI() throws {
+        let deDebo = try lectorsDeCodexDeDebo(try fitxers("Sources"))
+        let lector = rutesLectorsCodex[0]
+        #expect(deDebo.sorted() == [
+            "\(lector): public init(sessions: URL) {",
+            "\(lector): public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
+            "\(lector): public struct LectorCodex: Sendable {",
+        ], "\(deDebo.joined(separator: "\n"))")
+        // La mostra: crear-ne un, també amb el mòdul, `.init`, `.self`, un espai o sense el nom (`.init(sessions:`, també amb
+        // els arguments a la línia següent); un valor per defecte, també a la línia següent; la ruta per defecte; un àlies, una
+        // extensió o una altra declaració; i, al seu fitxer, `Self(`, `.init(` i qualsevol `init`. Un comentari, el tipus d'un
+        // paràmetre sense valor, els seus tipus, un altre nom, `self.init(` i `.init(` amb una altra etiqueta, no.
+        let obertura = "Sources/WarpLaunchUI/Obertura.swift"
+        #expect(try lectorsDeCodexDeDebo([
+            (ruta: obertura, text: """
+                codex: LectorCodex = .init(sessions: s), usuari: String? = nil,
+                let a = WarpLaunchCore.LectorCodex.init(sessions: s)
+                let b = LectorCodex (sessions: s)
+                let tipus = LectorCodex.self
+                codex: LectorCodex
+                    = .deDebo,
+                let c = LectorCodex(sessions: LectorCodex.carpetaPerDefecte)
+                public typealias Codex = WarpLaunchCore.LectorCodex
+                extension
+                    LectorCodex {
+                struct LectorCodex: Sendable {
+                codex: .init(sessions: s),
+                let d = type(of: codex).init(sessions: s)
+                codex: .init(
+                    sessions: s),
+                /// `LectorCodex(sessions: LectorCodex.carpetaPerDefecte)`
+                public var codex: LectorCodex
+                let p = LectorCodex.Proces(pid: 1, carpeta: c, inici: d, repren: nil)
+                let m = MeuLectorCodex(sessions: s)
+                self.init(sessions: s)
+                let t = LectorTranscripcions.Recent(id: i, darrerMissatge: d)
+                let f = Foo.init(x: 1)
+                """),
+            (ruta: lector, text: """
+                public static let deDebo = Self(sessions: Self.carpetaPerDefecte)
+                static var real: LectorCodex { .init(sessions: s) }
+                public init() { self.init(sessions: s) }
+                init?(sessions: String) {
+                return Lligam(pid: proces.pid, sessionId: sessio, conversesDesDInici: uniques)
+                """),
+        ]) == [
+            "\(obertura): codex: LectorCodex = .init(sessions: s), usuari: String? = nil,",
+            "\(obertura): let a = WarpLaunchCore.LectorCodex.init(sessions: s)",
+            "\(obertura): let b = LectorCodex (sessions: s)",
+            "\(obertura): let tipus = LectorCodex.self",
+            "\(obertura): codex: LectorCodex = .deDebo,",
+            "\(obertura): let c = LectorCodex(sessions: LectorCodex.carpetaPerDefecte)",
+            "\(obertura): public typealias Codex = WarpLaunchCore.LectorCodex",
+            "\(obertura): LectorCodex {",
+            "\(obertura): struct LectorCodex: Sendable {",
+            "\(obertura): codex: .init(sessions: s),",
+            "\(obertura): let d = type(of: codex).init(sessions: s)",
+            "\(obertura): codex: .init(",
+            "\(lector): public static let deDebo = Self(sessions: Self.carpetaPerDefecte)",
+            "\(lector): static var real: LectorCodex { .init(sessions: s) }",
+            "\(lector): public init() { self.init(sessions: s) }",
+            "\(lector): init?(sessions: String) {",
+        ])
+    }
+
     /// Decisió 7 (ronda 6): com els de Claude (`elsLectorsDeClaudeDeDeboNomesDeLAppIDelCLI`), `LectorWarp`, `LectorAjustosWarp` i
     /// `Lector` només els creen l'app i el CLI amb les rutes de debò, i el core amb les que li passen (`lectorsDeWarpDeDebo`). Cap
     /// `init` no té cap valor per defecte: un `Lector()` o un `.init()` oblidat a una prova no compila, i per això les proves ja
@@ -1359,6 +1449,7 @@ private let prohibidesArrossegar = [
             "\(ajustos): public static let rutaPerDefecte = FileManager.default.homeDirectoryForCurrentUser.appending(path: \".warp/settings.toml\")",
             "Sources/WarpLaunchCore/LectorConfianca.swift: public static let rutaPerDefecte = FileManager.default.homeDirectoryForCurrentUser.appending(path: \".claude.json\")",
             "\(rutaLectorSessions): public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
+            "Sources/WarpLaunchCore/LectorCodex.swift: public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
             "Sources/WarpLaunchCore/LectorTranscripcions.swift: public static let carpetaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
             "\(warp): public static let rutaPerDefecte = FileManager.default.homeDirectoryForCurrentUser",
         ].sorted())
@@ -1661,14 +1752,14 @@ private let prohibidesArrossegar = [
             #"NSPasteboard"#, #"PortaRetallsSistema\.(enganxa|hiHaPestanyes|escriu)"#,
             // Fase 3.1: res que obri Warp, ni les carpetes de debò de Warp i de Claude.
             #"NSWorkspace"#, #"openURL"#, #"ObreWarp"#, #"FitxersLaunchWarp\.real"#, #"\.warp/"#, #"launch_configurations"#,
-            #"\.claude\.json"#, #"\.claude/projects"#,
+            #"\.claude\.json"#, #"\.claude/projects"#, carpetaCodex,
             // D-P12: on és Warp de debò. `troba` només amb una carpeta temporal; la instal·lació per omissió no es llegeix.
             #"TrobaWarp"#, #"urlForApplication"#, trobaProves, #"perOmissio\.app(?![A-Za-z0-9_])"#,
             // Decisió 8: la pàgina del permís de debò. A les proves, una crida falsa (`EstatWarp.obrePaginaPermis`).
             #"ServeiPermis"#, configuracioDelSistema,
             // Pla A4 (diagnòstic): els lectors de Claude, sempre amb una ruta de prova, i «Copia el diagnòstic», sempre amb un
             // porta-retalls fals (a la mateixa línia).
-            lectorTranscripcions, lectorConfianca, copiaDiagnostic,
+            lectorTranscripcions, lectorConfianca, copiaDiagnostic, lectorCodex,
         ] + iniciDeDebo + altresFinestres
         // Una finestra i l'app (1.0.6): només la prova de la disposició de l'editor, i només a les seves tres línies
         // (`laFinestraDeLaProvaNoEsVeu`).
@@ -2057,6 +2148,14 @@ private let prohibidesArrossegar = [
                        "mostra.swift:11: «\(lectorConfianca)»"])
         // Ni `MeuLectorConfianca(`, que és un altre nom.
         #expect(try aparicions(de: [lectorConfianca], a: [(ruta: "mostra.swift", text: "MeuLectorConfianca()")]).isEmpty)
+        // 1.1.2: el lector de Codex, només amb `sessions:`; `LectorCodex.Proces(` i `MeuLectorCodex(`, no.
+        #expect(try aparicions(de: [lectorCodex], a: [(ruta: "mostra.swift", text: """
+            LectorCodex(sessions: tmp.url("s"))
+            LectorCodex(carpeta: c)
+            let l = WarpLaunchCore.LectorCodex.init(sessions: s), m = LectorCodex.init(s)
+            LectorCodex.Proces(pid: 1, carpeta: c, inici: d, repren: nil)
+            MeuLectorCodex(x)
+            """)]) == ["mostra.swift:2: «\(lectorCodex)»", "mostra.swift:3: «\(lectorCodex)»"])
         // Ni `NSApp`, que és l'app de les proves (també davant d'un punt). `NSApplication` és un altre nom.
         #expect(try aparicions(de: [nsApp], a: [(ruta: "mostra.swift", text: """
             NSApp.terminate(nil)
@@ -2093,6 +2192,17 @@ private let prohibidesArrossegar = [
             """)]
         #expect(try aparicions(de: [#"FitxersLaunchWarp\.real"#, #"\.claude\.json"#, #"\.claude/projects"#, #"\.warp/"#],
                                a: carpetes).count == 4)
+        // 1.1.2: la carpeta de Codex, escrita de qualsevol manera; les propietats `codex` i un altre nom, no.
+        #expect(try aparicions(de: [carpetaCodex], a: [(ruta: "mostra.swift", text: """
+            let s = "~/.codex/sessions"
+            let u = inici.appending(path: ".codex/sessions")
+            let v = URL(filePath: "/Users/prova/.codex")
+            let w = inici + "/.codex"
+            #expect(pestanya.codex == CodexPestanya())
+            #expect(p.agent == .codex)
+            let x = "~/.codexrc"
+            let y = "/opt/codex/bin/codex"
+            """)]) == (1...4).map { "mostra.swift:\($0): «\(carpetaCodex)»" })
         // Fase 3.1: esborrar, canviar de nom i crear carpetes a la de Warp, també amb el mòdul.
         #expect(try aparicions(de: [cridaUnlink, cridaRename, cridaMkdir], a: [(ruta: "mostra.swift", text: """
             unlink(ruta)

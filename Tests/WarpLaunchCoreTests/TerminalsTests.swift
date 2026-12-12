@@ -138,8 +138,8 @@ private func id(_ n: Int) -> UUID { UUID(uuidString: String(format: "00000000-00
         p.codex(101, argv: ["codex", "app-server"], uuid: nil)
         p.codex(102, argv: ["codex", "exec", "fes-ho"], uuid: nil)
         p.processos[1103] = (InfoProces(executable: "/bin/zsh", argv: ["-zsh"]), 50)
-        p.processos[103] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex-code-mode-host",
-                                       argv: ["/Users/prova/.codex/packages/standalone/current/bin/codex-code-mode-host"]), 1103)
+        p.processos[103] = (InfoProces(executable: "/Users/prova/.local/share/codex/packages/standalone/current/bin/codex-code-mode-host",
+                                       argv: ["/Users/prova/.local/share/codex/packages/standalone/current/bin/codex-code-mode-host"]), 1103)
         p.claude(104, argv: ["claude"], uuid: nil)
         p.processos[204] = (InfoProces(executable: "/bin/zsh", argv: ["zsh", "-c", "codex"]), 104)
         p.processos[304] = (InfoProces(executable: "/x/bin/codex", argv: ["codex"]), 204)

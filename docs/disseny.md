@@ -473,6 +473,29 @@ La decisió 4 de l'autor (12/12/2026, `docs/especificacio.md`): **la versió 2 n
   "id" : "…", "titol" : "repo" }
 ```
 
+### Les converses de Codex (`LectorCodex`, 1.1.2)
+
+Codex no escriu cap fitxer per procés, i el procés no té la conversa oberta (`docs/fets-verificats.md`, «Codex»).
+`LectorCodex` llegeix `~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`, **només la primera línia** (`session_meta`: `id`,
+`cwd`, `timestamp`, `originator` i `cli_version`), mai el contingut ni `history.jsonl` ni les bases SQLite. Encara no el fa
+servir res: la lectura de Warp el connectarà a la 1.1.3.
+
+- **`init(sessions:)`, sense valor per defecte**, i una etiqueta que no fa servir cap altre tipus (els lectors de Claude es
+  poden crear amb `.init(carpeta:`). L'app i el CLI hi posaran `LectorCodex.carpetaPerDefecte`.
+- **`recents(carpeta:maxim:)`:** les converses del terminal (`originator` `codex-tui`; les d'`exec`, `app-server`… no) de la
+  carpeta, per la data de modificació del fitxer, una sola vegada cada id.
+- **`on(sessio:)`:** el fitxer `rollout-*-<id>.jsonl` de qualsevol dia; un nom que no és un UUID, cap.
+- **`lliga(_:)`, la conversa de cada procés:** amb `resume <uuid>`, aquella; amb `resume <nom>`, cap. Si no, l'única
+  conversa del terminal de la seva carpeta començada a 3 s o menys de l'hora d'inici del procés (el 12/12/2026, 1 s, en una
+  sola observació). Dues candidates, una que també ho és d'un altre procés o una que un altre reprèn: cap. Es miren els dies
+  de l'hora del procés en UTC i en hora local, ±1, i fins avui. També en dona `conversesDesDInici`: totes les de la carpeta
+  començades des que va arrencar el procés (un `/new` en comença una altra), perquè cap no es reprengui en una altra
+  pestanya (R9).
+- **Guardes:** `elsLectorsDeCodexDeDeboNomesDeLAppIDelCLI` (la mateixa de Claude, amb el seu fitxer i l'etiqueta
+  `sessions`), la ruta escrita `.codex/sessions` a `lesSessionsIElsProcessosDeDeboNomesDeLAppIDelCLI`, la carpeta d'inici
+  de debò, i a les proves, `~/.codex` escrit en una ruta (`~/.codex`, `/Users/x/.codex`, `".codex`; la propietat `pestanya.codex`
+  no) i `LectorCodex(` sense `sessions:`. Proves: `LectorCodexTests`, amb converses inventades en una carpeta temporal.
+
 ### Desar
 
 - Desat automàtic 1 s després de l'últim canvi, i a l'instant en amagar l'editor o sortir.

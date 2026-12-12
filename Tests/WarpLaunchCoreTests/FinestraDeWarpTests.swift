@@ -86,7 +86,7 @@ private func acabat(_ pestanyes: [PestanyaAObrir], estat: Llancament.Estat = .co
                       ("/Users/prova/.local/share/claude/versions/zsh", nil, false),
                       // 1.1.0: `codex` tampoc, ni com a shell de l'usuari, ni res de dins d'una carpeta de Codex.
                       ("/Users/prova/.local/bin/codex", "/Users/prova/.local/bin/codex", false),
-                      ("/Users/prova/.codex/packages/standalone/current/bin/codex", nil, false),
+                      ("/Users/prova/.local/share/codex/packages/standalone/current/bin/codex", nil, false),
                       ("/Users/prova/.local/share/codex/bin/zsh", nil, false)] as [(String, String?, Bool)])
     func lExecutableHaDeSerUnShell(executable: String, usuari: String?, tanca: Bool) {
         let d = tria(processos(executable: executable), shellUsuari: usuari)
@@ -97,7 +97,7 @@ private func acabat(_ pestanyes: [PestanyaAObrir], estat: Llancament.Estat = .co
     /// fill: no es tanca, tant si Codex és fill directe com si hi penja a través de `node`.
     @Test func unShellAmbCodexNoEsTanca() {
         var p = processos()
-        p.processos[202] = (InfoProces(executable: "/Users/prova/.codex/packages/standalone/current/bin/codex",
+        p.processos[202] = (InfoProces(executable: "/Users/prova/.local/share/codex/packages/standalone/current/bin/codex",
                                        argv: ["codex", "--yolo"]), 102)
         #expect(esDubte(tria(p)))
         var q = processos()
