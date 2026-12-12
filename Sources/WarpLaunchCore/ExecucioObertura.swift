@@ -6,7 +6,7 @@ import Foundation
 /// 1. Desa el llançament, pendent, a `estat.json`: si el procés s'atura a mig camí, l'app esborrarà el fitxer en arrencar.
 /// 2. Escriu el fitxer temporal (i `entorn-claude.sh`, si cal) i el fa obrir a Warp.
 /// 3. Llegeix Warp cada 0,5 s, fins a 30 s: esborra el fitxer en quant veu res de nou (Warp ja l'ha llegit), i continua
-///    fins que ha vist la finestra i el Claude de cada pestanya.
+///    fins que ha vist la finestra i el Claude o el Codex (1.1.5) de cada pestanya.
 /// 4. Desa el llançament, el pane de cada pestanya que ha vist i el shell de cada pestanya de terminal (0.34.0), i torna
 ///    el text del resultat.
 ///
@@ -131,7 +131,7 @@ public enum ExecucioObertura {
     }
 
     public struct Acabat: Sendable, Equatable {
-        /// S'ha vist la finestra, i el Claude de cada pestanya.
+        /// S'ha vist la finestra, i el Claude o el Codex de cada pestanya.
         public var correcte: Bool
         public var text: String
         public var llancament: Llancament
@@ -142,6 +142,8 @@ public enum ExecucioObertura {
         public var senseClaude: [PestanyaAObrir]
         /// Quan s'ha començat a obrir (el marge de les marques compta des d'aquí).
         public var desDe: Date
+        /// Les pestanyes amb Codex on encara no s'ha vist (1.1.5).
+        public var senseCodex: [PestanyaAObrir] = []
     }
 
     public static var finestraBuida: String { t("En arrencar, Warp ha obert també una finestra buida: la pots tancar.") }
@@ -182,7 +184,8 @@ public enum ExecucioObertura {
 
         func acaba(_ text: String) -> Resultat {
             .acabat(Acabat(correcte: false, text: text, llancament: llancament, vist: nil, finestra: false,
-                           senseClaude: pla.aObrir.filter { $0.argv != nil }, desDe: entorn.rellotge()))
+                           senseClaude: pla.aObrir.filter { $0.agent == .claude }, desDe: entorn.rellotge(),
+                           senseCodex: pla.aObrir.filter { $0.agent == .codex }))
         }
 
         // 2. El fitxer, i Warp.
@@ -248,13 +251,18 @@ public enum ExecucioObertura {
         _ = entorn.desaLlancament(llancament)
         if let vist, !vist.panes.isEmpty || !vist.shells.isEmpty { entorn.lligaPestanyes(vist.panes, vist.shells) }
 
-        let senseClaude = vist?.senseClaude(aObrir) ?? aObrir.filter { $0.argv != nil }
+        let senseClaude = vist?.senseClaude(aObrir) ?? aObrir.filter { $0.agent == .claude }
+        let senseCodex = vist?.senseCodex(aObrir) ?? aObrir.filter { $0.agent == .codex }
         let ambClaude = x.ambClaude
         var text: String
         if finestra {
-            text = t("S'ha obert «\(nom)» a Warp: \(x.pestanyes) pestanyes, \(ambClaude) amb Claude.")
+            text = x.ambCodex == 0 ? t("S'ha obert «\(nom)» a Warp: \(x.pestanyes) pestanyes, \(ambClaude) amb Claude.")
+                : t("S'ha obert «\(nom)» a Warp: \(x.pestanyes) pestanyes, \(ambClaude) amb Claude i \(x.ambCodex) amb Codex.")
             if !senseClaude.isEmpty {
                 text = Idioma.frases(text, t("Claude encara no ha arrencat a \(llista(senseClaude)): mira-ho a Warp."))
+            }
+            if !senseCodex.isEmpty {
+                text = Idioma.frases(text, t("Codex encara no ha arrencat a \(llista(senseCodex)): mira-ho a Warp."))
             }
         } else if vist != nil {
             text = t("No s'ha pogut reconèixer la finestra nova de «\(nom)» (s'ha vist Claude a \(ambClaude - senseClaude.count) de \(ambClaude) pestanyes): mira-la a Warp abans de tornar-la a obrir.")
@@ -268,8 +276,9 @@ public enum ExecucioObertura {
         if !llancament.esborrat {
             text = Idioma.frases(text, t("El fitxer temporal no s'ha pogut esborrar: es tornarà a provar en obrir l'app."))
         }
-        return .acabat(Acabat(correcte: finestra && senseClaude.isEmpty, text: text, llancament: llancament, vist: vist,
-                              finestra: finestra, senseClaude: senseClaude, desDe: desDe))
+        return .acabat(Acabat(correcte: finestra && senseClaude.isEmpty && senseCodex.isEmpty, text: text,
+                              llancament: llancament, vist: vist, finestra: finestra, senseClaude: senseClaude, desDe: desDe,
+                              senseCodex: senseCodex))
     }
 
     /// Espera que Warp sigui obert, i el marge perquè acabi d'arrencar. `false` si no ho és al cap de `tempsMaximWarp`, o

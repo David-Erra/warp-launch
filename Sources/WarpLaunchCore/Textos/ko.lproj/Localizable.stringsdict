@@ -1134,5 +1134,19 @@
 			<string>메모 %lld개</string>
 		</dict>
 	</dict>
+	<key>S'ha obert «%@» a Warp: %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Warp에서 ‘%@’ 윈도우를 열었습니다: %#@p@, Claude 사용 %lld개, Codex 사용 %lld개.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>탭 %lld개</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -87,6 +87,7 @@ private final class Banc {
                                     llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
                                     fitxers: FitxersLaunchWarp(carpeta: carpeta.appending(path: "warp")),
                                     transcripcions: LectorTranscripcions(carpeta: carpeta.appending(path: "projects")),
+                                    codex: LectorCodex(sessions: carpeta.appending(path: "codex-sessions")),
                                     confianca: LectorConfianca(ruta: carpeta.appending(path: "claude.json")),
                                     versioWarp: { nil }, inici: inici))
         editor.obertura = obertura
@@ -287,6 +288,7 @@ private final class Banc {
                                     llegeix: { .success(igual) }, obre: { _ in }, engegaWarp: {},
                                     fitxers: FitxersLaunchWarp(carpeta: b.carpeta.appending(path: "warp")),
                                     transcripcions: LectorTranscripcions(carpeta: b.carpeta.appending(path: "projects")),
+                                    codex: LectorCodex(sessions: b.carpeta.appending(path: "codex-sessions")),
                                     confianca: LectorConfianca(ruta: b.carpeta.appending(path: "claude.json")),
                                     versioWarp: { nil }, inici: inici))
         b.editor.obertura = obertura

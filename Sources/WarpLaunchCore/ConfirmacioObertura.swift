@@ -20,9 +20,14 @@ public struct Confirmacio: Sendable, Equatable {
     /// El shell de cada pestanya només de terminal, si se sap sense dubte (`ConfirmacioObertura.shells`, 0.34.0). Es desa a
     /// `estat.json` (`VincleEstat.shell`): és l'única manera de reconèixer-la després, perquè no porta ni la marca ni el pane.
     public var shells: [UUID: ShellRecordat]
+    /// Les pestanyes que ja tenen el seu Codex en marxa (1.1.5): un Codex amb la marca, començat després d'obrir, o un
+    /// terminal nou amb la marca i un Codex. Codex no escriu cap sessió: la conversa la posa després `ActualitzaEstat`.
+    public var codex: Set<UUID>
 
     public init(finestra: Int?, panes: [UUID: String], sessions: [UUID: String], terminals: Set<UUID> = [],
-                marcats: Set<UUID> = [], perCarpeta: [UUID: Int32] = [:], shells: [UUID: ShellRecordat] = [:]) {
+                marcats: Set<UUID> = [], perCarpeta: [UUID: Int32] = [:], shells: [UUID: ShellRecordat] = [:],
+                codex: Set<UUID> = []) {
+        self.codex = codex
         self.finestra = finestra
         self.terminals = terminals
         self.panes = panes
@@ -32,9 +37,9 @@ public struct Confirmacio: Sendable, Equatable {
         self.shells = shells
     }
 
-    /// Hi ha un senyal que és d'aquest fitxer, i no d'una altra finestra que s'obre alhora: la finestra nova, una sessió o
-    /// un terminal amb la marca. Un terminal reconegut només per la carpeta no ho és.
-    public var segura: Bool { finestra != nil || !sessions.isEmpty || !marcats.isEmpty }
+    /// Hi ha un senyal que és d'aquest fitxer, i no d'una altra finestra que s'obre alhora: la finestra nova, una sessió, un
+    /// Codex amb la marca o un terminal amb la marca. Un terminal reconegut només per la carpeta no ho és.
+    public var segura: Bool { finestra != nil || !sessions.isEmpty || !codex.isEmpty || !marcats.isEmpty }
 
     /// Hi afegeix el que s'ha vist en una lectura posterior: la finestra, si se n'ha trobat (amb els seus panes), i les
     /// marques. El que es veu més tard mana. Els shells, sencers els de l'última lectura: una pestanya amb Claude que encara
@@ -46,6 +51,7 @@ public struct Confirmacio: Sendable, Equatable {
         sessions.merge(nova.sessions) { _, nova in nova }
         marcats.formUnion(nova.marcats)
         perCarpeta.merge(nova.perCarpeta) { _, nou in nou }
+        codex.formUnion(nova.codex)
         shells = nova.shells
     }
 
@@ -54,21 +60,27 @@ public struct Confirmacio: Sendable, Equatable {
         finestra != nil || (!pestanyes.isEmpty && pestanyes.allSatisfy(terminals.contains))
     }
 
-    /// Ja s'ha vist tot: la finestra (o els terminals) i el Claude de cada pestanya que n'ha de tenir.
+    /// Ja s'ha vist tot: la finestra (o els terminals) i el Claude o el Codex de cada pestanya que n'ha de tenir.
     public func completa(_ obertes: [PestanyaAObrir]) -> Bool {
-        vista(obertes.map(\.pestanya.id)) && obertes.allSatisfy { $0.argv == nil || sessions[$0.pestanya.id] != nil }
+        vista(obertes.map(\.pestanya.id)) && senseClaude(obertes).isEmpty && senseCodex(obertes).isEmpty
     }
 
     /// Les pestanyes amb Claude del fitxer que encara no s'han vist.
     public func senseClaude(_ obertes: [PestanyaAObrir]) -> [PestanyaAObrir] {
-        obertes.filter { $0.argv != nil && sessions[$0.pestanya.id] == nil }
+        obertes.filter { $0.agent == .claude && sessions[$0.pestanya.id] == nil }
+    }
+
+    /// Les pestanyes amb Codex del fitxer on encara no s'ha vist el seu Codex (1.1.5).
+    public func senseCodex(_ obertes: [PestanyaAObrir]) -> [PestanyaAObrir] {
+        obertes.filter { $0.agent == .codex && !codex.contains($0.pestanya.id) }
     }
 }
 
 /// Com se sap que Warp ha obert la finestra (docs/disseny.md, secció 7, «Flux», 8): l'app llegeix Warp cada 0,5 s fins a
 /// 30 s i hi busca tres coses:
 /// - **Les sessions amb la marca** d'una pestanya del fitxer, començades després d'obrir (amb 5 s de marge). Donen la
-///   conversa i el pane d'aquella pestanya amb certesa.
+///   conversa i el pane d'aquella pestanya amb certesa. Els Codex amb la marca (1.1.5), igual, pel procés: donen el pane, i
+///   la conversa la posa després `ActualitzaEstat`.
 /// - **La finestra nova:** una finestra de Warp amb tots els panes nous (no hi eren abans d'obrir), un per pestanya, i el
 ///   mateix nombre de pestanyes que el fitxer. Si conté el pane d'una marca a la seva posició, és la nostra. Si no,
 ///   ha de ser l'única que encaixa amb els títols i les carpetes, en ordre: un títol que Warp no ha desat o una carpeta
@@ -104,6 +116,14 @@ public enum ConfirmacioObertura {
             sessions[marca] = sessio.sessionId
             if sessio.dinsDeWarp, let pane = sessio.paneUUID { panesMarca[marca] = pane }
         }
+        // Els Codex amb la marca (1.1.5): surten dels processos, i es veuen també amb la restauració de sessió activada.
+        var codex = Set<UUID>()
+        for viu in lectura.totsElsCodex {
+            guard let marca = viu.marca, posicio[marca] != nil, let iniciada = viu.iniciada, iniciada >= desDe - marge
+            else { continue }
+            codex.insert(marca)
+            if viu.dinsDeWarp, let pane = viu.paneUUID, panesMarca[marca] == nil { panesMarca[marca] = pane }
+        }
 
         var terminals = Set<UUID>()
         var marcats = Set<UUID>()
@@ -118,6 +138,8 @@ public enum ConfirmacioObertura {
             guard posicio[marca] != nil else { continue }
             terminals.insert(marca)
             marcats.insert(marca)
+            // Un terminal nou amb la marca i un Codex: el Codex de la pestanya, encara que no se'n sàpiga l'hora d'inici.
+            if terminal.codex { codex.insert(marca) }
             if panesMarca[marca] == nil { panesMarca[marca] = terminal.pane }
         }
         for pestanya in obertes where !terminals.contains(pestanya.pestanya.id) {
@@ -150,11 +172,12 @@ public enum ConfirmacioObertura {
         }
         panes.merge(panesMarca) { _, marca in marca }
 
-        guard numero != nil || !sessions.isEmpty || !terminals.isEmpty else { return nil }
+        guard numero != nil || !sessions.isEmpty || !codex.isEmpty || !terminals.isEmpty else { return nil }
         return Confirmacio(finestra: numero, panes: panes, sessions: sessions, terminals: terminals, marcats: marcats,
                            perCarpeta: perCarpeta,
                            shells: shells(vius, obertes: obertes, terminalsAbans: terminalsAbans, inici: inici,
-                                          warpAcabatDEngegar: warpAcabatDEngegar, carpetesDAltres: carpetesDAltres))
+                                          warpAcabatDEngegar: warpAcabatDEngegar, carpetesDAltres: carpetesDAltres),
+                           codex: codex)
     }
 
     /// El shell de cada pestanya només de terminal (0.34.0): un shell nou (no hi era abans d'obrir ni l'ha pres una altra
@@ -163,7 +186,7 @@ public enum ConfirmacioObertura {
     /// - **Tants shells com pestanyes de terminal** de la finestra a la carpeta. Si són dues o més, són intercanviables: per
     ///   ordre de pid, cada shell a una sola pestanya. Un shell de més (una pestanya oberta a mà, o la finestra buida de Warp) o
     ///   de menys fa dubtar.
-    /// - **Cap pestanya amb Claude de la finestra a la carpeta sense la marca:** el seu shell, mentre Claude no arrenca, és
+    /// - **Cap pestanya amb Claude (o Codex, 1.1.5) de la finestra a la carpeta sense la marca:** el seu shell, mentre Claude no arrenca, és
     ///   igual que el d'una pestanya de terminal.
     /// - **Cap pestanya d'una altra finestra que s'obre alhora a la carpeta** (`carpetesDAltres`): el shell podria ser d'aquella.
     /// - **Ni la carpeta d'inici si l'app acaba d'engegar Warp** (hi és la finestra buida).
@@ -171,14 +194,14 @@ public enum ConfirmacioObertura {
     static func shells(_ vius: [TerminalViu], obertes: [PestanyaAObrir], terminalsAbans: Set<Int32>, inici: String,
                        warpAcabatDEngegar: Bool, carpetesDAltres: Set<String>) -> [UUID: ShellRecordat] {
         let nous = vius.filter { !terminalsAbans.contains($0.pid) }
-        let candidats = nous.filter { $0.marca == nil && !$0.claude }
+        let candidats = nous.filter { $0.marca == nil && !$0.claude && !$0.codex }
         guard !candidats.contains(where: { $0.carpeta == nil }) else { return [:] }
         let marcades = Set(nous.compactMap(\.marca))
         var resultat: [UUID: ShellRecordat] = [:]
         for (carpeta, pestanyes) in Dictionary(grouping: obertes, by: { Rutes.canonica($0.yaml.carpeta) }) {
-            let deTerminal = pestanyes.filter { $0.argv == nil }
+            let deTerminal = pestanyes.filter { $0.agent == nil }
             guard !deTerminal.isEmpty, !carpetesDAltres.contains(carpeta), !warpAcabatDEngegar || carpeta != inici,
-                  pestanyes.allSatisfy({ $0.argv == nil || marcades.contains($0.pestanya.id) })
+                  pestanyes.allSatisfy({ $0.agent == nil || marcades.contains($0.pestanya.id) })
             else { continue }
             let aLaCarpeta = candidats.filter { $0.carpeta == carpeta }.sorted { $0.pid < $1.pid }
             let seus = aLaCarpeta.compactMap(\.shell)

@@ -799,3 +799,13 @@
 
 /* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
 "Fes clic a una finestra de Warp." = "请点按一个Warp窗口。";
+
+/* Pestanyes de Codex: el pla d'obrir, la confirmació i el resultat (1.1.5) */
+"«%@» no és l'id d'una conversa de Codex" = "“%@”不是Codex对话的ID";
+"oberta a Warp, amb Codex (%@)" = "已在Warp中打开，带Codex（%@）";
+"oberta a Warp, amb Codex" = "已在Warp中打开，带Codex";
+"Codex, reprèn %@" = "Codex，恢复%@";
+"Codex, conversa nova" = "Codex，新对话";
+"a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "其文件夹中有一个打开的Codex，不知道其对话：将开始新对话";
+"%lld amb Codex (%@)" = "%lld个带Codex（%@）";
+"Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@中的Codex尚未启动：请在Warp中检查。";

@@ -61,7 +61,7 @@ enum InformeObertura {
         if !pla.aObrir.isEmpty {
             linies.append("")
             linies.append(t("S'obririen (\(pla.aObrir.count)):"))
-            linies += pla.aObrir.map { fila($0.pestanya, $0.conversa.descripcio) }
+            linies += pla.aObrir.map { fila($0.pestanya, $0.descripcio) }
         }
         if !pla.avisos.isEmpty {
             linies.append("")
@@ -89,6 +89,8 @@ enum InformeObertura {
         struct Xifres: Encodable {
             var pestanyes, ambClaude, reprenen, noves, terminal, jaObertes, excloses: Int
             var memoriaGB: Double
+            /// Només amb alguna pestanya de Codex (1.1.5): sense, el JSON és el d'abans.
+            var ambCodex, reprenenCodex: Int?
         }
         struct Oberta: Encodable { var id: UUID, titol: String, carpeta: String, on: String }
         struct Exclosa: Encodable { var id: UUID, titol: String, carpeta: String, motiu: String }
@@ -96,6 +98,8 @@ enum InformeObertura {
             var id: UUID, titol: String, carpeta: String
             /// «terminal», «repren» o «nova».
             var conversa: String
+            /// «claude» o «codex» (1.1.5); a les de terminal, no hi és.
+            var agent: String?
             var repren: String?
             var argv: [String]?
             var exec: String?
@@ -133,7 +137,9 @@ enum InformeObertura {
             finestra: .init(id: pla.finestra.id, nom: pla.finestra.nom, numero: d.numero),
             warpObert: d.warpObert, warpPreview: d.warpPreview?.text, resum: x.text, espera: pla.motiuEspera,
             xifres: .init(pestanyes: x.pestanyes, ambClaude: x.ambClaude, reprenen: x.reprenen, noves: x.noves,
-                          terminal: x.terminal, jaObertes: x.jaObertes, excloses: x.excloses, memoriaGB: x.memoriaGB),
+                          terminal: x.terminal, jaObertes: x.jaObertes, excloses: x.excloses, memoriaGB: x.memoriaGB,
+                          ambCodex: x.ambCodex > 0 ? x.ambCodex : nil,
+                          reprenenCodex: x.ambCodex > 0 ? x.reprenenCodex : nil),
             obertes: pla.obertes.map {
                 .init(id: $0.pestanya.id, titol: $0.pestanya.titol, carpeta: $0.pestanya.carpeta, on: $0.on.description)
             },
@@ -148,7 +154,7 @@ enum InformeObertura {
                 case .nova: "nova"
                 }
                 return .init(id: p.pestanya.id, titol: p.pestanya.titol, carpeta: p.pestanya.carpeta, conversa: tipus,
-                             repren: p.conversa.repren, argv: p.argv, exec: p.yaml.exec)
+                             agent: p.agent?.rawValue, repren: p.conversa.repren, argv: p.argv, exec: p.yaml.exec)
             },
             avisos: pla.avisos.map { .init(pestanya: $0.pestanya?.id, text: $0.description, info: $0.esInfo) },
             fitxer: d.fitxer.map { .init(nom: $0.nomFitxer, url: $0.url.description, text: $0.text) },

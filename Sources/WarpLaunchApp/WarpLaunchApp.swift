@@ -181,6 +181,7 @@ final class Aplicacio {
                 engegaWarp: { await consentiment.refresc?.tancaEsperant(); try await ObreWarp.engega(warp: lector.installacio()) },
                 fitxers: FitxersLaunchWarp.real,
                 transcripcions: transcripcions,
+                codex: lector.lectorCodex,
                 confianca: confianca,
                 versioWarp: { lector.installacio().app.versio },
                 inici: inici,

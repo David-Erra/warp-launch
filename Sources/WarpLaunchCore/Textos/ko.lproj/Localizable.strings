@@ -799,3 +799,13 @@
 
 /* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
 "Fes clic a una finestra de Warp." = "Warp 윈도우를 클릭하십시오.";
+
+/* Pestanyes de Codex: el pla d'obrir, la confirmació i el resultat (1.1.5) */
+"«%@» no és l'id d'una conversa de Codex" = "‘%@’은(는) Codex 대화의 ID가 아닙니다";
+"oberta a Warp, amb Codex (%@)" = "Warp에서 열림, Codex 실행 중(%@)";
+"oberta a Warp, amb Codex" = "Warp에서 열림, Codex 실행 중";
+"Codex, reprèn %@" = "Codex, %@ 재개";
+"Codex, conversa nova" = "Codex, 새 대화";
+"a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "폴더에서 Codex가 열려 있지만 대화를 알 수 없음: 새 대화를 시작합니다";
+"%lld amb Codex (%@)" = "Codex 사용 %lld개(%@)";
+"Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@에서 Codex가 아직 시작되지 않았습니다: Warp에서 확인하십시오.";

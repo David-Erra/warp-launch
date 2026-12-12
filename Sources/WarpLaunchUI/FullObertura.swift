@@ -202,7 +202,7 @@ struct FullObertura: View {
         if !pla.aObrir.isEmpty {
             Section(t("S'obriran (\(pla.aObrir.count))")) {
                 ForEach(pla.aObrir, id: \.pestanya.id) { p in
-                    fila(p.pestanya, p.conversa.descripcio)
+                    fila(p.pestanya, p.descripcio)
                 }
             }
         }

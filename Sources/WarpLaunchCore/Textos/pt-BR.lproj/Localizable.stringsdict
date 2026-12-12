@@ -1482,5 +1482,23 @@
 			<string>%lld notas</string>
 		</dict>
 	</dict>
+	<key>S'ha obert «%@» a Warp: %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>A janela “%@” foi aberta no Warp: %#@p@, %lld com o Claude e %lld com o Codex.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

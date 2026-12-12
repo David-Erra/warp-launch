@@ -27,6 +27,8 @@ public enum OrdreClaude {
         /// `altres` porta un text que no és de cap opció: Claude el prendria pel primer missatge, i l'enviaria a cada
         /// obertura.
         case promptAAltres(String)
+        /// `codex resume` amb un id que no és un UUID (1.1.5, `OrdreCodex`): podria ser el nom d'una altra conversa, o una opció.
+        case sessioCodexNoValida(String)
 
         public var description: String {
             switch self {
@@ -39,6 +41,7 @@ public enum OrdreClaude {
             case let .opcioPropiaAAltres(opcio): t("«\(opcio)» és a les altres opcions, però té camp propi")
             case let .promptAAltres(text):
                 t("les altres opcions porten «\(text)», que Claude prendria pel primer missatge de cada obertura")
+            case let .sessioCodexNoValida(text): t("«\(text)» no és l'id d'una conversa de Codex")
             }
         }
     }

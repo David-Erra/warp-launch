@@ -183,6 +183,7 @@ private final class Banc {
             },
             fitxers: warp,
             transcripcions: LectorTranscripcions(carpeta: carpeta.appending(path: "projects")),
+            codex: LectorCodex(sessions: carpeta.appending(path: "codex-sessions")),
             confianca: LectorConfianca(ruta: carpeta.appending(path: "claude.json")),
             versioWarp: { "0.2026.10.21" },
             inici: "/Users/prova",

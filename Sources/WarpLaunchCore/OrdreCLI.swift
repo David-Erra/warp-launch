@@ -465,12 +465,16 @@ public enum OrdreCLI {
         // Com l'app: primer posa al dia els lligams amb la lectura, i després calcula.
         let estat = ActualitzaEstat.amb(lectura, configuracio: configuracio, estat: desat, ara: ara)
         let transcripcions = entorn.transcripcions
+        // Les converses de Codex, del mateix lector que la lectura (a `main.swift`, les de debò; a les proves, una carpeta temporal).
+        let codex = lector.lectorCodex
         let entrada = EntradaObertura(lectura: lectura, estat: estat, inici: inici, ara: ara,
                                       carpetaExisteix: entorn.carpetaExisteix,
                                       transcripcio: { transcripcions.on(sessio: $0, carpeta: $1) },
                                       conversesRecents: { transcripcions.recents(carpeta: $0) },
                                       confianca: entorn.confianca.llegeix(inici: inici),
-                                      entornClaude: EntornClaude.ruta(carpeta: magatzem.carpeta))
+                                      entornClaude: EntornClaude.ruta(carpeta: magatzem.carpeta),
+                                      conversesRecentsCodex: { codex.recents(carpeta: $0) },
+                                      transcripcioCodex: { codex.on(sessio: $0) != nil })
         return PlaCLI(o: o, numero: numero, configuracio: configuracio, carpeta: magatzem.carpeta,
                       fitxerConfiguracio: magatzem.fitxer, lector: lector, inici: inici, lectura: lectura, estat: estat,
                       pla: PlaObertura.calcula(finestra, entrada))

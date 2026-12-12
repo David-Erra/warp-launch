@@ -496,6 +496,29 @@ servir res: la lectura de Warp el connectarà a la 1.1.3.
   de debò, i a les proves, `~/.codex` escrit en una ruta (`~/.codex`, `/Users/x/.codex`, `".codex`; la propietat `pestanya.codex`
   no) i `LectorCodex(` sense `sessions:`. Proves: `LectorCodexTests`, amb converses inventades en una carpeta temporal.
 
+### Obrir pestanyes de Codex (1.1.5)
+
+Sense provar de debò (regla 1): la prova L1 amb una pestanya de Codex és l'últim pas. Proves: `ObrirCodexTests`.
+
+- **L'ordre (`OrdreCodex`):** `codex --dangerously-bypass-approvals-and-sandbox` o, per reprendre,
+  `codex resume --dangerously-bypass-approvals-and-sandbox <id>` (decisió 3: sense cap opció per pestanya). Mai `--last` ni
+  `resume` sense id (com D15); l'id ha de ser un UUID (`sessioCodexNoValida`). Sense `-C`. La línia és la de Claude
+  (`OrdreClaude.liniaExec`), amb la marca i mai `EntornClaude`, encara que les opcions de Claude conservades siguin en bypass.
+- **La conversa (decisions 1 i 2):** la recordada (`VincleEstat.sessioCodex`), si encara és guardada (`LectorCodex.on`); si
+  no, la més recent de la carpeta (`LectorCodex.recents`) que no sigui viva (`LecturaWarp.conversesVives`), d'una altra pestanya
+  (`recordadaPerUnaAltraCodex`), d'una que arrenca (`conversesEnCurs`, `conversesArrencant`) ni ja represa en el llançament
+  (també «Obre-ho tot»); si no, una de nova. Si a la carpeta hi corre un Codex del qual no se sap la conversa
+  (`carpetesCodexDubtoses`), no se'n pren cap de recent: nova, amb l'avís `codexDubtos`. La recordada passa igualment.
+- **Ja oberta:** un Codex amb la marca (`.marca(lloc:agent: .codex)`; amb un pane que ja no hi és, `tancadaFaPoc`), un terminal
+  amb la marca, el pane o el shell recordats amb un Codex («amb agent»), o la conversa recordada viva en un Codex (la seva, o
+  una de la seva carpeta des que va arrencar). Cada agent mira la seva conversa: la de Claude d'una pestanya de Codex no compta.
+- **La confirmació:** `Confirmacio.codex`, les pestanyes amb un Codex amb la marca començat després d'obrir (pels processos:
+  també amb la restauració activada, i el seu pane ancora la finestra) o amb un terminal nou amb la marca i un Codex. No hi
+  posa cap conversa: la desa `ActualitzaEstat` a la lectura següent. `completa` espera Claude i Codex; el resultat diu «… i N amb
+  Codex» i «Codex encara no ha arrencat a …». Un terminal nou amb Codex no és el shell de cap pestanya de terminal.
+- **Les xifres:** `ambCodex` i `reprenenCodex`, a part; `memoriaGB` no compta Codex (no s'ha mesurat), i l'avís de moltes
+  sessions tampoc. La confiança i `--fork-session` són només de Claude.
+
 ### Desar
 
 - Desat automàtic 1 s després de l'últim canvi, i a l'instant en amagar l'editor o sortir.

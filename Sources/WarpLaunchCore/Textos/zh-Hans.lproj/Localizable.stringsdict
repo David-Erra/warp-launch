@@ -1134,5 +1134,19 @@
 			<string>%lld条备注</string>
 		</dict>
 	</dict>
+	<key>S'ha obert «%@» a Warp: %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>已在Warp中打开“%@”：%#@p@，%lld个带Claude，%lld个带Codex。</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld个标签页</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -138,6 +138,7 @@ private final class Banc {
             llegeix: { .failure(EstatWarp.ErrorLectura(description: "sense Warp")) }, obre: { _ in }, engegaWarp: {},
             fitxers: FitxersLaunchWarp(carpeta: carpeta.appending(path: "warp")),
             transcripcions: LectorTranscripcions(carpeta: carpeta.appending(path: "projects")),
+            codex: LectorCodex(sessions: carpeta.appending(path: "codex-sessions")),
             confianca: LectorConfianca(ruta: carpeta.appending(path: "claude.json")),
             versioWarp: { nil }, inici: iniciProva))
         editor.obertura = obertura

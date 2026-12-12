@@ -64,10 +64,16 @@ extension Obertura {
             let ambClaude = x.map(\.ambClaude).reduce(0, +)
             let reprenen = x.map(\.reprenen).reduce(0, +)
             let terminal = x.map(\.terminal).reduce(0, +)
+            let ambCodex = x.map(\.ambCodex).reduce(0, +)
+            let reprenenCodex = x.map(\.reprenenCodex).reduce(0, +)
             var parts: [String] = []
             if ambClaude > 0 {
                 let detall = t("\(reprenen) reprenen la seva conversa")
                 parts.append(t("\(ambClaude) amb Claude (\(detall))"))
+            }
+            if ambCodex > 0 {
+                let detall = t("\(reprenenCodex) reprenen la seva conversa")
+                parts.append(t("\(ambCodex) amb Codex (\(detall))"))
             }
             if terminal > 0 { parts.append(t("\(terminal) només terminal")) }
             var text = parts.isEmpty ? t("S'obriran \(finestres.count) finestres noves de Warp amb \(pestanyes) pestanyes")

@@ -1134,5 +1134,19 @@
 			<string>メモ%lld件</string>
 		</dict>
 	</dict>
+	<key>S'ha obert «%@» a Warp: %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>“%@”をWarpで開きました：%#@p@、Claudeあり%lld個、Codexあり%lld個。</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%lld個のタブ</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

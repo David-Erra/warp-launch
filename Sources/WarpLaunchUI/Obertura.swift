@@ -28,6 +28,8 @@ public final class Obertura {
         public var engegaWarp: @MainActor () async throws -> Void
         public var fitxers: FitxersLaunchWarp
         public var transcripcions: LectorTranscripcions
+        /// Les converses guardades de Codex (1.1.5): les recents de la carpeta i si la recordada encara hi és.
+        public var codex: LectorCodex
         public var confianca: LectorConfianca
         public var versioWarp: () -> String?
         /// Carpeta d'inici (es fa canònica).
@@ -43,7 +45,7 @@ public final class Obertura {
         public init(llegeix: @escaping @MainActor () async -> Result<LecturaWarp, EstatWarp.ErrorLectura>,
                     obre: @escaping @MainActor (URLLlancament) async throws -> Void,
                     engegaWarp: @escaping @MainActor () async throws -> Void, fitxers: FitxersLaunchWarp,
-                    transcripcions: LectorTranscripcions, confianca: LectorConfianca,
+                    transcripcions: LectorTranscripcions, codex: LectorCodex, confianca: LectorConfianca,
                     versioWarp: @escaping () -> String?, inici: String,
                     carpetaExisteix: @escaping (String) -> Bool = Validacio.carpetaExisteixAlDisc,
                     nouId: @escaping () -> UUID = { UUID() }, rellotge: @escaping () -> Date = { Date() },
@@ -56,6 +58,7 @@ public final class Obertura {
             self.engegaWarp = engegaWarp
             self.fitxers = fitxers
             self.transcripcions = transcripcions
+            self.codex = codex
             self.confianca = confianca
             self.versioWarp = versioWarp
             self.inici = inici
@@ -587,13 +590,16 @@ public final class Obertura {
                    jaRepreses: Set<String> = []) -> Proposta {
         let inici = Rutes.canonica(entorn.inici)
         let transcripcions = entorn.transcripcions
+        let codex = entorn.codex
         let entrada = EntradaObertura(lectura: lectura, estat: sessions.estat, inici: inici, ara: entorn.rellotge(),
                                       carpetaExisteix: entorn.carpetaExisteix,
                                       transcripcio: { transcripcions.on(sessio: $0, carpeta: $1) },
                                       conversesRecents: { transcripcions.recents(carpeta: $0) },
                                       confianca: entorn.confianca.llegeix(inici: inici),
                                       conversesEnCurs: conversesRecents(),
-                                      entornClaude: sessions.carpeta.map(EntornClaude.ruta(carpeta:)))
+                                      entornClaude: sessions.carpeta.map(EntornClaude.ruta(carpeta:)),
+                                      conversesRecentsCodex: { codex.recents(carpeta: $0) },
+                                      transcripcioCodex: { codex.on(sessio: $0) != nil })
         var amb = entrada
         amb.jaRepreses = jaRepreses
         let pla = PlaObertura.calcula(finestra, amb)

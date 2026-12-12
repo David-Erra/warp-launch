@@ -799,3 +799,13 @@
 
 /* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
 "Fes clic a una finestra de Warp." = "Click a Warp window.";
+
+/* Pestanyes de Codex: el pla d'obrir, la confirmació i el resultat (1.1.5) */
+"«%@» no és l'id d'una conversa de Codex" = "“%@” isn't the ID of a Codex conversation";
+"oberta a Warp, amb Codex (%@)" = "open in Warp, with Codex (%@)";
+"oberta a Warp, amb Codex" = "open in Warp, with Codex";
+"Codex, reprèn %@" = "Codex, resuming %@";
+"Codex, conversa nova" = "Codex, new conversation";
+"a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "a Codex is open in its folder and its conversation isn't known: it will start a new one";
+"%lld amb Codex (%@)" = "%lld with Codex (%@)";
+"Codex encara no ha arrencat a %@: mira-ho a Warp." = "Codex hasn't started yet in %@: check in Warp.";

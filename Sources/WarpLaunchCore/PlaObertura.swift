@@ -24,12 +24,21 @@ public struct EntradaObertura {
     /// Converses que ja reprenen pestanyes d'altres finestres que s'obriran alhora («Obre-ho tot»): es tracten com les
     /// represes abans dins la mateixa finestra, perquè dues pestanyes no reprenguin mai la mateixa (R9).
     public var jaRepreses: Set<String> = []
+    /// Les converses de Codex del terminal d'una carpeta canònica, de la més recent a la més antiga (`LectorCodex.recents`,
+    /// 1.1.5). Sense, cap: les pestanyes de Codex sense conversa recordada en comencen una de nova.
+    public var conversesRecentsCodex: (String) -> [LectorTranscripcions.Recent]
+    /// Si la conversa de Codex encara és guardada (`LectorCodex.on`, 1.1.5): si no, `codex resume` sortiria amb un error.
+    public var transcripcioCodex: (String) -> Bool
 
     public init(lectura: LecturaWarp, estat: EstatApp, inici: String, ara: Date,
                 carpetaExisteix: @escaping (String) -> Bool,
                 transcripcio: @escaping (String, String) -> LectorTranscripcions.On,
                 conversesRecents: @escaping (String) -> [LectorTranscripcions.Recent] = { _ in [] }, confianca: Confianca?,
-                conversesEnCurs: [String: UUID] = [:], entornClaude: String? = nil) {
+                conversesEnCurs: [String: UUID] = [:], entornClaude: String? = nil,
+                conversesRecentsCodex: @escaping (String) -> [LectorTranscripcions.Recent] = { _ in [] },
+                transcripcioCodex: @escaping (String) -> Bool = { _ in false }) {
+        self.conversesRecentsCodex = conversesRecentsCodex
+        self.transcripcioCodex = transcripcioCodex
         self.lectura = lectura
         self.estat = estat
         self.inici = inici
@@ -45,9 +54,10 @@ public struct EntradaObertura {
 
 /// On és oberta una pestanya que no s'obrirà (D13, R9).
 public enum OnOberta: Sendable, Equatable, CustomStringConvertible {
-    /// Un Claude viu porta la marca de la pestanya. `lloc`: la finestra i la pestanya de Warp, si se sap.
-    case marca(lloc: String?)
-    /// El pane recordat és a Warp.
+    /// Un Claude viu (o un Codex, 1.1.5: `agent`) porta la marca de la pestanya. `lloc`: la finestra i la pestanya de Warp,
+    /// si se sap.
+    case marca(lloc: String?, agent: Pestanya.Agent = .claude)
+    /// El pane recordat és a Warp. `ambClaude` (com a `paneViu` i `shellViu`): hi corre un agent, Claude o Codex (1.1.5).
     case pane(lloc: String, ambClaude: Bool)
     /// El pane recordat és viu: hi corre un procés que el porta. Sense la base de Warp, no se sap en quina finestra.
     case paneViu(ambClaude: Bool)
@@ -76,7 +86,8 @@ public enum OnOberta: Sendable, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case let .marca(lloc): lloc.map { t("oberta a Warp, amb Claude (\($0))") } ?? t("oberta a Warp, amb Claude")
+        case let .marca(lloc, .claude): lloc.map { t("oberta a Warp, amb Claude (\($0))") } ?? t("oberta a Warp, amb Claude")
+        case let .marca(lloc, .codex): lloc.map { t("oberta a Warp, amb Codex (\($0))") } ?? t("oberta a Warp, amb Codex")
         case let .pane(lloc, ambClaude): ambClaude ? t("oberta a Warp (\(lloc))") : t("oberta a Warp, sense Claude (\(lloc))")
         case let .paneViu(ambClaude), let .shellViu(ambClaude): ambClaude ? t("oberta a Warp") : t("oberta a Warp, sense Claude")
         case let .conversa(lloc): t("la seva conversa és oberta a Warp (\(lloc))")
@@ -125,6 +136,9 @@ public enum ConversaObertura: Sendable, Equatable {
         case enDiversosProjectes
         /// Una altra pestanya del mateix llançament ja la reprèn.
         case repetida
+        /// Codex (1.1.5): a la carpeta hi corre un Codex del qual no se sap la conversa
+        /// (`LecturaWarp.carpetesCodexDubtoses`), i la més recent podria ser la seva.
+        case carpetaDubtosa
     }
 
     /// La conversa que es reprèn, si n'hi ha.
@@ -132,12 +146,18 @@ public enum ConversaObertura: Sendable, Equatable {
         if case let .repren(id) = self { id } else { nil }
     }
 
-    /// «només terminal», «Claude, reprèn 1b2c3d4e» o «Claude, conversa nova» (el motiu és als avisos).
-    public var descripcio: String {
-        switch self {
-        case .terminal: t("només terminal")
-        case let .repren(id): t("Claude, reprèn \(String(id.prefix(8)))")
-        case .nova: t("Claude, conversa nova")
+    /// «només terminal», «Claude, reprèn 1b2c3d4e» o «Claude, conversa nova» (el motiu és als avisos). Per a una pestanya de
+    /// Codex, `descripcio(agent:)`.
+    public var descripcio: String { descripcio(agent: .claude) }
+
+    /// Com `descripcio`, amb l'agent de la pestanya (1.1.5): «Codex, reprèn 1b2c3d4e» o «Codex, conversa nova».
+    public func descripcio(agent: Pestanya.Agent) -> String {
+        switch (self, agent) {
+        case (.terminal, _): t("només terminal")
+        case let (.repren(id), .claude): t("Claude, reprèn \(String(id.prefix(8)))")
+        case (.nova, .claude): t("Claude, conversa nova")
+        case let (.repren(id), .codex): t("Codex, reprèn \(String(id.prefix(8)))")
+        case (.nova, .codex): t("Codex, conversa nova")
         }
     }
 }
@@ -155,9 +175,16 @@ public struct PestanyaExclosa: Sendable, Equatable {
 public struct PestanyaAObrir: Sendable, Equatable {
     public var pestanya: Pestanya
     public var conversa: ConversaObertura
-    /// L'ordre de Claude, o `nil` si només és un terminal.
+    /// L'ordre de l'agent (Claude o Codex), o `nil` si només és un terminal.
     public var argv: [String]?
     public var yaml: PestanyaYAML
+
+    /// L'agent que s'hi obre (1.1.5): el de la pestanya, si té ordre; `nil` si només és un terminal. Abans de Codex, «amb
+    /// Claude» era `argv != nil`; ara, `agent == .claude`.
+    public var agent: Pestanya.Agent? { argv == nil ? nil : pestanya.agent }
+
+    /// «només terminal», «Claude, reprèn 1b2c3d4e», «Codex, conversa nova»…
+    public var descripcio: String { agent.map { conversa.descripcio(agent: $0) } ?? conversa.descripcio }
 }
 
 /// Un avís del full de confirmació. Cap no impedeix obrir.
@@ -183,6 +210,8 @@ public struct AvisObertura: Sendable, Equatable, CustomStringConvertible {
         /// Informació: no se'n sap la conversa, o no té transcripció.
         case senseConversa
         case senseTranscripcio
+        /// Codex (1.1.5): a la carpeta hi corre un Codex del qual no se sap la conversa (`ConversaObertura.MotiuNova.carpetaDubtosa`).
+        case codexDubtos
         /// Claude preguntarà si confies en la carpeta: la pestanya esperarà una tecla.
         case confianca
         /// `--fork-session` a les altres opcions: cada obertura en farà una còpia.
@@ -225,6 +254,7 @@ public struct AvisObertura: Sendable, Equatable, CustomStringConvertible {
         case let .conversaMesRecent(fa): t("reprèn la conversa més recent de la carpeta (\(Self.fa(fa)))")
         case .senseConversa: t("no se'n sap la conversa: en començarà una de nova")
         case .senseTranscripcio: t("la conversa no té cap missatge desat: en començarà una de nova")
+        case .codexDubtos: t("a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova")
         case .confianca: t("Claude preguntarà si confies en la carpeta: la pestanya esperarà una tecla")
         case .forkSession: t("porta «--fork-session»: cada obertura farà una còpia de la conversa")
         case let .moltesSessions(n): t("s'engegaran \(n) sessions de Claude alhora")
@@ -250,12 +280,18 @@ public struct AvisObertura: Sendable, Equatable, CustomStringConvertible {
 public struct XifresObertura: Sendable, Equatable {
     public var pestanyes: Int
     public var ambClaude: Int
+    /// De les pestanyes amb Claude, les que reprenen la seva conversa.
     public var reprenen: Int
     public var terminal: Int
     public var jaObertes: Int
     public var excloses: Int
+    /// Les pestanyes amb Codex (1.1.5), i les que en reprenen la conversa. No compten a `memoriaGB`: no se n'ha mesurat la
+    /// memòria.
+    public var ambCodex: Int = 0
+    public var reprenenCodex: Int = 0
 
     public var noves: Int { ambClaude - reprenen }
+    public var novesCodex: Int { ambCodex - reprenenCodex }
     public var memoriaGB: Double { Double(ambClaude) * PlaObertura.memoriaPerSessioGB }
 
     /// «S'obrirà 1 finestra nova de Warp amb 9 pestanyes: 6 amb Claude (4 reprenen la seva conversa, 2 en comencen una
@@ -263,15 +299,16 @@ public struct XifresObertura: Sendable, Equatable {
     public var text: String {
         guard pestanyes > 0 else { return t("No s'obrirà res.") + resta }
         var parts: [String] = []
-        if ambClaude > 0 {
-            // Les dues xifres, en una frase sencera: la coma és la de la llengua («、» en japonès, «，» en xinès).
-            let detall = switch (reprenen > 0, noves > 0) {
+        // Les dues xifres, en una frase sencera: la coma és la de la llengua («、» en japonès, «，» en xinès).
+        func detall(_ reprenen: Int, _ noves: Int) -> String {
+            switch (reprenen > 0, noves > 0) {
             case (true, true): t("\(reprenen) reprenen la seva conversa, \(noves) en comencen una de nova")
             case (true, false): t("\(reprenen) reprenen la seva conversa")
             default: t("\(noves) en comencen una de nova")
             }
-            parts.append(t("\(ambClaude) amb Claude (\(detall))"))
         }
+        if ambClaude > 0 { parts.append(t("\(ambClaude) amb Claude (\(detall(reprenen, noves)))")) }
+        if ambCodex > 0 { parts.append(t("\(ambCodex) amb Codex (\(detall(reprenenCodex, novesCodex)))")) }
         if terminal > 0 { parts.append(t("\(terminal) només terminal")) }
         let memoria = ambClaude > 0 ? " · " + t("unes \(Self.gb(memoriaGB)) GB") : ""
         return t("S'obrirà 1 finestra nova de Warp amb \(pestanyes) pestanyes: \(Idioma.llista(parts))") + memoria + resta
@@ -308,16 +345,20 @@ public struct Pla: Sendable, Equatable {
         avisos.filter { if case .potserJaOberta = $0.tipus { true } else { false } }.count
     }
 
-    /// Si alguna línia porta `EntornClaude`: llavors el fitxer s'ha d'escriure abans d'obrir.
+    /// Si alguna línia porta `EntornClaude`: llavors el fitxer s'ha d'escriure abans d'obrir. Només les de Claude: Codex no
+    /// el fa servir.
     public var necessitaEntornClaude: Bool {
-        aObrir.contains { $0.argv != nil && $0.pestanya.claude.enBypass }
+        aObrir.contains { $0.agent == .claude && $0.pestanya.claude.enBypass }
     }
 
     public var xifres: XifresObertura {
-        let ambClaude = aObrir.filter { $0.argv != nil }
+        let ambClaude = aObrir.filter { $0.agent == .claude }
+        let ambCodex = aObrir.filter { $0.agent == .codex }
         return XifresObertura(pestanyes: aObrir.count, ambClaude: ambClaude.count,
                               reprenen: ambClaude.filter { $0.conversa.repren != nil }.count,
-                              terminal: aObrir.count - ambClaude.count, jaObertes: obertes.count, excloses: excloses.count)
+                              terminal: aObrir.count - ambClaude.count - ambCodex.count, jaObertes: obertes.count,
+                              excloses: excloses.count, ambCodex: ambCodex.count,
+                              reprenenCodex: ambCodex.filter { $0.conversa.repren != nil }.count)
     }
 
     /// El fitxer temporal per obrir les pestanyes que falten. Error si no n'hi ha cap.
@@ -368,6 +409,30 @@ public enum PlaObertura {
                                               uniquingKeysWith: { a, _ in a })
         // També les dels Claude que encara no han escrit la sessió: no surten a `perSessio` (R9).
         let enCurs = entrada.conversesEnCurs.merging(lectura.conversesArrencant) { _, viu in viu }
+        // Els Codex vius (1.1.5): per la marca, i les converses vives (la seva, les de la seva carpeta des que va arrencar i
+        // les de `codex resume <id>` dels terminals).
+        let codexVius = lectura.totsElsCodex
+        let codexPerMarca = Dictionary(codexVius.compactMap { s in s.marca.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
+        let vives = lectura.conversesVives
+        let carpetesDubtoses = lectura.carpetesCodexDubtoses
+
+        /// La conversa de Codex més recent de la carpeta (decisió 2 de l'autor, com D7) que no sigui viva, ni d'una altra
+        /// pestanya, ni ja represa en aquest llançament (R9). Cap si a la carpeta hi corre un Codex del qual no se sap la
+        /// conversa: la més recent podria ser la seva.
+        func mesRecentCodex(_ pestanya: Pestanya, represes: Set<String>) -> LectorTranscripcions.Recent? {
+            let carpeta = Rutes.canonica(pestanya.carpeta)
+            guard !carpetesDubtoses.contains(carpeta) else { return nil }
+            return entrada.conversesRecentsCodex(carpeta).first { conversa in
+                guard !represes.contains(conversa.id), !vives.contains(conversa.id) else { return false }
+                if let altra = enCurs[conversa.id], altra != pestanya.id { return false }
+                return !entrada.estat.recordadaPerUnaAltraCodex(conversa.id, pestanya: pestanya.id)
+            }
+        }
+
+        func lloc(_ codex: SessioCodex) -> String? {
+            guard codex.dinsDeWarp, let pane = codex.paneUUID else { return nil }
+            return panes[pane]?.lloc
+        }
 
         /// La conversa més recent de la carpeta (D7) que no sigui viva, ni d'una altra pestanya, ni ja represa en aquest
         /// llançament (R9). `represes` és el que porta el càlcul fins ara.
@@ -390,22 +455,47 @@ public enum PlaObertura {
                 if desaFinestres, sessio.dinsDeWarp, sessio.paneUUID != nil, lloc(sessio) == nil { return .tancadaFaPoc }
                 return .marca(lloc: lloc(sessio))
             }
+            // Un Codex amb la marca (1.1.5), com un Claude.
+            if let codex = codexPerMarca[pestanya.id] {
+                if desaFinestres, codex.dinsDeWarp, codex.paneUUID != nil, lloc(codex) == nil { return .tancadaFaPoc }
+                return .marca(lloc: lloc(codex), agent: .codex)
+            }
             // Un Claude amb la marca que encara no ha escrit la sessió: acaba d'arrencar o s'ha aturat a preguntar.
             if let terminal = terminalPerMarca[pestanya.id] {
                 let pane = terminal.pane.flatMap { panes[$0] }
                 if desaFinestres, terminal.pane != nil, pane == nil { return .tancadaFaPoc }
-                return .marca(lloc: pane?.lloc)
+                return .marca(lloc: pane?.lloc, agent: terminal.codex ? .codex : terminal.claude ? .claude : pestanya.agent ?? .claude)
             }
             let vincle = entrada.estat.pestanyes[pestanya.id]
+            // «amb Claude»: amb un agent, Claude o Codex (1.1.5).
             if let pane = vincle?.pane {
-                if let (llegit, lloc) = panes[pane] { return .pane(lloc: lloc, ambClaude: llegit.claude != nil) }
-                if !desaFinestres, let terminal = terminalPerPane[pane] { return .paneViu(ambClaude: terminal.claude) }
+                if let (llegit, lloc) = panes[pane] {
+                    return .pane(lloc: lloc, ambClaude: llegit.claude != nil || llegit.codex != nil)
+                }
+                if !desaFinestres, let terminal = terminalPerPane[pane] {
+                    return .paneViu(ambClaude: terminal.claude || terminal.codex)
+                }
             }
             // El shell d'una pestanya de terminal, viu: com el pane, només sense la base (amb la base, mana el pane).
             if !desaFinestres, let shell = vincle?.shell, let terminal = terminalPerShell[shell] {
-                return .shellViu(ambClaude: terminal.claude)
+                return .shellViu(ambClaude: terminal.claude || terminal.codex)
             }
-            if let id = vincle?.sessio {
+            // La conversa de Codex recordada, viva (1.1.5): la d'un Codex, una de la seva carpeta des que va arrencar (podria
+            // ser la que té oberta) o la d'un `codex resume <id>` que encara arrenca.
+            if pestanya.agent == .codex, let id = vincle?.sessioCodex {
+                if let viu = codexVius.first(where: { $0.sessionId == id }) {
+                    if let lloc = lloc(viu) { return .conversa(lloc: lloc) }
+                    guard viu.dinsDeWarp else { return .conversaForaDeWarp }
+                    return viu.paneUUID == nil || !desaFinestres ? .conversaAWarp : .tancadaFaPoc
+                }
+                if let viu = codexVius.first(where: { $0.conversesDesDInici.contains(id) }) {
+                    return viu.dinsDeWarp ? .conversaAWarp : .conversaForaDeWarp
+                }
+                if let altra = enCurs[id], altra != pestanya.id { return .conversaEnCurs }
+                if lectura.terminals.contains(where: { $0.conversaCodex.flatMap(LectorCodex.uuid) == id }) { return .conversaAWarp }
+            }
+            // La de Claude, només a les pestanyes que no són de Codex.
+            if pestanya.agent != .codex, let id = vincle?.sessio {
                 if let sessio = perSessio[id] {
                     if let lloc = lloc(sessio) { return .conversa(lloc: lloc) }
                     guard sessio.dinsDeWarp else { return .conversaForaDeWarp }
@@ -442,8 +532,36 @@ public enum PlaObertura {
 
             var avisosPestanya = validacio.filter { $0.gravetat == .avis }.map { AvisObertura.Tipus.validacio($0.description) }
             let claude = pestanya.claude.normalitzada()
+            let agent = pestanya.agent
             var conversa = ConversaObertura.terminal
-            if claude.activat {
+            if agent == .codex, let codex = pestanya.codex {
+                // Decisions 1 i 2 de l'autor (12/12/2026): la conversa recordada, si encara és guardada (és segura); si no, la
+                // més recent de la carpeta que no sigui viva ni d'una altra pestanya; si no, una de nova.
+                let recordada = entrada.estat.conversaCodex(de: pestanya.id)
+                let carpeta = Rutes.canonica(pestanya.carpeta)
+                if !codex.continua {
+                    conversa = .nova(.noContinua)
+                } else if let id = recordada, entrada.transcripcioCodex(id) {
+                    conversa = .repren(id)
+                } else if let recent = mesRecentCodex(pestanya, represes: represes) {
+                    conversa = .repren(recent.id)
+                    avisosPestanya.append(.conversaMesRecent(fa: entrada.ara.timeIntervalSince(recent.darrerMissatge)))
+                } else if carpetesDubtoses.contains(carpeta) {
+                    conversa = .nova(.carpetaDubtosa)
+                    avisosPestanya.append(.codexDubtos)
+                } else if recordada != nil {
+                    conversa = .nova(.senseTranscripcio)
+                    avisosPestanya.append(.senseTranscripcio)
+                } else {
+                    conversa = .nova(.senseConversa)
+                    avisosPestanya.append(.senseConversa)
+                }
+                if let id = conversa.repren, represes.contains(id) {
+                    conversa = .nova(.repetida)
+                    avisosPestanya.removeAll { if case .conversaMesRecent = $0 { true } else { false } }
+                    avisosPestanya.append(.conversaRepetida)
+                }
+            } else if claude.activat {
                 let recordada = entrada.estat.conversa(de: pestanya.id)
                 if !claude.continua {
                     conversa = .nova(.noContinua)
@@ -479,15 +597,17 @@ public enum PlaObertura {
 
             let argv: [String]?
             do {
-                argv = try OrdreClaude.argv(claude, repren: conversa.repren)
+                argv = agent == .codex ? try OrdreCodex.argv(pestanya.codex, repren: conversa.repren)
+                    : try OrdreClaude.argv(claude, repren: conversa.repren)
             } catch {
                 exclou(.ordre(error))
                 continue
             }
+            // La marca, també per a Codex; `EntornClaude`, només per a Claude en bypass.
             let yaml = PestanyaYAML(titol: pestanya.titol, carpeta: pestanya.carpeta,
                                     exec: argv.map {
                                         OrdreClaude.liniaExec($0, pestanya: pestanya.id,
-                                                              entorn: claude.enBypass ? entrada.entornClaude : nil)
+                                                              entorn: agent == .claude && claude.enBypass ? entrada.entornClaude : nil)
                                     })
             do {
                 try LaunchConfigWarp.comprova(yaml)
@@ -497,7 +617,8 @@ public enum PlaObertura {
             }
 
             if let id = conversa.repren { represes.insert(id) }
-            if argv != nil {
+            // La confiança i `--fork-session` són de Claude: no s'apliquen a Codex.
+            if argv != nil, agent == .claude {
                 if entrada.confianca?.confiada(pestanya.carpeta) == false { avisosPestanya.append(.confianca) }
                 if OpcionsClaude.analitzaAmbNoms(["claude"] + claude.altres).noms.contains("--fork-session") {
                     avisosPestanya.append(.forkSession)
@@ -512,11 +633,12 @@ public enum PlaObertura {
                 }
             }
             if !desaFinestres, carpeta != entrada.inici, let viu = lectura.terminals.first(where: { terminal in
-                // Un Claude amb marca, o en un pane recordat, és d'una altra pestanya; i el shell recordat d'una pestanya de
-                // terminal (0.34.0), també.
+                // Un Claude o un Codex (1.1.5) amb marca, o en un pane recordat, és d'una altra pestanya; i el shell recordat
+                // d'una pestanya de terminal (0.34.0), també.
                 // Si Warp i Claude no coincideixen, la pestanya hi pot ser per Claude (09/11/2026), com a `potserJaOberta`.
                 (terminal.carpeta == carpeta || terminal.pane.flatMap { carpetaClaudePerPane[$0] } == carpeta)
-                    && (!terminal.claude || (terminal.marca == nil && !panesRecordats.contains(terminal.pane ?? "")))
+                    && (!(terminal.claude || terminal.codex)
+                        || (terminal.marca == nil && !panesRecordats.contains(terminal.pane ?? "")))
                     && !(terminal.shell.map(shellsRecordats.contains) ?? false)
             }) {
                 avisosPestanya.append(.terminalALaCarpeta(ambClaude: viu.claude))
@@ -533,7 +655,7 @@ public enum PlaObertura {
         }) {
             avisos.append(AvisObertura(tipus: .potserTancadaFaPoc(partiria: !aObrir.isEmpty)))
         }
-        let sessions = aObrir.filter { $0.argv != nil }.count
+        let sessions = aObrir.filter { $0.agent == .claude }.count
         if sessions > moltesSessions { avisos.append(AvisObertura(tipus: .moltesSessions(sessions))) }
         if let darrer = entrada.estat.llancaments.last(where: { $0.finestra == finestra.id }),
            darrer.estat != .confirmat,

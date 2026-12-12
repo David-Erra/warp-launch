@@ -1308,5 +1308,21 @@
 			<string>%lld Hinweise</string>
 		</dict>
 	</dict>
+	<key>S'ha obert «%@» a Warp: %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>„%@“ in Warp geöffnet: %#@p@, %lld mit Claude und %lld mit Codex.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld Tab</string>
+			<key>other</key>
+			<string>%lld Tabs</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

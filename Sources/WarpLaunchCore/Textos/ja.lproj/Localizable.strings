@@ -799,3 +799,13 @@
 
 /* LlegintWarp (el bàner de progrés de l'editor i els fulls d'importar i de lligar): el gest que fa desar Warp, només quan el refresc el demana (1.0.8) */
 "Fes clic a una finestra de Warp." = "Warpのウインドウをクリックしてください。";
+
+/* Pestanyes de Codex: el pla d'obrir, la confirmació i el resultat (1.1.5) */
+"«%@» no és l'id d'una conversa de Codex" = "“%@”はCodexの会話のIDではありません";
+"oberta a Warp, amb Codex (%@)" = "Warpで開いています（Codexあり、%@）";
+"oberta a Warp, amb Codex" = "Warpで開いています（Codexあり）";
+"Codex, reprèn %@" = "Codex、%@を再開";
+"Codex, conversa nova" = "Codex、新しい会話";
+"a la seva carpeta hi ha un Codex obert i no se sap quina conversa té: en començarà una de nova" = "フォルダでCodexが開いていて、その会話が分かりません：新しい会話を始めます";
+"%lld amb Codex (%@)" = "Codexあり%lld個（%@）";
+"Codex encara no ha arrencat a %@: mira-ho a Warp." = "%@でCodexがまだ起動していません：Warpで確認してください。";
