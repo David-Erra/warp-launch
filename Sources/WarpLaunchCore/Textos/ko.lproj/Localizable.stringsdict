@@ -1261,5 +1261,20 @@
 			<string>Codex 탭 %lld개가</string>
 		</dict>
 	</dict>
+	<!-- PosadaAlDiaWarp: pestanyes que passen a l'agent que hi corre (1.1.10) -->
+	<key>%lld pestanyes passades a un altre agent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>다른 에이전트로 바뀐 탭 %lld개</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

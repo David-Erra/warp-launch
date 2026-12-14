@@ -192,6 +192,15 @@ private let arrel = URL(filePath: #filePath).deletingLastPathComponent().deletin
             }, []),
             ("LecturaWarp.avisFinestresAntigues, Warp no ha desat", { senseDesar.avisFinestresAntigues }, []),
             ("LecturaWarp.avisFinestresAntigues, Warp ha desat", { desada.avisFinestresAntigues }, []),
+            // L'agent que hi corre (1.1.10).
+            ("PosadaAlDiaWarp, agents", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
+                PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", agents: 2)], origens: [:], notes: []).descripcio }, []),
+            ("NotaImportacio, passa a Codex", {
+                NotaImportacio.passaDAgent(Lloc(pestanya: UUID(), text: lloc), aCodex: true).description
+            }, []),
+            ("NotaImportacio, passa a Claude", {
+                NotaImportacio.passaDAgent(Lloc(pestanya: UUID(), text: lloc), aCodex: false).description
+            }, []),
             ("PosadaAlDiaWarp, només l'ordre", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [
                 PosadaAlDiaWarp.Canvi(finestra: UUID(), nom: "12", reordenada: true)], origens: [:], notes: []).descripcio }, []),
             ("PosadaAlDiaWarp.resum", { PosadaAlDiaWarp.Resultat(configuracio: Configuracio(), vincles: [:], canvis: [

@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (14/12/2026, 1.1.9 al codi; publicada, la 1.0.8, el 09/12/2026; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (14/12/2026, 1.1.10 al codi; publicades, la 1.1.9 i, el 09/12/2026, la 1.0.8; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -364,6 +364,14 @@ Els requisits són a `docs/especificacio.md`.
   - **Falta:** la prova real (D23, e; regla 1: 1 finestra, 1 pestanya de Codex en un repo personal, amb l'OK de l'autor), les
     decisions provisionals de D23 i les regles per a `~/.codex` (només lectura) i `codex` (només `--help` i `--version` sense
     OK), que els agents ja han complert en aquesta feina però que encara no són a les regles de sota: les decideix l'autor.
+- **1.1.10 (14/12/2026, al codi; sense provar a l'app): «Actualitza l'estat de Warp» passa una pestanya a l'agent que hi corre.**
+  L'autor, amb la 1.1.9 publicada: «la pestanya de JDE CLI es de codex i a warp launch posa Claude després d'actualitzar». Revisa
+  D23, a (`docs/especificacio.md`): una pestanya que ja és a la configuració pren l'agent viu del pane principal de la seva
+  pestanya de Warp (`PosadaAlDiaWarp.ambAgentViu`). A Codex, el bloc de Claude es queda amb les opcions, desactivat; a Claude,
+  amb les que tenia (o les de la plantilla). Compta com a canvi («N pestanyes passades a un altre agent»), amb una nota a la
+  pestanya, i el lligam desa la conversa de l'agent nou. «Només terminal» no canvia (pregunta oberta a l'autor); «Lliga amb
+  Warp…» tampoc no canvia l'agent. `docs/disseny.md`, secció 2, «L'agent que hi corre (1.1.10)». Proves: 7 de noves
+  (`CanviDAgentTests`) i una de canviada (`ImportarCodexTests`, que fixava la regla vella).
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a

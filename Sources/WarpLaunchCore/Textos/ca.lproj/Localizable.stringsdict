@@ -1456,5 +1456,22 @@
 			<string>%lld pestanyes de Codex s'obren</string>
 		</dict>
 	</dict>
+	<!-- PosadaAlDiaWarp: pestanyes que passen a l'agent que hi corre (1.1.10) -->
+	<key>%lld pestanyes passades a un altre agent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya passada a un altre agent</string>
+			<key>other</key>
+			<string>%lld pestanyes passades a un altre agent</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

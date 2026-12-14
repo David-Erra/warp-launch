@@ -842,3 +842,7 @@
 "%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@：Codexが動いていますが、どの会話かわかりません。もう一度開くと、フォルダ内で最新の会話を再開します";
 "Codex, de la seva sessió" = "Codex（独自のセッション）";
 "Les pestanyes que no tenien cap agent obert queden només terminal." = "エージェントが開いていなかったタブは“ターミナルのみ”になります。";
+
+/* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
+"%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@：Codexが動いています。Claude CodeからCodexに切り替わります（Claudeのオプションはオフのまま保持されます）";
+"%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@：Claude Codeが動いています。CodexからClaude Codeに切り替わります";

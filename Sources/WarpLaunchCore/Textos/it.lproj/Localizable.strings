@@ -843,3 +843,7 @@
 "%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@: vi è in esecuzione Codex, ma non si sa quale conversazione abbia; riaprendolo, verrà ripresa la più recente della cartella";
 "Codex, de la seva sessió" = "Codex, dalla sua sessione";
 "Les pestanyes que no tenien cap agent obert queden només terminal." = "I pannelli che non avevano nessun agente aperto restano solo terminale.";
+
+/* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
+"%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@: vi è in esecuzione Codex; passa da Claude Code a Codex (le opzioni di Claude si conservano, disattivate)";
+"%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@: vi è in esecuzione Claude Code; passa da Codex a Claude Code";

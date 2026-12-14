@@ -565,8 +565,9 @@ Només proves i codi llegit, amb lectures inventades. Proves: `ImportarCodexTest
   que no se sap (`codexConversaDesconeguda`) i els Codex vius que no són a cap pane de la foto (`sessioCodexSensePestanya`).
   `ResumImportacio.ambCodex`: « · N amb Codex» a la descripció i al full d'importar, i les de Codex ja no compten com a «només
   terminal».
-- **«Actualitza l'estat de Warp»:** una pestanya nova on corre Codex entra com a Codex; una que ja és a la configuració no canvia
-  d'agent (D23, a, provisional). Un Codex viu amb la marca d'una pestanya la reconeix com un Claude (a la seva carpeta o amb el seu
+- **«Actualitza l'estat de Warp»:** una pestanya nova on corre Codex entra com a Codex. Una que ja és a la configuració, des de
+  la 1.1.10 (D23, a, revisada per l'autor el 14/12/2026), passa a l'agent viu del pane principal de la seva pestanya de Warp
+  (`PosadaAlDiaWarp.ambAgentViu`; fins a la 1.1.9 no canviava d'agent). Vegeu «L'agent que hi corre (1.1.10)», a sota. Un Codex viu amb la marca d'una pestanya la reconeix com un Claude (a la seva carpeta o amb el seu
   títol), i la salvaguarda de la foto incompleta també compta els Codex de dins de Warp. **Pas 5:** una finestra de Warp nova amb
   només un Codex a `~` (al pane o només al terminal) ja no es dona per buida.
 - **«Lliga amb Warp…»:** la conversa de Codex que recorda la pestanya (`VincleEstat.sessioCodex`), viva en un pane, la lliga pel
@@ -581,6 +582,41 @@ Només proves i codi llegit, amb lectures inventades. Proves: `ImportarCodexTest
   converses de Codex.
 - **Textos:** 15 claus i 2 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar; les nou que només canvien
   «Claude» per «Codex», derivades de les de Claude). Sense Codex, tots els textos són els d'abans.
+
+#### L'agent que hi corre (1.1.10)
+
+El defecte (l'autor, 14/12/2026, amb la 1.1.9 publicada): una pestanya de la configuració de Claude, on ara corria `codex
+--yolo`, es quedava de Claude després d'«Actualitza l'estat de Warp»; el bàner deia «La configuració ja és igual que Warp», i
+l'inspector, «Obre-hi: Claude Code» i una conversa de Claude per reprendre. La lectura era bona (el terminal i el pane, amb
+Codex i la seva conversa): era la regla D23, a, que l'autor revisa (`docs/especificacio.md`, D23).
+
+- **La regla** (`PosadaAlDiaWarp.ambAgentViu`): una pestanya que ja és de la configuració, reconeguda en una pestanya de Warp
+  (també si passa a una altra finestra), pren l'agent viu del pane principal (`Importador.principal`: el primer pane amb un
+  agent, D23, b; al mateix pane, Claude mana sobre Codex, com a la importació), si és l'altre. «Viu» vol dir amb la sessió
+  (`PaneLlegit.claude` o `PaneLlegit.codex`): un terminal que només diu `claude` o `codex`, sense sessió, no canvia res.
+  - **De Claude a Codex:** `codex = CodexPestanya(continua: true)`; el bloc `claude`, amb les seves opcions i `activat = false`.
+  - **De Codex a Claude:** Claude s'activa amb les opcions que tenia; si era `ClaudePestanya.nomesTerminal` (un fitxer sense el
+    bloc `claude`), amb les de la plantilla de pestanyes noves (`perAPestanyaNova`, sense nom fix), com a la importació;
+    `codex = nil`.
+  - **No canvia:** una pestanya «Només terminal» (pregunta oberta a l'autor, D23, a), una sense cap agent viu al pane
+    principal, i una on ja corre el seu agent. El títol, la carpeta i l'id, mai.
+- **El resultat:** compta com a canvi de la finestra (`Canvi.agents`): ««Feina» (1 pestanya passada a un altre agent)», i el
+  menú de la icona, «1 finestra canviada». Cada pestanya té la seva nota al bàner (`NotaImportacio.passaDAgent`: «hi corre
+  Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)» o «hi corre Claude Code; passa de
+  Codex a Claude Code»). Com la resta de la posada al dia, és un pas de Desfés i, abans de desar, la còpia `importacio`.
+- **El lligam:** el de la pestanya passa al pane principal amb la conversa de l'agent nou (`sessio` o `sessioCodex`), que
+  `ActualitzaEstat.lliga` desa a `estat.json`; la conversa de l'altre agent s'hi queda (cada agent llegeix la seva, i la
+  pestanya la recupera si hi torna). L'inspector i «Obre» reprenen la de l'agent de la pestanya.
+- **«Lliga amb Warp…» no canvia l'agent:** lligar no toca la configuració. Una pestanya de Claude lligada a un pane on corre
+  Codex es queda de Claude: el lligam desa el pane i la conversa de Codex al costat de la de Claude que ja recordava. No és
+  incoherent: mentre el pane és viu, la pestanya es dona per oberta (pel pane, «amb agent») i no es torna a obrir; si es tanca,
+  «Obre» obriria Claude amb la seva conversa, com diu la configuració. La posada al dia següent la passa a Codex. Ho fixa
+  `CanviDAgentTests.lligarNoCanviaLAgent`.
+- **Textos:** 2 claus i 1 plural nous en les 10 llengües (traduccions de l'agent, sense revisar).
+- **Proves:** `CanviDAgentTests` (7: el cas de l'autor, de Codex a Claude amb les opcions i amb la plantilla, «Només
+  terminal», sense agent viu, dos panes amb Claude i Codex, el text del bàner i «Lliga»), `ImportarCodexTests`
+  (`unaPestanyaQueJaHiEsPassaALAgentQueHiCorre`, que abans fixava la regla vella) i `PseudollenguaTests`. Només proves i codi
+  llegit: no s'ha vist a l'app.
 
 ### Desar
 
@@ -4172,6 +4208,8 @@ codi i amb proves, però **res no s'ha vist a l'app ni s'ha obert de debò** (D2
   cada pestanya a l'editor»).
 - **Importar, posar al dia i lligar (1.1.7):** secció 2, «Importar, posar al dia i lligar pestanyes de Codex».
 - **El diagnòstic (1.1.8):** a sota.
+- **L'agent que hi corre (1.1.10):** «Actualitza l'estat de Warp» passa una pestanya que ja hi és a l'agent viu del seu pane
+  principal (D23, a, revisada per l'autor el 14/12/2026; secció 2, «L'agent que hi corre (1.1.10)»).
 - **La revisió (1.1.9):** cinc troballes de la revisió, corregides amb una prova cadascuna. Al pla d'obrir (secció 2, «Obrir
   pestanyes de Codex»): una pestanya tancada ja no es dona per oberta per la conversa d'un altre Codex de la carpeta, i la
   recordada no es reprèn amb la carpeta dubtosa ni si un Codex viu la podria tenir. Al full d'importar, «Substitueix» compta
@@ -4219,7 +4257,7 @@ Warp, `Lector.llegeixCodex`): els quatre llocs que creen l'entorn no canvien.
 - **Riscos no verificats:** què fa `/new` a Codex (`conversesDesDInici` ho mitiga: cap conversa començada des que va
   arrencar el procés es reprèn en una altra pestanya, però la recordada pot quedar vella); la memòria de cada Codex, que no es
   compta a `memoriaGB` fins que es mesuri.
-- **Les decisions de l'autor:** les de D23 (a–d) i les regles per a `~/.codex` (només lectura) i `codex` (només `--help` i
+- **Les decisions de l'autor:** les de D23 (b–d; la a, revisada el 14/12/2026, amb la pregunta de «Només terminal») i les regles per a `~/.codex` (només lectura) i `codex` (només `--help` i
   `--version` sense OK), i les regles `deny` de `.claude/settings.json` que les acompanyarien (`Edit(~/.codex/**)`).
 - **Sense fer:** cap opció del CLI per triar la carpeta de les converses de Codex (les proves no en necessiten: el `Lector` la
   porta), i la revisió de les traduccions per un parlant.

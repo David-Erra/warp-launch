@@ -355,6 +355,9 @@ public enum NotaImportacio: Sendable, Equatable, CustomStringConvertible {
     case panesDescartatsAmbCodex(Lloc, panes: Int, sessions: Int)
     /// Com `sessioSensePestanya`, amb un Codex viu.
     case sessioCodexSensePestanya(carpeta: String, dinsDeWarp: Bool, terminals: [String])
+    /// «Actualitza l'estat de Warp» (1.1.10, D23, a, revisada): una pestanya que ja era de la configuració passa a l'agent que
+    /// hi corre, Codex (`aCodex`) o Claude.
+    case passaDAgent(Lloc, aCodex: Bool)
 
     public var lloc: Lloc? {
         switch self {
@@ -362,7 +365,8 @@ public enum NotaImportacio: Sendable, Equatable, CustomStringConvertible {
              let .carpetesDiferents(lloc, _, _), let .carpetaDeClaudeNoServeix(lloc, _, _, _), let .claudeSenseCarpeta(lloc, _, _),
              let .panesDescartats(lloc, _, _), let .carpetaDeLaSessioCodex(lloc, _, _), let .carpetesDiferentsCodex(lloc, _, _),
              let .carpetaDeCodexNoServeix(lloc, _, _, _), let .codexSenseCarpeta(lloc, _, _), let .opcionsCodexDescartades(lloc, _),
-             let .codexAmbPermisos(lloc), let .codexConversaDesconeguda(lloc), let .panesDescartatsAmbCodex(lloc, _, _):
+             let .codexAmbPermisos(lloc), let .codexConversaDesconeguda(lloc), let .panesDescartatsAmbCodex(lloc, _, _),
+             let .passaDAgent(lloc, _):
             lloc
         case .sessioSensePestanya, .finestraSensePestanyes, .sessioCodexSensePestanya: nil
         }
@@ -426,6 +430,10 @@ public enum NotaImportacio: Sendable, Equatable, CustomStringConvertible {
             let llista = Idioma.llista(terminals.map { t("«\($0)»") })
             return terminals.count == 1 ? t("\(principal); a la mateixa carpeta hi ha \(llista), que queda només terminal")
                 : t("\(principal); a la mateixa carpeta hi ha \(llista), que queden només terminal")
+        case let .passaDAgent(lloc, aCodex):
+            return aCodex
+                ? t("\(lloc.text): hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)")
+                : t("\(lloc.text): hi corre Claude Code; passa de Codex a Claude Code")
         }
     }
 }

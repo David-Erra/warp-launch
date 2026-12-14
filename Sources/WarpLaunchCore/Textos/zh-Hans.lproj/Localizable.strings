@@ -842,3 +842,7 @@
 "%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@：其中运行着Codex，但不知道是哪个对话；重新打开时，将继续该文件夹中最新的对话";
 "Codex, de la seva sessió" = "Codex，来自其会话";
 "Les pestanyes que no tenien cap agent obert queden només terminal." = "未打开任何智能体的标签页保持为仅终端。";
+
+/* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
+"%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@：其中运行着Codex；从Claude Code切换到Codex（Claude的选项保留，处于关闭状态）";
+"%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@：其中运行着Claude Code；从Codex切换到Claude Code";

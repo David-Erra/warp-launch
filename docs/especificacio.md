@@ -220,16 +220,32 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     Warp; la 2, només si es fa alhora que el text nou d'aquesta mateixa d. No s'ha canviat res.
 - **D23. Pestanyes de Codex: les tries que no són a les quatre decisions de l'autor (12/12/2026).** Les ha pres l'agent, de
   manera provisional; s'apliquen per ara i les ha de confirmar l'autor:
-  - **a.** Una pestanya que ja és a la configuració no canvia d'agent amb «Actualitza l'estat de Warp», com la resta de la
-    configuració que ja existeix.
+  - **a. Revisada per l'autor el 14/12/2026 (1.1.10).** Abans (provisional, de la 1.1.0 a la 1.1.9): una pestanya que ja és
+    a la configuració no canvia d'agent amb «Actualitza l'estat de Warp». L'autor, amb la 1.1.9 publicada: «He actualitzat i
+    "actualitzar l'estat de warp" no llegeix be la configuració de les pestanyes de codex. Veuràs a la imatge que la pestanya
+    de JDE CLI es de codex i a warp launch posa Claude després d'actualitzar.» (la pestanya era de Claude a la configuració i
+    ara hi corria `codex --yolo`; el bàner deia «La configuració ja és igual que Warp»). **Ara:** una pestanya que ja és a la
+    configuració i que es reconeix en una pestanya de Warp on el pane principal (`Importador.principal`, la b) té un agent
+    viu passa a aquest agent. De Claude a Codex, el bloc `claude` es queda amb les seves opcions, desactivat, i Codex continua
+    la conversa; de Codex a Claude, Claude s'activa amb les opcions que tenia (sense cap, les de la plantilla de pestanyes
+    noves, com a la importació). Compta com a canvi de la finestra («N pestanyes passades a un altre agent»), amb una nota a
+    la pestanya, i el lligam desa a `estat.json` la conversa de l'agent nou (la de l'altre s'hi queda). Sense cap agent viu al
+    pane principal (o només el terminal en diu un, sense la sessió), no canvia. «Lliga amb Warp…» no canvia l'agent (no toca
+    la configuració): desa la conversa de l'agent que hi corre al costat de la de l'altre, i la posada al dia següent el
+    canvia (`docs/disseny.md`, secció 2, «Importar, posar al dia i lligar pestanyes de Codex»).
+    **Pregunta oberta a l'autor:** una pestanya «Només terminal» on ara corre un agent no canvia (com ja passava amb Claude
+    des de la 1.0.5). 1, ara: es queda així; per tenir l'agent, «Obre-hi» a l'inspector. 2: que també passi a l'agent que hi
+    corre. **Recomanació: la 1**, perquè «Només terminal» sovint és una tria (una pestanya on s'obre un agent a mà de tant en
+    tant no ha de passar a obrir-lo sempre); la 2, si l'autor vol que l'ordre copiï sempre el que hi ha obert.
   - **b.** Una pestanya de Warp amb un pane de Claude i un de Codex: mana el primer pane, amb la nota de panes descartats.
   - **c.** Una pestanya de Codex pot triar «Continua la conversa» (si no, en comença una de nova), com Claude. No és cap opció
     de permisos: totes s'obren igualment sense permisos ni sandbox (decisió 3). A l'inspector des de la 1.1.6.
   - **d.** La plantilla de les pestanyes noves no pot ser de Codex: «Nova pestanya…» les fa de Claude (o només terminal), i
     després es pot triar Codex a «Obre-hi», a l'inspector (1.1.6).
-  - **Totes quatre són al codi de la 1.1.0 a la 1.1.9** (12/12/2026), sense provar a l'app. Si l'autor en vol una altra, és un
-    canvi petit: la a, a `PosadaAlDiaWarp`; la b, a `Importador.principal`; la c, el bloc de Codex de l'inspector; la d, la
-    plantilla. **Recomanació: deixar-les com són** fins a la prova real, que dirà si fa falta canviar-ne cap.
+  - **Totes quatre són al codi de la 1.1.0 a la 1.1.9** (12/12/2026), sense provar a l'app; la a, revisada per l'autor, a la
+    1.1.10 (14/12/2026). Si l'autor en vol una altra, és un canvi petit: la a, a `PosadaAlDiaWarp.ambAgentViu`; la b, a
+    `Importador.principal`; la c, el bloc de Codex de l'inspector; la d, la plantilla. **Recomanació: deixar la b, la c i la d
+    com són** fins a la prova real, que dirà si fa falta canviar-ne cap.
   - **e. La prova real que falta (regla 1: només amb l'OK de l'autor, i mai en un repo de feina).** Res de Codex no s'ha obert
     mai des de l'app: l'ordre `codex resume --dangerously-bypass-approvals-and-sandbox <id>` (les opcions en aquest ordre),
     que la represa escrigui a la mateixa conversa guardada i no en comenci una altra, si Codex pregunta si confies en la carpeta

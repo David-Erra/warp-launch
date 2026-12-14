@@ -5,9 +5,9 @@ import Foundation
 /// les pestanyes noves de la seva finestra de Warp i lligar-les («Lliga amb Warp…»).
 ///
 /// - **Les finestres obertes** (les que tenen finestra de Warp) passen a tenir les pestanyes de Warp, en l'ordre de Warp. Una
-///   pestanya de Warp que ja és de la configuració hi queda tal com és (l'id, el títol, la carpeta, les opcions de Claude i
-///   l'agent: si ara hi corre Codex i abans Claude, no canvia, D23, a, provisional); una
-///   de nova es fa com a la importació (`Importador.pestanya`). Les que ja no hi són, fora (decisió 1). El nom i l'id de la
+///   pestanya de Warp que ja és de la configuració hi queda tal com és (l'id, el títol, la carpeta i les opcions de Claude),
+///   excepte l'agent: si al seu pane principal hi corre l'altre agent, hi passa (D23, a, revisada per l'autor el 14/12/2026,
+///   1.1.10; `ambAgentViu`). Una de nova es fa com a la importació (`Importador.pestanya`). Les que ja no hi són, fora (decisió 1). El nom i l'id de la
 ///   finestra no canvien.
 /// - **Les finestres tancades** queden igual, excepte una pestanya seva que segur que és en una altra finestra de Warp (la
 ///   marca del seu Claude, el pane o el shell d'`estat.json`), que hi passa: una pestanya no pot ser a dues finestres. És una
@@ -73,9 +73,12 @@ public enum PosadaAlDiaWarp {
         public var sortides: Int
         /// Les que es queden han canviat d'ordre.
         public var reordenada: Bool
+        /// Pestanyes que ja eren de la configuració i passen a l'agent que hi corre (1.1.10, D23, a, revisada): de Claude a
+        /// Codex o de Codex a Claude.
+        public var agents: Int
 
         public init(finestra: UUID, nom: String, nova: Bool = false, noves: Int = 0, tancades: Int = 0, arribades: Int = 0,
-                    sortides: Int = 0, reordenada: Bool = false) {
+                    sortides: Int = 0, reordenada: Bool = false, agents: Int = 0) {
             self.finestra = finestra
             self.nom = nom
             self.nova = nova
@@ -84,6 +87,7 @@ public enum PosadaAlDiaWarp {
             self.arribades = arribades
             self.sortides = sortides
             self.reordenada = reordenada
+            self.agents = agents
         }
     }
 
@@ -97,7 +101,8 @@ public enum PosadaAlDiaWarp {
         public var canvis: [Canvi]
         /// D'on surt el Claude de cada pestanya nova.
         public var origens: [UUID: OrigenClaude]
-        /// Les notes de les pestanyes noves, com a la importació: l'editor les mostra al bàner.
+        /// Les notes de les pestanyes noves, com a la importació, i la de cada pestanya que passa a un altre agent (1.1.10):
+        /// l'editor les mostra al bàner.
         public var notes: [NotaImportacio]
 
         /// La configuració ja era com Warp.
@@ -399,13 +404,33 @@ public enum PosadaAlDiaWarp {
         let sortides = Set(mapa.compactMap { id, m in configuracioDe[warp[m.warp].finestra] == finestraDe[id] ? nil : id })
 
         /// Les pestanyes d'una finestra de Warp: la de la configuració, si n'és una, o una de nova; i les notes de les noves.
-        func pestanyesDeWarp(_ w: Int) -> (pestanyes: [Pestanya], noves: Set<UUID>, notes: [(Int, (Lloc) -> NotaImportacio)]) {
+        /// Amb `agents`, les de la configuració que passen a l'agent que hi corre (1.1.10).
+        func pestanyesDeWarp(_ w: Int) -> (pestanyes: [Pestanya], noves: Set<UUID>, agents: Int,
+                                           notes: [(Int, (Lloc) -> NotaImportacio)]) {
             var resultat: [Pestanya] = []
             var noves = Set<UUID>()
+            var agents = 0
             var pendents: [(Int, (Lloc) -> NotaImportacio)] = []
             for i in warp.indices where warp[i].finestra == w {
                 if let id = presa[i], let pestanya = perId[id] {
-                    resultat.append(pestanya)
+                    let principal = warp[i].principal
+                    if let canviada = ambAgentViu(pestanya, principal, plantilla: plantilla) {
+                        // El lligam porta la conversa de l'agent nou, perquè l'inspector i «Obre» la reprenguin; la de l'altre
+                        // es queda a `estat.json` (`ActualitzaEstat.lliga`), per si la pestanya hi torna.
+                        let aCodex = canviada.agent == .codex
+                        vincles[id] = VincleImportat(
+                            pane: principal.uuid,
+                            sessio: aCodex ? nil : principal.claude?.sessionId,
+                            carpetaSessio: aCodex ? nil : principal.claude?.carpeta,
+                            carpetaWarp: vincles[id]?.carpetaWarp,
+                            sessioCodex: aCodex ? principal.codex?.sessionId : nil,
+                            carpetaSessioCodex: aCodex ? principal.codex?.carpeta : nil)
+                        pendents.append((resultat.count, { .passaDAgent($0, aCodex: aCodex) }))
+                        agents += 1
+                        resultat.append(canviada)
+                    } else {
+                        resultat.append(pestanya)
+                    }
                 } else if let importada = Importador.pestanya(warp[i].llegida, numero: warp[i].numero, inici: inici,
                                                              perPestanya: plantilla, nouId: nouId) {
                     pendents += importada.notes.map { (resultat.count, $0) }
@@ -415,7 +440,7 @@ public enum PosadaAlDiaWarp {
                     resultat.append(importada.pestanya)
                 }
             }
-            return (resultat, noves, pendents)
+            return (resultat, noves, agents, pendents)
         }
         func anota(_ pendents: [(Int, (Lloc) -> NotaImportacio)], _ finestra: Finestra) {
             for (p, nota) in pendents {
@@ -430,11 +455,12 @@ public enum PosadaAlDiaWarp {
             var nova = finestra
             var canvi = Canvi(finestra: finestra.id, nom: finestra.nom)
             if let w = warpDe[f] {
-                let (ara, noves, pendents) = pestanyesDeWarp(w)
+                let (ara, noves, agents, pendents) = pestanyesDeWarp(w)
                 nova.pestanyes = ara
                 anota(pendents, nova)
                 let idsAra = Set(ara.map(\.id))
                 canvi.noves = noves.count
+                canvi.agents = agents
                 canvi.arribades = ara.filter { !noves.contains($0.id) && finestraDe[$0.id] != f }.count
                 canvi.sortides = finestra.pestanyes.filter { sortides.contains($0.id) }.count
                 canvi.tancades = finestra.pestanyes.filter { !idsAra.contains($0.id) && !sortides.contains($0.id) }.count
@@ -446,7 +472,9 @@ public enum PosadaAlDiaWarp {
                 canvi.sortides = finestra.pestanyes.count - nova.pestanyes.count
             }
             finestres.append(nova)
-            if canvi.noves + canvi.tancades + canvi.arribades + canvi.sortides > 0 || canvi.reordenada { canvis.append(canvi) }
+            if canvi.noves + canvi.tancades + canvi.arribades + canvi.sortides + canvi.agents > 0 || canvi.reordenada {
+                canvis.append(canvi)
+            }
         }
 
         // 5. Les finestres de Warp que no són de cap de la configuració, al final, com a la importació. No la que només té
@@ -461,7 +489,7 @@ public enum PosadaAlDiaWarp {
                     && warp[i].llegida.panes.allSatisfy { $0.claude == nil && $0.codex == nil && !claudeArrencant.contains(net($0.uuid)) }
             }
             guard !buida else { continue }
-            let (ara, noves, pendents) = pestanyesDeWarp(w)
+            let (ara, noves, agents, pendents) = pestanyesDeWarp(w)
             guard !ara.isEmpty else { continue }
             let base = Importador.nomDeFinestra(ara.map { Rutes.canonica($0.carpeta) }, inici: inici)
                 ?? t("Finestra \(String(finestres.count + 1))")
@@ -469,7 +497,7 @@ public enum PosadaAlDiaWarp {
             anota(pendents, finestra)
             finestres.append(finestra)
             canvis.append(Canvi(finestra: finestra.id, nom: finestra.nom, nova: true, noves: noves.count,
-                                arribades: ara.count - noves.count))
+                                arribades: ara.count - noves.count, agents: agents))
         }
 
         var posada = configuracio
@@ -477,6 +505,33 @@ public enum PosadaAlDiaWarp {
         let ids = Set(finestres.flatMap(\.pestanyes).map(\.id))
         return .posada(Resultat(configuracio: posada, vincles: vincles.filter { ids.contains($0.key) }, canvis: canvis,
                                 origens: origens, notes: notes))
+    }
+
+    /// Una pestanya que ja és de la configuració, amb l'agent que corre al pane principal de la seva pestanya de Warp
+    /// (`Importador.principal`: amb un pane de Claude i un de Codex, mana el primer, D23, b), si és l'altre (D23, a, revisada
+    /// per l'autor el 14/12/2026, 1.1.10: «la pestanya de JDE CLI es de codex i a warp launch posa Claude després
+    /// d'actualitzar»). `nil` si no canvia: cap agent viu al pane principal, el mateix agent, o una pestanya «Només terminal»
+    /// (no canvia mai sola; pregunta oberta a l'autor, docs/especificacio.md, D23, a). Al mateix pane, Claude mana sobre Codex,
+    /// com a la importació.
+    /// - **De Claude a Codex:** el bloc de Claude es queda amb les seves opcions, desactivat, per si la pestanya hi torna; Codex
+    ///   continua la conversa (decisió 1).
+    /// - **De Codex a Claude:** Claude s'activa amb les opcions que tenia; si no en tenia cap (`ClaudePestanya.nomesTerminal`,
+    ///   un fitxer sense el bloc `claude`), amb les de `plantilla`, com una pestanya nova importada.
+    static func ambAgentViu(_ pestanya: Pestanya, _ principal: PaneLlegit, plantilla: ClaudePestanya) -> Pestanya? {
+        guard let actual = pestanya.agent else { return nil }
+        let viu: Pestanya.Agent? = principal.claude != nil ? .claude : principal.codex != nil ? .codex : nil
+        guard let viu, viu != actual else { return nil }
+        var canviada = pestanya
+        switch viu {
+        case .codex:
+            canviada.claude.activat = false
+            canviada.codex = pestanya.codex ?? CodexPestanya(continua: true)
+        case .claude:
+            if canviada.claude == .nomesTerminal { canviada.claude = plantilla }
+            canviada.claude.activat = true
+            canviada.codex = nil
+        }
+        return canviada
     }
 
     /// Un pane, en minúscula i sense guions, com el compara `LecturaWarp.finestresQuadrenAmbTerminals`.
@@ -550,6 +605,7 @@ extension PosadaAlDiaWarp.Resultat {
             if canvi.tancades > 0 { detall.append(t("\(canvi.tancades) pestanyes tancades")) }
             if canvi.arribades > 0 { detall.append(t("\(canvi.arribades) pestanyes vingudes d'una altra finestra")) }
             if canvi.sortides > 0 { detall.append(t("\(canvi.sortides) pestanyes passades a una altra finestra")) }
+            if canvi.agents > 0 { detall.append(t("\(canvi.agents) pestanyes passades a un altre agent")) }
             var text = detall.isEmpty ? nil : Idioma.llista(detall)
             if canvi.reordenada { text = text.map { t("\($0); \(t("ordre canviat"))") } ?? t("ordre canviat") }
             let nom = t("«\(canvi.nom)»")

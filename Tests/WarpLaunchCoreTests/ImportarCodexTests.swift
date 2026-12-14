@@ -226,16 +226,18 @@ private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp = Estat
         #expect(buida.esIgual)
     }
 
-    /// Una pestanya nova on corre Codex entra com a Codex; una que ja és a la configuració no canvia d'agent encara que ara hi
-    /// corri Codex (D23, a, provisional).
-    @Test func unaPestanyaQueJaHiEsNoCanviaDAgent() throws {
+    /// Una pestanya nova on corre Codex entra com a Codex; una que ja és a la configuració, de Claude, on ara hi corre Codex,
+    /// passa a Codex. Fins a la 1.1.9 no canviava d'agent (D23, a, provisional); l'autor la revisa el 14/12/2026 (1.1.10), i la
+    /// prova ara diu el contrari. El cas sencer, a `CanviDAgentTests`.
+    @Test func unaPestanyaQueJaHiEsPassaALAgentQueHiCorre() throws {
         let c = configuracio([("F1", [pestanya(1, "A", "/x/a")])])
         let l = lectura([[("A", [panell(pane("a"), "/x/a", codex: codex(carpeta: "/x/a", pane: pane("a")))]),
                           ("B", [panell(pane("b"), "/x/b", codex: codex(501, sessio: conversaB, carpeta: "/x/b", pane: pane("b")))])]])
         let r = try #require(posada(c, l, estat: lligades([1: pane("a")])))
         let pestanyes = try #require(r.configuracio.finestres.first?.pestanyes)
-        #expect(pestanyes.map(\.agent) == [.claude, .codex])
-        #expect(pestanyes[0] == c.finestres[0].pestanyes[0])
+        #expect(pestanyes.map(\.agent) == [.codex, .codex])
+        #expect(pestanyes[0].id == id(1) && pestanyes[0].titol == "A" && pestanyes[0].carpeta == "/x/a")
+        #expect(r.vincles[id(1)]?.sessioCodex == conversaA)
         #expect(r.vincles[pestanyes[1].id]?.sessioCodex == conversaB)
     }
 

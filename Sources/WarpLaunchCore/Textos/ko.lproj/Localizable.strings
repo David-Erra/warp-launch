@@ -842,3 +842,7 @@
 "%@: hi corre Codex, però no se sap quina conversa té; en tornar-la a obrir, es reprendrà la més recent de la carpeta" = "%@: Codex가 실행 중이지만 어떤 대화인지 알 수 없습니다. 다시 열면 폴더에서 가장 최근 대화를 이어 갑니다";
 "Codex, de la seva sessió" = "Codex, 자체 세션";
 "Les pestanyes que no tenien cap agent obert queden només terminal." = "에이전트가 열려 있지 않던 탭은 터미널만 사용합니다.";
+
+/* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
+"%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@: Codex가 실행 중입니다. Claude Code에서 Codex로 바뀝니다(Claude 옵션은 꺼진 채로 유지됩니다)";
+"%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@: Claude Code가 실행 중입니다. Codex에서 Claude Code로 바뀝니다";

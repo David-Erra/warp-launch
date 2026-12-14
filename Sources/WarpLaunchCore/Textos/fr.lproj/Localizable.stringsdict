@@ -1649,5 +1649,24 @@
 			<string>%lld onglets Codex s’ouvrent</string>
 		</dict>
 	</dict>
+	<!-- PosadaAlDiaWarp: pestanyes que passen a l'agent que hi corre (1.1.10) -->
+	<key>%lld pestanyes passades a un altre agent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@n@</string>
+		<key>n</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld onglet passé à un autre agent</string>
+			<key>many</key>
+			<string>%lld d’onglets passés à un autre agent</string>
+			<key>other</key>
+			<string>%lld onglets passés à un autre agent</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
