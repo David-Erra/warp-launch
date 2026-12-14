@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (12/12/2026, 1.1.9 al codi; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (14/12/2026, 1.1.9 al codi; publicada, la 1.0.8, el 09/12/2026; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -203,7 +203,7 @@ Els requisits són a `docs/especificacio.md`.
   runtime» i segell de temps, i notaritzada (Apple l'accepta, enviament `dc74f835…`; el tiquet, grapat). Comprovat des de fora el mateix dia: l'appcast dona la
   1.0.0; el zip (5.283.165 bytes) quadra amb l'appcast i el sha256 de la recepta; la signatura EdDSA, bé; `stapler validate`, bé; `spctl -a -vv -t exec`:
   «accepted, source=Notarized Developer ID». El certificat és al clauer de l'autor (amb l'intermedi «Developer ID - G2» d'Apple) i les credencials de
-  `notarytool`, al perfil `warp-launch`. Falta: treure de la recepta el bloc que treu la marca de baixada, i les proves de l'autor (el reinici amb la L5, la L2,
+  `notarytool`, al perfil `warp-launch`. Falta: les proves de l'autor (el reinici amb la L5, la L2,
   les altres llengües) i la beta.
 - **1.0.1 (14/11/2026, al codi; sense provar a l'app): amb Warp tancat i la restauració desactivada sense cap dubte, Warp no s'engega
   buit** (decisió de l'autor, opció A): «Obre a Warp…», «Obre-ho tot», el full d'iniciar sessió i `--obre` obren l'URL de la primera
@@ -275,7 +275,10 @@ Els requisits són a `docs/especificacio.md`.
   i a `mesura-reinici.sh` (les proves hi escriuen amb el mateix subsistema).
   **A l'app (l'autor, 07/12/2026):** tres ordres amb la 1.0.7, i el registre en porta l'inici i la durada (32,7, 32,8 i 2,4 s). No
   consta si s'hi ha vist el bàner de progrés. A la 1.0.8, la segona línia del bàner canvia.
-- **1.0.8 (07/12/2026, al codi; sense provar a l'app): «Actualitza l'estat de Warp» diu que Warp no ha desat, i demana el gest que el
+- **1.0.8 (07/12/2026; publicada per l'autor el 09/12/2026; sense provar a l'app). Comprovat des de fora el 14/12/2026:** l'appcast dona
+  la 1.0.8; el zip (5.468.395 bytes) quadra amb l'appcast i el sha256 de la recepta; la signatura EdDSA, bé; `stapler validate`, bé; `spctl`:
+  «accepted, source=Notarized Developer ID». El bloc de la recepta que treia la marca de baixada ja no hi és (commit `54c2b34` del tap, 14/11/2026).
+  **Què fa: «Actualitza l'estat de Warp» diu que Warp no ha desat, i demana el gest que el
   fa desar.** És l'opció A de tres que va proposar l'agent; l'autor ha provat el gest, però no ha triat entre les opcions
   (`docs/especificacio.md`, fila del 07/12/2026 i D22).
   **El defecte (l'autor, 07/12/2026, amb la 1.0.7):** l'ordre des de l'editor, dues vegades, 32,7 i 32,8 s, i el bàner «Warp no ha
