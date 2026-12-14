@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (14/12/2026, 1.1.11 al codi; publicades, la 1.1.9 i, el 09/12/2026, la 1.0.8; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (14/12/2026, 1.1.12 al codi; publicades, la 1.1.9 i, el 09/12/2026, la 1.0.8; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -380,6 +380,15 @@ Els requisits són a `docs/especificacio.md`.
   `docs/disseny.md`, secció 15, «La revisió (1.1.11)». 9 textos i 3 plurals nous; dues proves canviades
   (`ConfiguracioTests.claudeICodexActiusAlhoraSonUnError` i `ObrirCodexTests.unCodexDUnaAltraPestanyaNoFaDubtar`, que fixaven
   el comportament d'abans).
+- **1.1.12 (14/12/2026, al codi; sense provar a l'app): tres troballes d'una revisió de la 1.1.10 i la 1.1.11, en «Actualitza
+  l'estat de Warp».** Una pestanya de Codex que la posada al dia passa a Claude ja no en perd les opcions: `PosadaAlDiaWarp`
+  les torna (`Resultat.codexDeixats`), l'editor les recorda (`codexRecordats`, com a la 1.1.11) i, si torna a Codex, amb «Obre-hi»
+  o amb una altra posada al dia (`calcula(codexRecordats:)`), les recupera («Continua la conversa» desactivat no torna a ser
+  actiu). I de Codex a Claude, Claude torna sempre amb les opcions que tenia, mai amb les de la plantilla: un bloc de Claude
+  amb les opcions de sèrie desactivat és igual que «Només terminal», i agafava, per exemple, «Salta els permisos» de la
+  plantilla sense que ningú ho triés. Sense el bloc (un fitxer escrit a mà), les de sèrie. Corregeix una tria de l'agent de la
+  1.1.10 (D23, a), no de l'autor. `docs/disseny.md`, secció 15, «La revisió (1.1.12)». Proves: 3 de noves i una de canviada
+  (`CanviDAgentTests.deCodexAClaude`, que fixava la plantilla). Cap text nou.
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a

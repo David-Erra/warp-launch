@@ -594,10 +594,12 @@ Codex i la seva conversa): era la regla D23, a, que l'autor revisa (`docs/especi
   (també si passa a una altra finestra), pren l'agent viu del pane principal (`Importador.principal`: el primer pane amb un
   agent, D23, b; al mateix pane, Claude mana sobre Codex, com a la importació), si és l'altre. «Viu» vol dir amb la sessió
   (`PaneLlegit.claude` o `PaneLlegit.codex`): un terminal que només diu `claude` o `codex`, sense sessió, no canvia res.
-  - **De Claude a Codex:** `codex = CodexPestanya(continua: true)`; el bloc `claude`, amb les seves opcions i `activat = false`.
-  - **De Codex a Claude:** Claude s'activa amb les opcions que tenia; si era `ClaudePestanya.nomesTerminal` (un fitxer sense el
-    bloc `claude`), amb les de la plantilla de pestanyes noves (`perAPestanyaNova`, sense nom fix), com a la importació;
-    `codex = nil`.
+  - **De Claude a Codex:** `codex = CodexPestanya(continua: true)` o, des de la 1.1.12, les opcions de Codex que l'editor en
+    recorda (`codexRecordats`); el bloc `claude`, amb les seves opcions i `activat = false`.
+  - **De Codex a Claude:** Claude s'activa amb les opcions que tenia; `codex = nil`, i les seves opcions, a
+    `Resultat.codexDeixats`, que l'editor recorda (1.1.12). Fins a la 1.1.11, si el bloc era igual que
+    `ClaudePestanya.nomesTerminal`, les de la plantilla de pestanyes noves; des de la 1.1.12, mai (vegeu secció 15, «La revisió
+    (1.1.12)»).
   - **No canvia:** una pestanya «Només terminal» (pregunta oberta a l'autor, D23, a), una sense cap agent viu al pane
     principal, i una on ja corre el seu agent. El títol, la carpeta i l'id, mai.
 - **El resultat:** compta com a canvi de la finestra (`Canvi.agents`): ««Feina» (1 pestanya passada a un altre agent)», i el
@@ -4182,7 +4184,7 @@ l'estat buit en una fila a la finestra més estreta, i el del permís al full d'
 - el permís, si es pot provocar (una còpia que encara no el té): el botó al menú de la icona i al full d'importar, i que el clic
   obri Arxius i carpetes.
 
-## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.11, del 12 al 14/12/2026)
+## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.12, del 12 al 14/12/2026)
 
 Una pestanya pot obrir **Codex** (Codex CLI d'OpenAI) en lloc de Claude Code, amb les quatre decisions de l'autor del
 12/12/2026 (`docs/especificacio.md`, fila del 12/12/2026) i les tries provisionals de l'agent (D23, de la a a la d). Tot és al
@@ -4247,6 +4249,22 @@ codi i amb proves, però **res no s'ha vist a l'app ni s'ha obert de debò** (D2
   11. **Català:** «es perden 2 sessions» (abans, «es perd 2 sessions»), als dos plurals de panes descartats (amb Codex i
       sense); les claus no canvien. Les altres llengües ja concordaven (cada forma porta el verb, o no tenen plural).
   9 textos i 3 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar).
+- **La revisió (1.1.12):** tres troballes d'una revisió de la 1.1.10 i la 1.1.11, totes a «Actualitza l'estat de Warp»
+  (`PosadaAlDiaWarp.ambAgentViu`), una prova per cadascuna:
+  1. **De Codex a Claude, la posada al dia ja no perd les opcions de Codex.** El format no les pot desar (una pestanya amb el
+     bloc `codex` és de Codex): `calcula` les torna a `Resultat.codexDeixats`, i l'editor les afegeix a `codexRecordats`, la
+     memòria de la 1.1.11, que fins ara només omplien «Obre-hi», «Activa Claude» i la casella. Si després la pestanya torna a
+     Codex amb «Obre-hi», les recupera (`PosadaAlDiaTests.lesOpcionsDeCodexEsRecordenTambeAmbLaPosadaAlDia`).
+  2. **De Claude a Codex, la posada al dia fa servir les recordades** (`calcula(codexRecordats:)`): una pestanya amb «Continua
+     la conversa» desactivat que passa a Claude i torna a Codex amb dues posades al dia ja no torna amb la conversa activada
+     (`CanviDAgentTests.deCodexAClaudeIACodexConservaLesOpcionsDeCodex`). Com a la 1.1.11, després de tancar l'app, les de sèrie.
+  3. **De Codex a Claude, mai la plantilla.** `ClaudePestanya.nomesTerminal` és el mateix que les opcions de sèrie
+     desactivades: una pestanya de Claude amb les opcions de sèrie que passava a Codex i tornava a Claude agafava la plantilla
+     de pestanyes noves (per exemple, «Salta els permisos», ultracode o un esforç) sense que ningú ho triés. Al fitxer tampoc no
+     es distingeix d'un bloc absent. Ara Claude torna amb les opcions que tenia; sense el bloc (escrit a mà), les de sèrie, les
+     segures (`CanviDAgentTests.deClaudeDeSerieACodexIAClaudeNoAgafaLaPlantilla`; `deCodexAClaude`, que fixava la plantilla,
+     ara espera les de sèrie). La plantilla era una tria de l'agent a la 1.1.10, no de l'autor (D23, a).
+  Cap text nou ni cap canvi de format.
 
 ### Diagnòstic (1.1.8)
 

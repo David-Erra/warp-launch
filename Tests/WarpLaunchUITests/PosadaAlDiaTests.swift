@@ -61,7 +61,7 @@ private final class Banc {
     let original: Configuracio
 
     /// - Parameter estatEnBrut: el contingut d'`estat.json`, en lloc d'`estat` (per exemple, d'una versió més nova).
-    init(estat: EstatApp = lligams, estatEnBrut: Data? = nil) throws {
+    init(estat: EstatApp = lligams, estatEnBrut: Data? = nil, configuracio: Configuracio = configuracio) throws {
         carpeta = FileManager.default.temporaryDirectory.appending(path: "warp-launch-posada-\(UUID().uuidString)")
         magatzem = MagatzemConfiguracio(carpeta: carpeta, inici: inici)
         try magatzem.desa(configuracio, sobre: nil)
@@ -159,6 +159,48 @@ private final class Banc {
         #expect(b.titols == [["A", "B", "nova"], ["C"]])
         let notes = try #require(b.editor.resultatWarp?.notes)
         #expect(notes.count == 1 && notes[0].hasPrefix("W › nova: pestanya dividida en 2 panes; només s'importa el principal, i es perd 1 "), "\(notes)")
+    }
+
+    /// Revisió de la 1.1.10 i la 1.1.11: «Actualitza l'estat de Warp» passa a Claude una pestanya de Codex amb «Continua la
+    /// conversa» desactivat. L'editor en recorda les opcions de Codex, com quan el canvi el fa l'usuari: si després la torna a
+    /// Codex amb «Obre-hi», les recupera; i si la torna a Codex la posada al dia, també.
+    @Test func lesOpcionsDeCodexEsRecordenTambeAmbLaPosadaAlDia() throws {
+        let deCodex = Pestanya(id: id(1), titol: "A", carpeta: "/x/a", claude: .nomesTerminal, codex: CodexPestanya(continua: false))
+        let ambCodex = Configuracio(plantilla: .perOmissio, finestres: [Finestra(id: id(100), nom: "W", pestanyes: [deCodex])])
+        let estat = EstatApp(pestanyes: [id(1): VincleEstat(pane: pane("a"), origen: .importacio, vista: t0)])
+        func ambAgent(claude: Bool) -> LecturaWarp {
+            var l = lectura([("A", "/x/a", pane("a"))])
+            if claude {
+                l.finestres[0].pestanyes[0].panes[0].claude = SessioClaude(
+                    pid: 7, sessionId: "s-a", carpeta: "/x/a", iniciada: t0, ordre: ["claude"], opcions: OpcionsClaude(),
+                    paneUUID: pane("a"), dinsDeWarp: true)
+                l.terminals[0].claude = true
+            } else {
+                let sessio = SessioCodex(pid: 8, sessionId: "019b0000-0000-7000-8000-00000000000a", carpeta: "/x/a", iniciada: t0,
+                                         ordre: ["codex"], paneUUID: pane("a"), dinsDeWarp: true)
+                l.finestres[0].pestanyes[0].panes[0].codex = sessio
+                l.finestres[0].pestanyes[0].panes[0].carpetaCodexExisteix = true
+                l.sessionsCodex = [sessio]
+                l.terminals[0].codex = true
+                l.terminals[0].pidCodex = 8
+            }
+            return l
+        }
+
+        // A Claude i, amb «Obre-hi», de tornada a Codex.
+        let b = try Banc(estat: estat, configuracio: ambCodex)
+        b.editor.posaAlDiaAmbWarp(ambAgent(claude: true), sessions: b.sessions, ambRefresc: true)
+        #expect(b.editor.configuracio.finestres[0].pestanyes[0].agent == .claude, "\(String(describing: b.editor.resultatWarp))")
+        #expect(b.editor.codexRecordats[id(1)] == CodexPestanya(continua: false))
+        b.editor.posaAgent([id(1)], .codex)
+        #expect(b.editor.configuracio.finestres[0].pestanyes[0].codex == CodexPestanya(continua: false))
+
+        // A Claude i, amb una altra posada al dia, de tornada a Codex.
+        let b2 = try Banc(estat: estat, configuracio: ambCodex)
+        b2.editor.posaAlDiaAmbWarp(ambAgent(claude: true), sessions: b2.sessions, ambRefresc: true)
+        b2.editor.posaAlDiaAmbWarp(ambAgent(claude: false), sessions: b2.sessions, ambRefresc: true)
+        #expect(b2.editor.configuracio.finestres[0].pestanyes[0].codex == CodexPestanya(continua: false),
+                "\(String(describing: b2.editor.resultatWarp))")
     }
 
     /// Si no ha canviat res, ni Desfés ni còpia ni cap escriptura; el bàner ho diu.

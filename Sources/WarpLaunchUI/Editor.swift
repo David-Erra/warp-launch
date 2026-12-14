@@ -189,9 +189,10 @@ public final class Editor {
     @ObservationIgnored public private(set) var desferPlantilla: UndoManager
     /// Quantes vegades s'ha escrit el fitxer. Per a les proves.
     @ObservationIgnored private(set) var escriptures = 0
-    /// Les opcions de Codex de les pestanyes que han deixat de ser de Codex en aquesta sessió de l'editor (1.1.11): si tornen
-    /// a Codex, les recuperen (per exemple, «Continua la conversa» desactivat). Només a la memòria: el format del fitxer no
-    /// canvia (una pestanya que no és de Codex no hi porta el bloc `codex`), i després de tancar l'app tornen les de sèrie.
+    /// Les opcions de Codex de les pestanyes que han deixat de ser de Codex en aquesta sessió de l'editor (1.1.11; també amb
+    /// «Actualitza l'estat de Warp», 1.1.12): si tornen a Codex (a l'editor o amb la posada al dia), les recuperen (per
+    /// exemple, «Continua la conversa» desactivat). Només a la memòria: el format del fitxer no canvia (una pestanya que no és
+    /// de Codex no hi porta el bloc `codex`), i després de tancar l'app tornen les de sèrie.
     @ObservationIgnored private(set) var codexRecordats: [Pestanya.ID: CodexPestanya] = [:]
     /// L'última línia que la posada al dia amb Warp ha enviat al registre (`registra`). Per a les proves, que no llegeixen el
     /// registre del sistema.
@@ -570,11 +571,14 @@ public final class Editor {
         acabaNom(desant: true)
         acabaAgrupacio()
 
-        switch PosadaAlDiaWarp.calcula(configuracio, lectura: lectura, estat: sessions.estat, inici: inici, nouId: nouId) {
+        switch PosadaAlDiaWarp.calcula(configuracio, lectura: lectura, estat: sessions.estat, inici: inici,
+                                       codexRecordats: codexRecordats, nouId: nouId) {
         case let .noEsToca(motiu):
             noEsToca(motiu.description, codi: motiu.codi)
         case let .posada(resultat):
             if !resultat.esIgual {
+                // Les opcions de Codex de les que passen a Claude, a la memòria (1.1.12), com quan el canvi el fa l'usuari.
+                codexRecordats.merge(resultat.codexDeixats) { _, nou in nou }
                 canvia(Self.nomPosadaAlDia) { $0.finestres = resultat.configuracio.finestres }
                 // La còpia d'abans de desar, com en tornar a importar (`motiuDeCopia`).
                 finestresImportades = Set(configuracio.finestres.map(\.id))

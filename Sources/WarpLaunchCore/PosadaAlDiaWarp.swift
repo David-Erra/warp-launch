@@ -104,6 +104,10 @@ public enum PosadaAlDiaWarp {
         /// Les notes de les pestanyes noves, com a la importació, i la de cada pestanya que passa a un altre agent (1.1.10):
         /// l'editor les mostra al bàner.
         public var notes: [NotaImportacio]
+        /// Les opcions de Codex de les pestanyes que han passat de Codex a Claude (1.1.12): el format no les pot desar (una
+        /// pestanya amb el bloc `codex` és de Codex), i l'editor les recorda a la memòria (`Editor.codexRecordats`), com quan el
+        /// canvi el fa l'usuari, perquè la pestanya les recuperi si torna a Codex.
+        public var codexDeixats: [UUID: CodexPestanya] = [:]
 
         /// La configuració ja era com Warp.
         public var esIgual: Bool { canvis.isEmpty }
@@ -131,8 +135,10 @@ public enum PosadaAlDiaWarp {
     /// - Parameters:
     ///   - estat: el d'`estat.json`, ja posat al dia amb aquesta lectura (`ActualitzaEstat.amb`).
     ///   - inici: la carpeta d'inici, canònica.
+    ///   - codexRecordats: les opcions de Codex que l'editor recorda de les pestanyes que n'han deixat de ser (1.1.12): si una
+    ///     torna a Codex, les recupera.
     public static func calcula(_ configuracio: Configuracio, lectura: LecturaWarp, estat: EstatApp, inici: String,
-                               nouId: () -> UUID) -> Sortida {
+                               codexRecordats: [UUID: CodexPestanya] = [:], nouId: () -> UUID) -> Sortida {
         guard lectura.warpDesaFinestres != false else { return .noEsToca(.senseFinestres) }
         guard lectura.warpObert == true else { return .noEsToca(.warpTancat) }
         // Abans que la foto vella (1.0.8): si l'app no ha pogut demanar a Warp que desés, el motiu és aquest, quadri o no.
@@ -397,6 +403,7 @@ public enum PosadaAlDiaWarp {
         // 4. Les finestres.
         let plantilla = configuracio.plantilla.normalitzada().perAPestanyaNova()
         var vincles: [UUID: VincleImportat] = [:]
+        var codexDeixats: [UUID: CodexPestanya] = [:]
         var origens: [UUID: OrigenClaude] = [:]
         var notes: [NotaImportacio] = []
         for (id, m) in mapa { if let vincle = m.vincle { vincles[id] = vincle } }
@@ -414,7 +421,8 @@ public enum PosadaAlDiaWarp {
             for i in warp.indices where warp[i].finestra == w {
                 if let id = presa[i], let pestanya = perId[id] {
                     let principal = warp[i].principal
-                    if let canviada = ambAgentViu(pestanya, principal, plantilla: plantilla) {
+                    if let canviada = ambAgentViu(pestanya, principal, codexRecordat: codexRecordats[id]) {
+                        if canviada.codex == nil, let codex = pestanya.codex { codexDeixats[id] = codex }
                         // El lligam porta la conversa de l'agent nou, perquè l'inspector i «Obre» la reprenguin; la de l'altre
                         // es queda a `estat.json` (`ActualitzaEstat.lliga`), per si la pestanya hi torna.
                         let aCodex = canviada.agent == .codex
@@ -504,7 +512,8 @@ public enum PosadaAlDiaWarp {
         posada.finestres = finestres
         let ids = Set(finestres.flatMap(\.pestanyes).map(\.id))
         return .posada(Resultat(configuracio: posada, vincles: vincles.filter { ids.contains($0.key) }, canvis: canvis,
-                                origens: origens, notes: notes))
+                                origens: origens, notes: notes,
+                                codexDeixats: codexDeixats.filter { ids.contains($0.key) }))
     }
 
     /// Una pestanya que ja és de la configuració, amb l'agent que corre al pane principal de la seva pestanya de Warp
@@ -514,10 +523,12 @@ public enum PosadaAlDiaWarp {
     /// (no canvia mai sola; pregunta oberta a l'autor, docs/especificacio.md, D23, a). Al mateix pane, Claude mana sobre Codex,
     /// com a la importació.
     /// - **De Claude a Codex:** el bloc de Claude es queda amb les seves opcions, desactivat, per si la pestanya hi torna; Codex
-    ///   continua la conversa (decisió 1).
-    /// - **De Codex a Claude:** Claude s'activa amb les opcions que tenia; si no en tenia cap (`ClaudePestanya.nomesTerminal`,
-    ///   un fitxer sense el bloc `claude`), amb les de `plantilla`, com una pestanya nova importada.
-    static func ambAgentViu(_ pestanya: Pestanya, _ principal: PaneLlegit, plantilla: ClaudePestanya) -> Pestanya? {
+    ///   continua la conversa (decisió 1), o pren les opcions de Codex que l'editor en recordava (`codexRecordat`, 1.1.12).
+    /// - **De Codex a Claude:** Claude s'activa amb les opcions que tenia, mai amb les de la plantilla (1.1.12): un bloc igual
+    ///   que `ClaudePestanya.nomesTerminal` pot ser el de les opcions de sèrie desactivades en passar a Codex, i la plantilla hi
+    ///   posaria, per exemple, «Salta els permisos» sense que ningú ho hagi triat. Sense el bloc al fitxer (escrit a mà), les de
+    ///   sèrie, les segures. Les opcions de Codex se'n van (el format no les pot desar): `calcula` les torna a `codexDeixats`.
+    static func ambAgentViu(_ pestanya: Pestanya, _ principal: PaneLlegit, codexRecordat: CodexPestanya? = nil) -> Pestanya? {
         guard let actual = pestanya.agent else { return nil }
         let viu: Pestanya.Agent? = principal.claude != nil ? .claude : principal.codex != nil ? .codex : nil
         guard let viu, viu != actual else { return nil }
@@ -525,9 +536,8 @@ public enum PosadaAlDiaWarp {
         switch viu {
         case .codex:
             canviada.claude.activat = false
-            canviada.codex = pestanya.codex ?? CodexPestanya(continua: true)
+            canviada.codex = codexRecordat ?? CodexPestanya(continua: true)
         case .claude:
-            if canviada.claude == .nomesTerminal { canviada.claude = plantilla }
             canviada.claude.activat = true
             canviada.codex = nil
         }

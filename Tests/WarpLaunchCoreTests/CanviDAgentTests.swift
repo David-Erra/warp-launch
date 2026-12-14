@@ -67,9 +67,9 @@ private final class Ids {
     }
 }
 
-private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp,
+private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp, codexRecordats: [UUID: CodexPestanya] = [:],
                     sourceLocation: SourceLocation = #_sourceLocation) -> PosadaAlDiaWarp.Resultat? {
-    switch PosadaAlDiaWarp.calcula(c, lectura: l, estat: estat, inici: inici, nouId: Ids().nou) {
+    switch PosadaAlDiaWarp.calcula(c, lectura: l, estat: estat, inici: inici, codexRecordats: codexRecordats, nouId: Ids().nou) {
     case let .posada(resultat): return resultat
     case let .noEsToca(motiu):
         Issue.record("no s'ha tocat: \(motiu)", sourceLocation: sourceLocation)
@@ -117,8 +117,9 @@ private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp,
     }
 
     /// De Codex a Claude: Claude s'activa amb les opcions que la pestanya conservava, i Codex se'n va. Si la pestanya no tenia
-    /// cap opció de Claude (un fitxer sense el bloc `claude`), les de la plantilla de pestanyes noves, com a la importació. El
-    /// lligam porta la conversa de Claude.
+    /// cap opció de Claude (un fitxer sense el bloc `claude`), les de sèrie, i no les de la plantilla de pestanyes noves (1.1.12:
+    /// fins a la 1.1.11, la plantilla; vegeu `deClaudeDeSerieACodexIAClaudeNoAgafaLaPlantilla`). El lligam porta la conversa de
+    /// Claude. Les opcions de Codex que se'n van, a `codexDeixats`, perquè l'editor les recordi.
     @Test func deCodexAClaude() throws {
         var conservades = opcions
         conservades.activat = false
@@ -132,10 +133,9 @@ private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp,
         let r = try #require(posada(c, l, estat: lligades([1: pane("a"), 2: pane("b")])))
         let pestanyes = r.configuracio.finestres[0].pestanyes
         #expect(pestanyes[0] == Pestanya(id: id(1), titol: "A", carpeta: "/x/a", claude: opcions))
-        var deLaPlantilla = plantilla.normalitzada().perAPestanyaNova()
-        deLaPlantilla.activat = true
-        #expect(pestanyes[1] == Pestanya(id: id(2), titol: "B", carpeta: "/x/b", claude: deLaPlantilla))
-        #expect(pestanyes[1].claude.nom == nil && pestanyes[1].claude.model == "sonnet")
+        #expect(pestanyes[1] == Pestanya(id: id(2), titol: "B", carpeta: "/x/b", claude: .perOmissio))
+        #expect(pestanyes[1].claude.nom == nil && pestanyes[1].claude.model == nil && pestanyes[1].claude.esforc == nil)
+        #expect(r.codexDeixats == [id(1): CodexPestanya(continua: false), id(2): CodexPestanya()])
         #expect(r.canvis == [PosadaAlDiaWarp.Canvi(finestra: id(101), nom: "Feina", agents: 2)])
         #expect(r.descripcio == "Configuració posada al dia amb Warp: «Feina» (2 pestanyes passades a un altre agent).")
         #expect(r.notes.map(\.description) == [
@@ -144,6 +144,48 @@ private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp,
         ])
         #expect(r.vincles[id(1)] == VincleImportat(pane: pane("a"), sessio: "s-a", carpetaSessio: "/x/a"))
         #expect(r.vincles[id(2)] == VincleImportat(pane: pane("b"), sessio: "s-b", carpetaSessio: "/x/b"))
+    }
+
+    /// Revisió de la 1.1.10 i la 1.1.11: una pestanya de Claude amb les opcions de sèrie passa a Codex (el bloc queda igual que
+    /// `.nomesTerminal`) i després torna a Claude. Torna amb les seves opcions, les de sèrie, i no amb les de la plantilla de
+    /// pestanyes noves: si la plantilla porta «Salta els permisos», la pestanya no l'ha d'agafar sense que ningú ho triï.
+    @Test func deClaudeDeSerieACodexIAClaudeNoAgafaLaPlantilla() throws {
+        let a = Pestanya(id: id(1), titol: "A", carpeta: "/x/a", claude: .perOmissio)
+        let plantilla = ClaudePestanya(esforc: "max", ultracode: true, saltaPermisos: true)
+        let c = configuracio([a], plantilla: plantilla)
+        let estat = lligades([1: pane("a")])
+        let ambCodex = lectura([("A", [panell(pane("a"), "/x/a", codex: codex(carpeta: "/x/a", pane: pane("a")))])])
+        let r1 = try #require(posada(c, ambCodex, estat: estat))
+        let deCodex = r1.configuracio.finestres[0].pestanyes[0]
+        #expect(deCodex.agent == .codex)
+        #expect(deCodex.claude == .nomesTerminal, "les opcions de sèrie, desactivades: el bloc és igual que només terminal")
+
+        let ambClaude = lectura([("A", [panell(pane("a"), "/x/a", claude: claude("s-a", pane: pane("a"), carpeta: "/x/a"))])])
+        let r2 = try #require(posada(r1.configuracio, ambClaude, estat: estat))
+        let tornada = r2.configuracio.finestres[0].pestanyes[0]
+        #expect(tornada == a, "torna amb les opcions de sèrie, com era")
+        #expect(!tornada.claude.saltaPermisos && !tornada.claude.ultracode && tornada.claude.esforc == nil)
+    }
+
+    /// Revisió de la 1.1.10 i la 1.1.11: una pestanya de Codex amb «Continua la conversa» desactivat passa a Claude i després
+    /// torna a Codex, totes dues vegades amb «Actualitza l'estat de Warp». La primera torna les opcions de Codex a
+    /// `codexDeixats` (el format no les pot desar), i la segona, amb les que l'editor recorda (`codexRecordats`), les hi torna:
+    /// no reprèn la conversa contra el que s'havia triat. Sense res recordat, les de sèrie.
+    @Test func deCodexAClaudeIACodexConservaLesOpcionsDeCodex() throws {
+        let a = Pestanya(id: id(1), titol: "A", carpeta: "/x/a", claude: opcions.desactivat, codex: CodexPestanya(continua: false))
+        let c = configuracio([a])
+        let estat = lligades([1: pane("a")])
+        let ambClaude = lectura([("A", [panell(pane("a"), "/x/a", claude: claude("s-a", pane: pane("a"), carpeta: "/x/a"))])])
+        let r1 = try #require(posada(c, ambClaude, estat: estat))
+        #expect(r1.configuracio.finestres[0].pestanyes[0].agent == .claude)
+        #expect(r1.codexDeixats == [id(1): CodexPestanya(continua: false)])
+
+        let ambCodex = lectura([("A", [panell(pane("a"), "/x/a", codex: codex(carpeta: "/x/a", pane: pane("a")))])])
+        let r2 = try #require(posada(r1.configuracio, ambCodex, estat: estat, codexRecordats: r1.codexDeixats))
+        #expect(r2.configuracio.finestres[0].pestanyes[0] == a)
+        #expect(r2.codexDeixats.isEmpty)
+        let r3 = try #require(posada(r1.configuracio, ambCodex, estat: estat))
+        #expect(r3.configuracio.finestres[0].pestanyes[0].codex == CodexPestanya(continua: true))
     }
 
     /// Una pestanya «Només terminal» on ara corre un agent no canvia (com ja passava amb Claude; pregunta oberta a l'autor,

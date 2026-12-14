@@ -227,8 +227,9 @@ Per a en David, **una finestra de Warp és un grup de sessions** (pestanyes). No
     ara hi corria `codex --yolo`; el bàner deia «La configuració ja és igual que Warp»). **Ara:** una pestanya que ja és a la
     configuració i que es reconeix en una pestanya de Warp on el pane principal (`Importador.principal`, la b) té un agent
     viu passa a aquest agent. De Claude a Codex, el bloc `claude` es queda amb les seves opcions, desactivat, i Codex continua
-    la conversa; de Codex a Claude, Claude s'activa amb les opcions que tenia (sense cap, les de la plantilla de pestanyes
-    noves, com a la importació). Compta com a canvi de la finestra («N pestanyes passades a un altre agent»), amb una nota a
+    la conversa; de Codex a Claude, Claude s'activa amb les opcions que tenia (sense cap, les de sèrie; fins a la 1.1.11,
+    les de la plantilla de pestanyes noves, que podien posar «Salta els permisos» sense que ningú ho triés), i les opcions de
+    Codex es recorden a la memòria de l'editor (1.1.12). Compta com a canvi de la finestra («N pestanyes passades a un altre agent»), amb una nota a
     la pestanya, i el lligam desa a `estat.json` la conversa de l'agent nou (la de l'altre s'hi queda). Sense cap agent viu al
     pane principal (o només el terminal en diu un, sense la sessió), no canvia. «Lliga amb Warp…» no canvia l'agent (no toca
     la configuració): desa la conversa de l'agent que hi corre al costat de la de l'altre, i la posada al dia següent el
