@@ -189,6 +189,10 @@ public final class Editor {
     @ObservationIgnored public private(set) var desferPlantilla: UndoManager
     /// Quantes vegades s'ha escrit el fitxer. Per a les proves.
     @ObservationIgnored private(set) var escriptures = 0
+    /// Les opcions de Codex de les pestanyes que han deixat de ser de Codex en aquesta sessió de l'editor (1.1.11): si tornen
+    /// a Codex, les recuperen (per exemple, «Continua la conversa» desactivat). Només a la memòria: el format del fitxer no
+    /// canvia (una pestanya que no és de Codex no hi porta el bloc `codex`), i després de tancar l'app tornen les de sèrie.
+    @ObservationIgnored private(set) var codexRecordats: [Pestanya.ID: CodexPestanya] = [:]
     /// L'última línia que la posada al dia amb Warp ha enviat al registre (`registra`). Per a les proves, que no llegeixen el
     /// registre del sistema.
     @ObservationIgnored private(set) var darrerRegistreWarp: String?
@@ -1065,7 +1069,12 @@ public final class Editor {
         guard potEditar else { return }
         canvia(activat ? t("Activa Claude") : t("Desactiva Claude")) {
             $0.canviaPestanyes(ids) { pestanya in
-                if activat { pestanya.posaAgent(.claude) } else { pestanya.claude.activat = false }
+                if activat {
+                    recordaCodex(pestanya, agent: .claude)
+                    pestanya.posaAgent(.claude)
+                } else {
+                    pestanya.claude.activat = false
+                }
             }
         }
     }
@@ -1074,7 +1083,17 @@ public final class Editor {
     /// Si totes ja el tenen, no hi ha cap pas.
     public func posaAgent(_ ids: Set<Pestanya.ID>, _ agent: Pestanya.Agent?) {
         guard potEditar else { return }
-        canvia(Self.accioAgent(agent)) { $0.canviaPestanyes(ids) { $0.posaAgent(agent) } }
+        canvia(Self.accioAgent(agent)) {
+            $0.canviaPestanyes(ids) { pestanya in
+                recordaCodex(pestanya, agent: agent)
+                pestanya.posaAgent(agent, codexRecordat: codexRecordats[pestanya.id])
+            }
+        }
+    }
+
+    /// Si la pestanya deixa de ser de Codex, en recorda les opcions (`codexRecordats`).
+    private func recordaCodex(_ pestanya: Pestanya, agent: Pestanya.Agent?) {
+        if agent != .codex, let codex = pestanya.codex { codexRecordats[pestanya.id] = codex }
     }
 
     /// El nom del pas de Desfés de «Obre-hi»: «Desfés Obre-hi Codex».
@@ -1111,8 +1130,11 @@ public final class Editor {
                 canvi(&pestanya.claude)
                 pestanya.claude = pestanya.claude.normalitzada()
                 // Claude activat en una pestanya de Codex (la casella antiga, `posa(.activat, true)`): passa a Claude. Totes
-                // dues actives serien un error del format v2.
-                if pestanya.claude.activat { pestanya.codex = nil }
+                // dues actives serien un error del format v2. Les opcions de Codex es recorden (1.1.11).
+                if pestanya.claude.activat {
+                    recordaCodex(pestanya, agent: .claude)
+                    pestanya.codex = nil
+                }
             }
         }
     }

@@ -3,7 +3,9 @@ import Foundation
 /// Pestanyes copiades o retallades a l'editor (⌘C, ⌘X), per enganxar-les en una altra finestra (⌘V), i arrossegades a
 /// la fila d'una finestra (pas 10).
 ///
-/// El contingut és el JSON de la configuració (format v1) amb una sola finestra, amb un tipus propi declarat a
+/// El contingut és el JSON de la configuració amb una sola finestra: format v1 o, si alguna pestanya és de Codex, v2
+/// (`Configuracio.versioNecessaria`, com en desar el fitxer). Una app que només llegeix el v1 (com la 1.0.8) no enganxa
+/// un porta-retalls v2: `pestanyes(de:inici:)` hi torna `nil`, com amb qualsevol format més nou. El tipus és propi, declarat a
 /// `Info.plist` que conforma a `public.data` i **no a text**: enganxat a Warp o a qualsevol altra app, no hi escriu res
 /// (si hi anés l'ordre de Claude, quedaria al prompt d'un terminal). Per copiar l'ordre com a text hi ha «Copia l'ordre».
 public enum PortaRetalls {

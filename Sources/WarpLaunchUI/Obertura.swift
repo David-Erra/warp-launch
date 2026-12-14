@@ -108,6 +108,40 @@ public final class Obertura {
         case esperantClaude
     }
 
+    /// El text de cada fase al full d'obrir una finestra. Mentre arrenquen els agents, el de les pestanyes (1.1.11): Claude,
+    /// Codex o, si n'hi ha de tots dos, «l'agent».
+    public static func text(_ fase: Fase, aObrir: [PestanyaAObrir]) -> String {
+        switch fase {
+        case .comprovant: return t("Comprovant que Warp no ha canviat…")
+        case .engegant: return t("Obrint Warp…")
+        case .obrint: return t("Obrint a Warp…")
+        case .esperant: return t("Esperant la finestra nova (fins a 30 s)…")
+        case .esperantClaude:
+            switch agents(aObrir) {
+            case [.codex]: return t("Esperant que arrenqui Codex a cada pestanya (fins a 30 s)…")
+            case [.claude, .codex]: return t("Esperant que arrenqui l'agent de cada pestanya (fins a 30 s)…")
+            default: return t("Esperant que arrenqui Claude a cada pestanya (fins a 30 s)…")
+            }
+        }
+    }
+
+    /// El text de cada fase al full d'«Obre-ho tot», amb els agents de totes les pestanyes que s'obren (1.1.11).
+    public static func textTot(_ fase: Fase, finestres: Int, aObrir: [PestanyaAObrir]) -> String {
+        switch fase {
+        case .comprovant: return t("Comprovant que Warp no ha canviat…")
+        case .engegant: return t("Obrint Warp…")
+        case .obrint: return t("Obrint \(finestres) finestres a Warp…")
+        case .esperant, .esperantClaude:
+            switch agents(aObrir) {
+            case [.codex]: return t("Esperant les finestres noves i els seus Codex (fins a 30 s)…")
+            case [.claude, .codex]: return t("Esperant les finestres noves i els seus agents (fins a 30 s)…")
+            default: return t("Esperant les finestres noves i els seus Claude (fins a 30 s)…")
+            }
+        }
+    }
+
+    private static func agents(_ aObrir: [PestanyaAObrir]) -> Set<Pestanya.Agent> { Set(aObrir.compactMap(\.agent)) }
+
     public enum Estat: Equatable {
         case cap
         /// Llegint Warp per fer el pla de la finestra (el nom, i l'id del llançament: és el de la petició).
@@ -410,11 +444,11 @@ public final class Obertura {
         case let .acabat(fet):
             let llancament = fet.llancament
             let vist = fet.vist
-            // Les converses represes a la finestra nova on encara no s'ha vist Claude: mentre no es vegi (10 min com a
-            // molt), una altra pestanya amb la mateixa conversa compta com a oberta. Si no s'ha vist la finestra, ja ho
-            // diu l'avís de l'últim llançament.
+            // Les converses represes a la finestra nova on encara no s'ha vist Claude, o Codex (1.1.11): mentre no es vegi
+            // (10 min com a molt), una altra pestanya amb la mateixa conversa compta com a oberta. Si no s'ha vist la
+            // finestra, ja ho diu l'avís de l'últim llançament.
             if fet.finestra {
-                for pestanya in fet.senseClaude {
+                for pestanya in fet.senseClaude + fet.senseCodex {
                     if let id = pestanya.conversa.repren {
                         conversesEnCurs[id] = ConversaEnCurs(pestanya: pestanya.pestanya.id, desDe: fet.desDe)
                     }
@@ -424,7 +458,7 @@ public final class Obertura {
                 \(llancament.estat.rawValue, privacy: .public) en \(llancament.segons ?? 0, privacy: .public) s, finestra \
                 \(vist?.finestra ?? 0), \(vist?.terminals.count ?? 0) terminals, \(vist?.panes.count ?? 0) panes, \
                 \(vist?.sessions.count ?? 0) sessions, \
-                \(fet.senseClaude.count) Claude sense veure, esborrat \(llancament.esborrat)
+                \(fet.senseClaude.count) Claude i \(fet.senseCodex.count) Codex sense veure, esborrat \(llancament.esborrat)
                 """)
         }
         return resultat
@@ -446,16 +480,16 @@ public final class Obertura {
         }
     }
 
-    /// Cada lectura de Warp (també les de cada 60 s): una conversa en curs deixa de ser-ho en quant es veu el Claude de
-    /// la seva pestanya, començat després d'obrir.
+    /// Cada lectura de Warp (també les de cada 60 s): una conversa en curs deixa de ser-ho en quant es veu el Claude o el
+    /// Codex (1.1.11) de la seva pestanya, començat després d'obrir.
     public func enLlegir(_ lectura: LecturaWarp) {
         guard !conversesEnCurs.isEmpty else { return }
-        let sessions = lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude)
+        let claudes = lectura.finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.claude)
             + lectura.sessionsSensePestanya
+        let vistos = claudes.map { ($0.marca, $0.iniciada) } + lectura.totsElsCodex.map { ($0.marca, $0.iniciada) }
         conversesEnCurs = conversesEnCurs.filter { _, enCurs in
-            !sessions.contains { sessio in
-                sessio.marca == enCurs.pestanya
-                    && (sessio.iniciada.map { $0 >= enCurs.desDe - ConfirmacioObertura.marge } ?? false)
+            !vistos.contains { marca, iniciada in
+                marca == enCurs.pestanya && (iniciada.map { $0 >= enCurs.desDe - ConfirmacioObertura.marge } ?? false)
             }
         }
     }

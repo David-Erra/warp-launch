@@ -1668,5 +1668,73 @@
 			<string>%lld pannelli passati a un altro agente</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: la revisió de la 1.1.11 -->
+	<key>S'han obert %lld finestres a Warp, amb %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@f@ in Warp, con %#@p@, %lld con Claude e %lld con Codex.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>È stata aperta %lld finestra</string>
+			<key>many</key>
+			<string>Sono state aperte %lld finestre</string>
+			<key>other</key>
+			<string>Sono state aperte %lld finestre</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pannello</string>
+			<key>many</key>
+			<string>%lld pannelli</string>
+			<key>other</key>
+			<string>%lld pannelli</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Codex a %lld de %lld pestanyes): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Impossibile riconoscere la nuova finestra di “%@” (Codex è stato visto in %lld di %#@p@): controllala in Warp prima di riaprirla.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pannello</string>
+			<key>many</key>
+			<string>%lld pannelli</string>
+			<key>other</key>
+			<string>%lld pannelli</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Claude a %lld de %lld pestanyes i Codex a %lld de %lld): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Impossibile riconoscere la nuova finestra di “%@” (Claude è stato visto in %lld di %#@p@ e Codex in %lld di %lld): controllala in Warp prima di riaprirla.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pannello</string>
+			<key>many</key>
+			<string>%lld pannelli</string>
+			<key>other</key>
+			<string>%lld pannelli</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

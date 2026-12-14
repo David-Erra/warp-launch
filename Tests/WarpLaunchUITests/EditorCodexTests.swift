@@ -115,6 +115,37 @@ private func editorAmbCodex(_ tmp: Temporal) throws -> Editor {
         #expect(editor.configuracio == passos && !editor.undoManager.canUndo)
     }
 
+    /// 1.1.11: passar una pestanya de Codex a Claude (o a només terminal, o amb «Activa Claude») i tornar-la a Codex conserva
+    /// les seves opcions de Codex («Continua la conversa» desactivat), a la memòria de l'editor: el fitxer no porta el bloc
+    /// `codex` mentre la pestanya no és de Codex.
+    @Test func tornarACodexConservaLesSevesOpcions() throws {
+        let tmp = try Temporal()
+        let editor = try editorAmbCodex(tmp)
+        editor.pestanyesSeleccionades = [id(14)]
+        editor.posaContinuaCodex(false)
+        #expect(editor.configuracio.pestanya(id(14))?.codex == CodexPestanya(continua: false))
+
+        editor.posaAgent(.agent(.claude))
+        #expect(editor.configuracio.pestanya(id(14))?.codex == nil)
+        #expect(editor.desaSiCal())
+        #expect(!(try String(contentsOf: tmp.magatzem.fitxer, encoding: .utf8)).contains(#""codex""#))
+        editor.posaAgent(.agent(.codex))
+        #expect(editor.configuracio.pestanya(id(14))?.codex == CodexPestanya(continua: false))
+        #expect(editor.continuaCodex == .un(false))
+
+        editor.posaAgent(.agent(nil))
+        editor.posaAgent(.agent(.codex))
+        #expect(editor.configuracio.pestanya(id(14))?.codex == CodexPestanya(continua: false))
+        editor.activaClaudeTriades(true)
+        editor.posaAgent(.agent(.codex))
+        #expect(editor.configuracio.pestanya(id(14))?.codex == CodexPestanya(continua: false))
+
+        // Una pestanya que no ha estat mai de Codex hi passa amb les de sèrie.
+        editor.pestanyesSeleccionades = [id(11)]
+        editor.posaAgent(.agent(.codex))
+        #expect(editor.configuracio.pestanya(id(11))?.codex == CodexPestanya())
+    }
+
     /// Esborrar l'última pestanya de Codex, o passar-la a una altra cosa, torna el fitxer a la versió 1 (decisió 4).
     @Test func senseCodexElFitxerTornaALaVersio1() throws {
         let tmp = try Temporal()

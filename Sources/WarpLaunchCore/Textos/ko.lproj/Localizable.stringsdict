@@ -1276,5 +1276,57 @@
 			<string>다른 에이전트로 바뀐 탭 %lld개</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: la revisió de la 1.1.11 -->
+	<key>S'han obert %lld finestres a Warp, amb %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Warp에서 %#@f@를 열었습니다(%#@p@, Claude 사용 %lld개, Codex 사용 %lld개).</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>윈도우 %lld개</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>탭 %lld개</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Codex a %lld de %lld pestanyes): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>‘%1$@’의 새로운 윈도우를 인식할 수 없습니다(%3$#@p@ 중 %2$lld개에서 Codex가 확인됨): 다시 열기 전에 Warp에서 확인하십시오.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>탭 %lld개</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Claude a %lld de %lld pestanyes i Codex a %lld de %lld): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>‘%1$@’의 새로운 윈도우를 인식할 수 없습니다(%3$#@p@ 중 %2$lld개에서 Claude가, %5$lld개 중 %4$lld개에서 Codex가 확인됨): 다시 열기 전에 Warp에서 확인하십시오.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>탭 %lld개</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

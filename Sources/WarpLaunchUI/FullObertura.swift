@@ -107,7 +107,7 @@ struct FullObertura: View {
             if let fase {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(textTot(fase, finestres: finestres.count))
+                    Text(Obertura.textTot(fase, finestres: finestres.count, aObrir: finestres.flatMap(\.pla.aObrir)))
                 }
             }
         }
@@ -155,15 +155,6 @@ struct FullObertura: View {
         .disabled(!esPot || bloquejada)
     }
 
-    private func textTot(_ fase: Obertura.Fase, finestres: Int) -> String {
-        switch fase {
-        case .comprovant: t("Comprovant que Warp no ha canviat…")
-        case .engegant: t("Obrint Warp…")
-        case .obrint: t("Obrint \(finestres) finestres a Warp…")
-        case .esperant, .esperantClaude: t("Esperant les finestres noves i els seus Claude (fins a 30 s)…")
-        }
-    }
-
     @ViewBuilder
     private func seccions(_ p: Obertura.Proposta, fase: Obertura.Fase?) -> some View {
         let pla = p.pla
@@ -195,7 +186,7 @@ struct FullObertura: View {
             if let fase {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(text(fase))
+                    Text(Obertura.text(fase, aObrir: pla.aObrir))
                 }
             }
         }
@@ -217,7 +208,7 @@ struct FullObertura: View {
         if !pla.obertes.isEmpty {
             Section(t("Ja obertes (\(pla.obertes.count)): no s'obriran")) {
                 ForEach(pla.obertes, id: \.pestanya.id) { o in
-                    fila(o.pestanya, o.on.description)
+                    fila(o.pestanya, o.descripcio)
                 }
             }
         }
@@ -269,16 +260,6 @@ struct FullObertura: View {
                 Text(pestanya.titol)
             }
             Text(Rutes.abreujada(pestanya.carpeta, inici: inici))
-        }
-    }
-
-    private func text(_ fase: Obertura.Fase) -> String {
-        switch fase {
-        case .comprovant: t("Comprovant que Warp no ha canviat…")
-        case .engegant: t("Obrint Warp…")
-        case .obrint: t("Obrint a Warp…")
-        case .esperant: t("Esperant la finestra nova (fins a 30 s)…")
-        case .esperantClaude: t("Esperant que arrenqui Claude a cada pestanya (fins a 30 s)…")
         }
     }
 

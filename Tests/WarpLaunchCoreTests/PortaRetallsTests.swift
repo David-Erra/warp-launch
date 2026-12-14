@@ -42,6 +42,21 @@ private func pestanya(_ n: Int, nom: String? = nil) -> Pestanya {
         #expect(PortaRetalls.pestanyes(de: Data(), inici: inici) == nil)
     }
 
+    /// 1.1.11: amb una pestanya de Codex, el porta-retalls és del format v2 (`versioNecessaria`), i fa el viatge; una app que
+    /// només entén el v1 (com la 1.0.8) no l'enganxa, com qualsevol versió més nova del format.
+    @Test func ambCodexEsDelFormatV2() throws {
+        var codex = pestanya(2)
+        codex.posaAgent(.codex, codexRecordat: CodexPestanya(continua: false))
+        let dades = try PortaRetalls.dades([pestanya(1), codex])
+        let text = try #require(String(data: dades, encoding: .utf8))
+        #expect(text.contains(#""versio" : 2"#))
+        #expect(PortaRetalls.pestanyes(de: dades, inici: inici) == [pestanya(1), codex])
+        // La 1.0.8 refusa una versió més gran que la seva (1), com aquí una més gran que la 2.
+        let mesNova = Data(text.replacingOccurrences(of: #""versio" : 2"#, with: #""versio" : 3"#).utf8)
+        #expect(PortaRetalls.pestanyes(de: mesNova, inici: inici) == nil)
+        #expect(text.contains(#""versio" : 1"#) == false)
+    }
+
     @Test func enganxarCopiesIRetallades() {
         var c = Configuracio(finestres: [
             Finestra(id: uuid(1), nom: "a", pestanyes: [pestanya(11, nom: "Botiga"), pestanya(12)]),

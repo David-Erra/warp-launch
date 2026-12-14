@@ -256,7 +256,69 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
         #expect(!tipus(PlaObertura.calcula(finestra([claude(1)]), entrada(ambMarca))).contains(.terminalALaCarpeta(ambClaude: false)))
         let senseMarca = lectura(terminals: [TerminalViu(pid: 10, carpeta: "/x/t1", pane: pane("a"), codex: true)],
                                  desaFinestres: false)
-        #expect(tipus(PlaObertura.calcula(finestra([claude(1)]), entrada(senseMarca))).contains(.terminalALaCarpeta(ambClaude: false)))
+        // 1.1.11: l'avís diu que és un Codex (abans, «un terminal a la seva carpeta, sense Claude»).
+        let pla = PlaObertura.calcula(finestra([claude(1)]), entrada(senseMarca))
+        #expect(tipus(pla).contains(.codexALaCarpeta))
+        #expect(!tipus(pla).contains(.terminalALaCarpeta(ambClaude: false)))
+        #expect(pla.avisos.first { $0.tipus == .codexALaCarpeta }?.description
+            == "T1: potser ja és oberta a Warp: hi ha un Codex a la seva carpeta, que no és de cap pestanya de la configuració")
+        // Un terminal sense cap agent continua sent «sense Claude», i un Claude, «un Claude».
+        let senseAgent = lectura(terminals: [TerminalViu(pid: 10, carpeta: "/x/t1", pane: pane("a"))], desaFinestres: false)
+        #expect(tipus(PlaObertura.calcula(finestra([claude(1)]), entrada(senseAgent))).contains(.terminalALaCarpeta(ambClaude: false)))
+        let ambClaude = lectura(terminals: [TerminalViu(pid: 10, carpeta: "/x/t1", pane: pane("a"), claude: true)], desaFinestres: false)
+        #expect(tipus(PlaObertura.calcula(finestra([claude(1)]), entrada(ambClaude))).contains(.terminalALaCarpeta(ambClaude: true)))
+    }
+
+    /// 1.1.11: la conversa recordada de Codex vista en una altra carpeta (la pestanya l'ha canviada després) es reprèn, com la
+    /// de Claude d'un sol projecte, i se n'avisa; a la mateixa carpeta, no. Si una altra pestanya ja la reprèn, l'avís se'n va.
+    @Test func laRecordadaDUnaAltraCarpetaAvisa() throws {
+        func vincle(_ carpeta: String?) -> VincleEstat {
+            VincleEstat(origen: .marca, vista: t0, sessioCodex: conv(1), carpetaSessioCodex: carpeta)
+        }
+        let altra = EstatApp(pestanyes: [id(1): vincle("/x/altra")])
+        let pla = PlaObertura.calcula(finestra([codex(1)]), entrada(lectura(), estat: altra, guardades: [conv(1)]))
+        #expect(pla.aObrir.first?.conversa == .repren(conv(1)))
+        #expect(tipus(pla) == [.conversaCodexDUnaAltraCarpeta(carpeta: "/x/altra")])
+        #expect(pla.avisos.first?.description == "C1: la conversa és d'una altra carpeta (/x/altra); Codex la reprendrà igualment")
+        for carpeta in ["/x/c1", nil] {
+            let mateixa = EstatApp(pestanyes: [id(1): vincle(carpeta)])
+            #expect(tipus(PlaObertura.calcula(finestra([codex(1)]), entrada(lectura(), estat: mateixa, guardades: [conv(1)]))).isEmpty)
+        }
+        var amb = entrada(lectura(), estat: altra, guardades: [conv(1)])
+        amb.jaRepreses = [conv(1)]
+        let repetida = PlaObertura.calcula(finestra([codex(1)]), amb)
+        #expect(repetida.aObrir.first?.conversa == .nova(.repetida))
+        #expect(tipus(repetida) == [.conversaRepetida])
+    }
+
+    /// 1.1.11: una pestanya de Codex oberta sense el seu Codex diu «sense Codex», i la que espera la conversa que una altra
+    /// acaba de reprendre, «el Codex encara no s'ha vist». Les de Claude no canvien.
+    @Test func laDescripcioDiuLAgentDeLaPestanya() {
+        let llegida = FinestraLlegida(numero: 1, pestanyaActiva: 0, pestanyes: [
+            PestanyaLlegida(posicio: 0, titol: "Feina", color: nil, panes: [
+                PaneLlegit(uuid: pane("a"), carpeta: "/x/c1", origenCarpeta: .pane, carpetaExisteix: true),
+            ]),
+            PestanyaLlegida(posicio: 1, titol: "Altra", color: nil, panes: [
+                PaneLlegit(uuid: pane("b"), carpeta: "/x/t2", origenCarpeta: .pane, carpetaExisteix: true),
+            ]),
+        ])
+        let estat = EstatApp(pestanyes: [id(1): vincle(pane: pane("a")), id(2): vincle(pane: pane("b")),
+                                         id(3): vincle(sessioCodex: conv(3))])
+        let pla = PlaObertura.calcula(finestra([codex(1), claude(2), codex(3)]),
+                                      entrada(lectura(finestres: [llegida]), estat: estat, enCurs: [conv(3): id(9)]))
+        #expect(pla.obertes.map(\.descripcio) == [
+            "oberta a Warp, sense Codex (finestra 1 › Feina)", "oberta a Warp, sense Claude (finestra 1 › Altra)",
+            "una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)",
+        ])
+        // Sense la base, pels processos.
+        let sense = lectura(terminals: [TerminalViu(pid: 10, carpeta: "/x/c1", pane: pane("a"))], desaFinestres: false)
+        let perProcessos = PlaObertura.calcula(finestra([codex(1)]), entrada(sense, estat: estat))
+        #expect(perProcessos.obertes.map(\.descripcio) == ["oberta a Warp, sense Codex"])
+        // L'informe del CLI diu el mateix.
+        let informe = InformeObertura.text(InformeObertura.Dades(pla: pla, numero: 1, finestres: 1,
+                                                                configuracio: URL(filePath: "/Users/prova/config"),
+                                                                warpObert: true, inici: inici))
+        #expect(informe.contains("C1 · /x/c1 · oberta a Warp, sense Codex (finestra 1 › Feina)"), "\(informe)")
     }
 
     /// Cada agent mira la seva conversa: una de Claude viva no fa oberta una pestanya de Codex, i una de Codex viva no fa
@@ -362,8 +424,8 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
     // MARK: El resultat
 
     @MainActor
-    private func executa(_ lectura: LecturaWarp, carpeta: URL) async -> ExecucioObertura.Resultat {
-        let pla = PlaObertura.calcula(finestra([codex(1)]), entrada(LecturaBuida.buida))
+    private func executa(_ lectura: LecturaWarp, carpeta: URL, pestanyes: [Pestanya] = [codex(1)]) async -> ExecucioObertura.Resultat {
+        let pla = PlaObertura.calcula(finestra(pestanyes), entrada(LecturaBuida.buida))
         let fitxer = try! pla.fitxer(llancament: id(500))
         final class Rellotge: @unchecked Sendable { var ara = t0 }
         let rellotge = Rellotge()
@@ -373,6 +435,24 @@ private func tipus(_ pla: Pla) -> [AvisObertura.Tipus] { pla.avisos.map(\.tipus)
             desaLlancament: { _ in nil }, lligaPestanyes: { _, _ in }, desaEntornClaude: { Issue.record("Codex no fa servir EntornClaude") })
         return await ExecucioObertura.executa(ExecucioObertura.Peticio(pla: pla, fitxer: fitxer, panesAbans: [],
                                                                        terminalsAbans: [], warpDesaFinestres: false), entorn: entorn)
+    }
+
+    /// 1.1.11: si la finestra no es reconeix, el resultat diu l'agent de les pestanyes: «s'ha vist Codex a 1 de 2» en una
+    /// finestra només de Codex (abans, «s'ha vist Claude a 0 de 0 pestanyes»), i tots dos si n'hi ha de tots dos.
+    @Test @MainActor func siNoEsReconeixDiuLAgentQueToca() async throws {
+        let tmp = try CarpetaTemporal()
+        let carpeta = URL(filePath: try tmp.carpeta("warp"))
+        let warp = lectura(terminals: [TerminalViu(pid: 10, carpeta: "/x/c1", pane: pane("a"), marca: id(1), codex: true)],
+                           desaFinestres: false)
+        guard case let .acabat(fet) = await executa(warp, carpeta: carpeta, pestanyes: [codex(1), codex(2)])
+        else { Issue.record("no s'ha obert"); return }
+        #expect(!fet.finestra && fet.vist != nil)
+        #expect(fet.text == "No s'ha pogut reconèixer la finestra nova de «feina» (s'ha vist Codex a 1 de 2 pestanyes): "
+            + "mira-la a Warp abans de tornar-la a obrir.")
+        guard case let .acabat(tots) = await executa(warp, carpeta: carpeta, pestanyes: [codex(1), Pestanya(id: id(2), titol: "T2", carpeta: "/x/t2", claude: ClaudePestanya()), codex(3)])
+        else { Issue.record("no s'ha obert"); return }
+        #expect(tots.text == "No s'ha pogut reconèixer la finestra nova de «feina» (s'ha vist Claude a 0 de 1 pestanya i Codex "
+            + "a 1 de 2): mira-la a Warp abans de tornar-la a obrir.")
     }
 
     /// El resultat diu les pestanyes amb Codex, i les que encara no l'han arrencat; correcte, només amb tots els Codex.

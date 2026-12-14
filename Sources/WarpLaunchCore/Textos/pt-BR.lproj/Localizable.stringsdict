@@ -1668,5 +1668,73 @@
 			<string>%lld abas passadas para outro agente</string>
 		</dict>
 	</dict>
+	<!-- Pestanyes de Codex: la revisió de la 1.1.11 -->
+	<key>S'han obert %lld finestres a Warp, amb %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@f@ no Warp, com %#@p@, %lld com o Claude e %lld com o Codex.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld janela foi aberta</string>
+			<key>many</key>
+			<string>%lld de janelas foram abertas</string>
+			<key>other</key>
+			<string>%lld janelas foram abertas</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Codex a %lld de %lld pestanyes): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Não foi possível reconhecer a janela nova de “%@” (o Codex foi visto em %lld de %#@p@): verifique-a no Warp antes de abri-la novamente.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Claude a %lld de %lld pestanyes i Codex a %lld de %lld): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Não foi possível reconhecer a janela nova de “%@” (o Claude foi visto em %lld de %#@p@ e o Codex em %lld de %lld): verifique-a no Warp antes de abri-la novamente.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld aba</string>
+			<key>many</key>
+			<string>%lld de abas</string>
+			<key>other</key>
+			<string>%lld abas</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

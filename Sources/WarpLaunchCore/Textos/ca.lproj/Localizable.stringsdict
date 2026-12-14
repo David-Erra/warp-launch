@@ -592,7 +592,7 @@
 	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %#@s@ de Claude</string>
+		<string>%@: pestanya dividida en %lld panes; només s'importa el principal, i %#@s@ de Claude</string>
 		<key>s</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -600,9 +600,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld sessió</string>
+			<string>es perd %lld sessió</string>
 			<key>other</key>
-			<string>%lld sessions</string>
+			<string>es perden %lld sessions</string>
 		</dict>
 	</dict>
 	<key>%lld finestres · %lld pestanyes</key>
@@ -1427,7 +1427,7 @@
 	<key>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %lld sessions de Claude o de Codex</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
-		<string>%@: pestanya dividida en %lld panes; només s'importa el principal, i es perd %#@s@ de Claude o de Codex</string>
+		<string>%@: pestanya dividida en %lld panes; només s'importa el principal, i %#@s@ de Claude o de Codex</string>
 		<key>s</key>
 		<dict>
 			<key>NSStringFormatSpecTypeKey</key>
@@ -1435,9 +1435,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>lld</string>
 			<key>one</key>
-			<string>%lld sessió</string>
+			<string>es perd %lld sessió</string>
 			<key>other</key>
-			<string>%lld sessions</string>
+			<string>es perden %lld sessions</string>
 		</dict>
 	</dict>
 	<key>%lld pestanyes de Codex s'obren sense permisos ni sandbox (--dangerously-bypass-approvals-and-sandbox).</key>
@@ -1471,6 +1471,66 @@
 			<string>%lld pestanya passada a un altre agent</string>
 			<key>other</key>
 			<string>%lld pestanyes passades a un altre agent</string>
+		</dict>
+	</dict>
+	<!-- Pestanyes de Codex: la revisió de la 1.1.11 -->
+	<key>S'han obert %lld finestres a Warp, amb %lld pestanyes, %lld amb Claude i %lld amb Codex.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@f@ a Warp, amb %#@p@, %lld amb Claude i %lld amb Codex.</string>
+		<key>f</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>S'ha obert %lld finestra</string>
+			<key>other</key>
+			<string>S'han obert %lld finestres</string>
+		</dict>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Codex a %lld de %lld pestanyes): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Codex a %lld de %#@p@): mira-la a Warp abans de tornar-la a obrir.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
+		</dict>
+	</dict>
+	<key>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Claude a %lld de %lld pestanyes i Codex a %lld de %lld): mira-la a Warp abans de tornar-la a obrir.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>No s'ha pogut reconèixer la finestra nova de «%@» (s'ha vist Claude a %lld de %#@p@ i Codex a %lld de %lld): mira-la a Warp abans de tornar-la a obrir.</string>
+		<key>p</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%lld pestanya</string>
+			<key>other</key>
+			<string>%lld pestanyes</string>
 		</dict>
 	</dict>
 </dict>

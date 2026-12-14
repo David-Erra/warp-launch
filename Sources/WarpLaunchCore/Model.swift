@@ -112,7 +112,7 @@ public struct LecturaWarp: Codable, Sendable, Equatable {
     }
 
     /// Els Codex vius, els de `sessionsCodex` i els dels panes, sense repetir-ne cap pid.
-    var totsElsCodex: [SessioCodex] {
+    public var totsElsCodex: [SessioCodex] {
         var vistos = Set<Int32>()
         return (sessionsCodex + finestres.flatMap(\.pestanyes).flatMap(\.panes).compactMap(\.codex))
             .filter { vistos.insert($0.pid).inserted }

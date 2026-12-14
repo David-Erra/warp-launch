@@ -846,3 +846,14 @@
 /* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
 "%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@: Codex가 실행 중입니다. Claude Code에서 Codex로 바뀝니다(Claude 옵션은 꺼진 채로 유지됩니다)";
 "%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@: Claude Code가 실행 중입니다. Codex에서 Claude Code로 바뀝니다";
+
+/* Pestanyes de Codex: la revisió de la 1.1.11 (PlaObertura, Obertura) */
+"la conversa és d'una altra carpeta (%@); Codex la reprendrà igualment" = "대화가 다른 폴더(%@)에 있습니다. Codex는 그래도 대화를 재개합니다";
+"potser ja és oberta a Warp: hi ha un Codex a la seva carpeta, que no és de cap pestanya de la configuració" = "Warp에서 이미 열려 있을 수 있음: 해당 폴더에 구성의 어떤 탭에도 속하지 않는 Codex가 있음";
+"oberta a Warp, sense Codex (%@)" = "Warp에서 열림, Codex 없음(%@)";
+"oberta a Warp, sense Codex" = "Warp에서 열림, Codex 없음";
+"una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)" = "다른 탭에서 방금 이 대화를 재개했습니다(해당 Codex가 아직 확인되지 않음)";
+"Esperant que arrenqui Codex a cada pestanya (fins a 30 s)…" = "각 탭에서 Codex가 시작되기를 기다리는 중(최대 30초)…";
+"Esperant les finestres noves i els seus Codex (fins a 30 s)…" = "새로운 윈도우와 해당 Codex 세션을 기다리는 중(최대 30초)…";
+"Esperant que arrenqui l'agent de cada pestanya (fins a 30 s)…" = "각 탭에서 에이전트가 시작되기를 기다리는 중(최대 30초)…";
+"Esperant les finestres noves i els seus agents (fins a 30 s)…" = "새로운 윈도우와 해당 에이전트를 기다리는 중(최대 30초)…";

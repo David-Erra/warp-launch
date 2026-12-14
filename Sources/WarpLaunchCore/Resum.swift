@@ -90,13 +90,15 @@ extension Pestanya {
 
     /// Canvia l'agent de la pestanya (1.1.6: l'inspector i el menú «Obre-hi»). Les opcions de Claude es conserven sempre (en
     /// tornar a Claude, hi són), i les de Codex, mentre la pestanya sigui de Codex. Mai totes dues actives (format v2).
-    public mutating func posaAgent(_ agent: Agent?) {
+    /// - Parameter codexRecordat: en passar a Codex una pestanya que no ho és, les opcions de Codex que tenia abans (1.1.11:
+    ///   l'editor les recorda a la memòria, `Editor.codexRecordats`); sense, les de sèrie.
+    public mutating func posaAgent(_ agent: Agent?, codexRecordat: CodexPestanya? = nil) {
         switch agent {
         case .claude:
             codex = nil
             claude.activat = true
         case .codex:
-            if codex == nil { codex = CodexPestanya() }
+            if codex == nil { codex = codexRecordat ?? CodexPestanya() }
             claude.activat = false
         case nil:
             codex = nil

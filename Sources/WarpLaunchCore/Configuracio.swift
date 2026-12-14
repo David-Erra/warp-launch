@@ -337,7 +337,9 @@ extension Configuracio {
                 let codex = pestanya.codex?.valor
                 let claude: ClaudePestanya
                 if let c = pestanya.claude {
-                    claude = c.valor
+                    // En una pestanya de Codex, un bloc `claude` sense `activat` (escrit a mà) és desactivat (1.1.11): el valor
+                    // per defecte de Claude (R4, activat) en faria un error, «Claude i Codex no poden ser actius alhora».
+                    claude = codex != nil && c.activat == nil ? c.valor(activatPerOmissio: false) : c.valor
                 } else {
                     claude = .nomesTerminal
                     // Una pestanya de Codex sense bloc `claude` no queda com a només terminal: no cal avisar-ne.
@@ -582,8 +584,11 @@ private struct ClaudeFitxer: Codable {
 
     /// Valors per defecte segurs: el que no hi és, no s'activa (excepte `activat` i `continua`, R4).
     /// La plantilla no omple mai un bloc parcial.
-    var valor: ClaudePestanya {
-        ClaudePestanya(activat: activat ?? true, model: model, esforc: esforc, ultracode: ultracode ?? false,
+    var valor: ClaudePestanya { valor(activatPerOmissio: true) }
+
+    /// Com `valor`, amb el valor de `activat` quan no hi és (1.1.11: en una pestanya de Codex, `false`).
+    func valor(activatPerOmissio: Bool) -> ClaudePestanya {
+        ClaudePestanya(activat: activat ?? activatPerOmissio, model: model, esforc: esforc, ultracode: ultracode ?? false,
                        continua: continua ?? true, nom: nom, saltaPermisos: saltaPermisos ?? false,
                        modePermisos: modePermisos, settings: settings, controlRemot: controlRemot,
                        altres: altres ?? []).normalitzada()

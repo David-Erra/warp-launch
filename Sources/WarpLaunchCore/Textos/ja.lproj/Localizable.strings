@@ -846,3 +846,14 @@
 /* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
 "%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@：Codexが動いています。Claude CodeからCodexに切り替わります（Claudeのオプションはオフのまま保持されます）";
 "%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@：Claude Codeが動いています。CodexからClaude Codeに切り替わります";
+
+/* Pestanyes de Codex: la revisió de la 1.1.11 (PlaObertura, Obertura) */
+"la conversa és d'una altra carpeta (%@); Codex la reprendrà igualment" = "会話は別のフォルダのものです（%@）。Codexはそのまま再開します";
+"potser ja és oberta a Warp: hi ha un Codex a la seva carpeta, que no és de cap pestanya de la configuració" = "すでにWarpで開いている可能性があります：このフォルダで、構成のどのタブにも属さないCodexが動いています";
+"oberta a Warp, sense Codex (%@)" = "Warpで開いています（Codexなし、%@）";
+"oberta a Warp, sense Codex" = "Warpで開いています（Codexなし）";
+"una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)" = "別のタブがこの会話を再開したところです（そのCodexはまだ確認されていません）";
+"Esperant que arrenqui Codex a cada pestanya (fins a 30 s)…" = "各タブでCodexが起動するのを待っています（最大30秒）…";
+"Esperant les finestres noves i els seus Codex (fins a 30 s)…" = "新しいウインドウとそのCodexセッションを待っています（最大30秒）…";
+"Esperant que arrenqui l'agent de cada pestanya (fins a 30 s)…" = "各タブでエージェントが起動するのを待っています（最大30秒）…";
+"Esperant les finestres noves i els seus agents (fins a 30 s)…" = "新しいウインドウとそのエージェントを待っています（最大30秒）…";

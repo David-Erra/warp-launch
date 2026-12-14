@@ -17,7 +17,7 @@ Cada pestanya sol ser un repo, amb el seu agent de Claude Code. En un Mac de pro
 pestanyes de terminal, però menys d'una quarta part amb una sessió de Claude viva, d'uns 500 MB cadascuna.
 Els requisits són a `docs/especificacio.md`.
 
-## Estat (14/12/2026, 1.1.10 al codi; publicades, la 1.1.9 i, el 09/12/2026, la 1.0.8; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
+## Estat (14/12/2026, 1.1.11 al codi; publicades, la 1.1.9 i, el 09/12/2026, la 1.0.8; la 1.0.0, publicada el 14/11/2026, signada amb Developer ID i notaritzada)
 
 - **Fins a la 1.0.0 (decisió de l'autor, 11/11/2026; el detall, al seu pla privat, fora del repo):** 0.34, el nucli fiable (les pestanyes només de terminal
   es reconeixen i no es dupliquen; reinici, L2 i L5 amb l'OK; en publicar-la, la primera actualització automàtica real); 0.35, multidioma en 10 llengües (ca, en, es, fr, de, it, pt-BR, ja,
@@ -372,6 +372,14 @@ Els requisits són a `docs/especificacio.md`.
   pestanya, i el lligam desa la conversa de l'agent nou. «Només terminal» no canvia (pregunta oberta a l'autor); «Lliga amb
   Warp…» tampoc no canvia l'agent. `docs/disseny.md`, secció 2, «L'agent que hi corre (1.1.10)». Proves: 7 de noves
   (`CanviDAgentTests`) i una de canviada (`ImportarCodexTests`, que fixava la regla vella).
+- **1.1.11 (14/12/2026, al codi; sense provar a l'app): onze troballes menors d'una revisió de les pestanyes de Codex.** Les
+  converses represes per Codex també es protegeixen mentre el seu Codex no ha arrencat; tornar una pestanya a Codex en
+  recupera les opcions (a la memòria de l'editor, sense canviar el format); un bloc `claude` sense `activat` amb Codex es llegeix
+  desactivat; la recordada de Codex d'una altra carpeta avisa; i els textos d'obrir diuen Codex on toca (l'avís del terminal a
+  la carpeta, «sense Codex», l'espera, el resultat no reconegut i el d'«Obre-ho tot»), i «es perden 2 sessions» en català.
+  `docs/disseny.md`, secció 15, «La revisió (1.1.11)». 9 textos i 3 plurals nous; dues proves canviades
+  (`ConfiguracioTests.claudeICodexActiusAlhoraSonUnError` i `ObrirCodexTests.unCodexDUnaAltraPestanyaNoFaDubtar`, que fixaven
+  el comportament d'abans).
 - **0.99.0 (12/11/2026, decisió de l'autor; publicada per l'autor el 13/11/2026, recepta del tap `df97d2e`): la candidata, el mateix codi que serà la
   1.0.0, sense notaritzar.** Comprovat des de fora el 13/11: l'appcast de l'app dona la 0.99.0, el zip (5.258.095 bytes) quadra amb l'appcast i amb
   el sha256 de la recepta, la signatura EdDSA amb la clau pública, i l'app de dins porta l'adreça, les 10 llengües i passa `codesign`. Arriba sola a

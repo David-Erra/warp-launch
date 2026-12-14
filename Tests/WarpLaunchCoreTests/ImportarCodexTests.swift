@@ -185,6 +185,26 @@ private func posada(_ c: Configuracio, _ l: LecturaWarp, estat: EstatApp = Estat
         #expect(nomesClaude.notes.map(\.description) == ["x › A: pestanya dividida en 2 panes; només s'importa el principal"])
     }
 
+    /// 1.1.11: la concordança, en català: «es perd 1 sessió», però «es perden 2 sessions» (abans, «es perd 2 sessions»), amb
+    /// Codex i sense. En les altres llengües, cada forma del plural ja porta el verb.
+    @Test func lesSessionsQueEsPerdenConcorden() {
+        let lloc = Lloc(pestanya: UUID(), text: "x › A")
+        #expect(NotaImportacio.panesDescartatsAmbCodex(lloc, panes: 3, sessions: 2).description
+            == "x › A: pestanya dividida en 3 panes; només s'importa el principal, i es perden 2 sessions de Claude o de Codex")
+        #expect(NotaImportacio.panesDescartats(lloc, panes: 3, sessions: 2).description
+            == "x › A: pestanya dividida en 3 panes; només s'importa el principal, i es perden 2 sessions de Claude")
+        #expect(NotaImportacio.panesDescartatsAmbCodex(lloc, panes: 2, sessions: 1).description
+            == "x › A: pestanya dividida en 2 panes; només s'importa el principal, i es perd 1 sessió de Claude o de Codex")
+        Idioma.$deProva.withValue("es") {
+            #expect(NotaImportacio.panesDescartatsAmbCodex(lloc, panes: 3, sessions: 2).description.hasSuffix(
+                "y se pierden 2 sesiones de Claude o de Codex"))
+        }
+        Idioma.$deProva.withValue("en") {
+            #expect(NotaImportacio.panesDescartatsAmbCodex(lloc, panes: 3, sessions: 2).description.hasSuffix(
+                "and 2 Claude or Codex sessions are lost"))
+        }
+    }
+
     /// Un Codex viu que no és al pane de cap pestanya de la foto no s'importa, i es diu, amb les pestanyes de la seva carpeta
     /// que queden només terminal.
     @Test func unCodexSensePestanya() {

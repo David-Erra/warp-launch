@@ -51,7 +51,7 @@ enum InformeObertura {
         if !pla.obertes.isEmpty {
             linies.append("")
             linies.append(t("Ja obertes (\(pla.obertes.count)):"))
-            linies += pla.obertes.map { fila($0.pestanya, $0.on.description) }
+            linies += pla.obertes.map { fila($0.pestanya, $0.descripcio) }
         }
         if !pla.excloses.isEmpty {
             linies.append("")
@@ -141,7 +141,7 @@ enum InformeObertura {
                           ambCodex: x.ambCodex > 0 ? x.ambCodex : nil,
                           reprenenCodex: x.ambCodex > 0 ? x.reprenenCodex : nil),
             obertes: pla.obertes.map {
-                .init(id: $0.pestanya.id, titol: $0.pestanya.titol, carpeta: $0.pestanya.carpeta, on: $0.on.description)
+                .init(id: $0.pestanya.id, titol: $0.pestanya.titol, carpeta: $0.pestanya.carpeta, on: $0.descripcio)
             },
             excloses: pla.excloses.map {
                 .init(id: $0.pestanya.id, titol: $0.pestanya.titol, carpeta: $0.pestanya.carpeta,

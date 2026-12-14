@@ -846,3 +846,14 @@
 /* PosadaAlDiaWarp: una pestanya passa a l'agent que hi corre (1.1.10, D23, a, revisada) */
 "%@: hi corre Codex; passa de Claude Code a Codex (les opcions de Claude es conserven, desactivades)" = "%@: Darin läuft Codex; der Tab wechselt von Claude Code zu Codex (die Claude-Optionen bleiben erhalten, ausgeschaltet)";
 "%@: hi corre Claude Code; passa de Codex a Claude Code" = "%@: Darin läuft Claude Code; der Tab wechselt von Codex zu Claude Code";
+
+/* Pestanyes de Codex: la revisió de la 1.1.11 (PlaObertura, Obertura) */
+"la conversa és d'una altra carpeta (%@); Codex la reprendrà igualment" = "die Konversation stammt aus einem anderen Ordner (%@); Codex setzt sie trotzdem fort";
+"potser ja és oberta a Warp: hi ha un Codex a la seva carpeta, que no és de cap pestanya de la configuració" = "ist vielleicht schon in Warp offen: In seinem Ordner läuft ein Codex, das zu keinem Tab der Konfiguration gehört";
+"oberta a Warp, sense Codex (%@)" = "offen in Warp, ohne Codex (%@)";
+"oberta a Warp, sense Codex" = "offen in Warp, ohne Codex";
+"una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)" = "ein anderer Tab hat gerade seine Konversation fortgesetzt (dieses Codex wurde noch nicht gesehen)";
+"Esperant que arrenqui Codex a cada pestanya (fins a 30 s)…" = "Warten, bis Codex in jedem Tab startet (bis zu 30 s) …";
+"Esperant les finestres noves i els seus Codex (fins a 30 s)…" = "Warten auf die neuen Fenster und ihre Codex-Sitzungen (bis zu 30 s) …";
+"Esperant que arrenqui l'agent de cada pestanya (fins a 30 s)…" = "Warten, bis der Agent in jedem Tab startet (bis zu 30 s) …";
+"Esperant les finestres noves i els seus agents (fins a 30 s)…" = "Warten auf die neuen Fenster und ihre Agenten (bis zu 30 s) …";

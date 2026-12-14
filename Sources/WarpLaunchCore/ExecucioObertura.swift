@@ -265,7 +265,13 @@ public enum ExecucioObertura {
                 text = Idioma.frases(text, t("Codex encara no ha arrencat a \(llista(senseCodex)): mira-ho a Warp."))
             }
         } else if vist != nil {
-            text = t("No s'ha pogut reconèixer la finestra nova de «\(nom)» (s'ha vist Claude a \(ambClaude - senseClaude.count) de \(ambClaude) pestanyes): mira-la a Warp abans de tornar-la a obrir.")
+            // L'agent que toca (1.1.11): en una finestra només de Codex, no «s'ha vist Claude a 0 de 0 pestanyes».
+            let vistsCodex = x.ambCodex - senseCodex.count
+            text = x.ambCodex == 0
+                ? t("No s'ha pogut reconèixer la finestra nova de «\(nom)» (s'ha vist Claude a \(ambClaude - senseClaude.count) de \(ambClaude) pestanyes): mira-la a Warp abans de tornar-la a obrir.")
+                : ambClaude == 0
+                ? t("No s'ha pogut reconèixer la finestra nova de «\(nom)» (s'ha vist Codex a \(vistsCodex) de \(x.ambCodex) pestanyes): mira-la a Warp abans de tornar-la a obrir.")
+                : t("No s'ha pogut reconèixer la finestra nova de «\(nom)» (s'ha vist Claude a \(ambClaude - senseClaude.count) de \(ambClaude) pestanyes i Codex a \(vistsCodex) de \(x.ambCodex)): mira-la a Warp abans de tornar-la a obrir.")
         } else {
             text = t("No s'ha pogut confirmar que s'hagi obert «\(nom)»: mira si hi ha una finestra nova a Warp.")
         }

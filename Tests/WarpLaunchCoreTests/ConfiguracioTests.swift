@@ -635,7 +635,9 @@ private enum Lector108 {
         #expect(llegida.avisos.isEmpty)
     }
 
-    @Test(arguments: [#""claude": {}"#, #""claude": {"activat": true}"#])
+    /// Només amb `activat: true` escrit: sense `activat`, en una pestanya de Codex és desactivat (1.1.11,
+    /// `unBlocClaudeParcialAmbCodexEsDesactivat`). Abans, aquesta prova també hi posava `"claude": {}`.
+    @Test(arguments: [#""claude": {"activat": true}"#, #""claude": {"activat": true, "model": "opus"}"#])
     func claudeICodexActiusAlhoraSonUnError(claude: String) {
         let json = """
             {"versio": 2, "plantilla": {},
@@ -645,6 +647,27 @@ private enum Lector108 {
             """
         #expect(error(json) == .formaIncorrecta(cami: "finestres[0].pestanyes[1]",
                                                 detall: "Claude i Codex no poden ser actius alhora a la mateixa pestanya"))
+    }
+
+    /// 1.1.11: un bloc `claude` parcial, escrit a mà sense `activat`, en una pestanya de Codex: es llegeix desactivat, amb les
+    /// seves opcions, i no és cap error. Sense Codex, `activat` absent continua sent cert (R4).
+    @Test(arguments: [#"{}"#, #"{"model": "opus", "saltaPermisos": true}"#])
+    func unBlocClaudeParcialAmbCodexEsDesactivat(claude: String) throws {
+        let llegida = try llegeix("""
+            {"versio": 2, "plantilla": {},
+             "finestres": [{"id": "\(uuid(1))", "nom": "a", "pestanyes": [
+                {"id": "\(uuid(2))", "carpeta": "/x", "claude": \(claude), "codex": {"continua": false}},
+                {"id": "\(uuid(3))", "carpeta": "/y", "claude": \(claude)}]}]}
+            """)
+        let pestanyes = llegida.configuracio.finestres[0].pestanyes
+        #expect(pestanyes[0].agent == .codex && !pestanyes[0].claude.activat)
+        #expect(pestanyes[0].codex == CodexPestanya(continua: false))
+        #expect(pestanyes[0].claude.model == pestanyes[1].claude.model)
+        #expect(pestanyes[0].claude.saltaPermisos == pestanyes[1].claude.saltaPermisos)
+        #expect(pestanyes[1].agent == .claude && pestanyes[1].claude.activat, "sense Codex, activat per defecte")
+        // En desar, `activat: false` hi queda escrit: tornat a llegir, és igual.
+        let desat = String(decoding: try llegida.configuracio.json(), as: UTF8.self)
+        #expect(try llegeix(desat).configuracio == llegida.configuracio)
     }
 
     @Test func unFitxerV1AmbCodexAvisaUnSolCopISeDesaComAVersio2() throws {

@@ -4182,7 +4182,7 @@ l'estat buit en una fila a la finestra més estreta, i el del permís al full d'
 - el permís, si es pot provocar (una còpia que encara no el té): el botó al menú de la icona i al full d'importar, i que el clic
   obri Arxius i carpetes.
 
-## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.9, 12/12/2026)
+## 15. Pestanyes de Codex (de la 1.1.0 a la 1.1.11, del 12 al 14/12/2026)
 
 Una pestanya pot obrir **Codex** (Codex CLI d'OpenAI) en lloc de Claude Code, amb les quatre decisions de l'autor del
 12/12/2026 (`docs/especificacio.md`, fila del 12/12/2026) i les tries provisionals de l'agent (D23, de la a a la d). Tot és al
@@ -4219,6 +4219,34 @@ codi i amb proves, però **res no s'ha vist a l'app ni s'ha obert de debò** (D2
   Codex obert: se'n recordarà la conversa» (només amb la conversa coneguda, la que es desa), i els dos textos generals diuen
   «la conversa de Claude o de Codex». 3 textos i 2 plurals nous en les 10 llengües, i 2 textos canviats (traduccions de
   l'agent, sense revisar).
+- **La revisió (1.1.11):** onze troballes menors d'una altra revisió, una prova per cada canvi de comportament:
+  1. **Les converses represes per Codex també són «en curs»** (`Obertura.conversesEnCurs`): mentre no es veu el Codex de la
+     pestanya (10 min com a molt), una altra pestanya amb la mateixa conversa compta com a oberta, i en quant es veu un Codex
+     amb la marca, començat després d'obrir (`enLlegir`, amb `LecturaWarp.totsElsCodex`), ja no. Abans, dues obertures seguides
+     podien reprendre la mateixa conversa.
+  2. **Tornar a Codex conserva les opcions de Codex** («Continua la conversa» desactivat): l'editor recorda a la memòria les
+     d'una pestanya que deixa de ser de Codex («Obre-hi», «Activa Claude» o la casella; `Editor.codexRecordats`), i
+     `Pestanya.posaAgent(_:codexRecordat:)` les hi torna. El format no canvia: després de tancar l'app, les de sèrie.
+  3. **Un bloc `claude` sense `activat` en una pestanya de Codex** es llegeix desactivat (abans, `activat ?? true` en feia
+     l'error «Claude i Codex no poden ser actius alhora»). Amb `"activat": true` escrit, continua sent un error; sense Codex,
+     `activat` absent continua sent cert (R4). Canvia una prova: `claudeICodexActiusAlhoraSonUnError` ja no hi posa `{}`.
+  4. **El porta-retalls** és del format v1 o, amb Codex, v2 (`versioNecessaria`); una 1.0.8 no enganxa un v2 (només el
+     comentari de `PortaRetalls`, i una prova).
+  5. **La recordada de Codex vista en una altra carpeta** (`carpetaSessioCodex` diferent de la carpeta de la pestanya) es
+     reprèn, com la de Claude d'un sol projecte, amb l'avís «la conversa és d'una altra carpeta (…); Codex la reprendrà
+     igualment». No s'ha comprovat què fa Codex en reprendre una conversa en una altra carpeta.
+  6. **«Obre-ho tot»** diu «…, N amb Claude i M amb Codex.» si n'hi ha cap de Codex, com el d'una finestra.
+  7. **Un Codex sense marca a la carpeta** fa l'avís «hi ha un Codex a la seva carpeta, que no és de cap pestanya de la
+     configuració» (`AvisObertura.Tipus.codexALaCarpeta`), en lloc de «un terminal… sense Claude».
+  8. **Una pestanya de Codex oberta sense el seu Codex** diu «oberta a Warp, sense Codex» (i «el Codex encara no s'ha vist»):
+     `PestanyaOberta.descripcio`, al full i al CLI.
+  9. **Si la finestra no es reconeix,** el resultat diu l'agent de les pestanyes: «s'ha vist Codex a 1 de 2 pestanyes» o, amb
+     tots dos, «s'ha vist Claude a … i Codex a …».
+  10. **L'espera** diu l'agent que toca: «Esperant que arrenqui Codex…», o «l'agent» si n'hi ha de tots dos; a «Obre-ho tot»,
+      «els seus Codex» o «els seus agents» (`Obertura.text` i `textTot`).
+  11. **Català:** «es perden 2 sessions» (abans, «es perd 2 sessions»), als dos plurals de panes descartats (amb Codex i
+      sense); les claus no canvien. Les altres llengües ja concordaven (cada forma porta el verb, o no tenen plural).
+  9 textos i 3 plurals nous en les 10 llengües (traduccions de l'agent, sense revisar).
 
 ### Diagnòstic (1.1.8)
 

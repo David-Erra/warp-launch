@@ -225,9 +225,11 @@ extension Obertura {
         }
         let pestanyes = finestres.map(\.pla.aObrir.count).reduce(0, +)
         let ambClaude = finestres.map(\.pla.xifres.ambClaude).reduce(0, +)
-        var text = correctes == finestres.count
-            ? t("S'han obert \(finestres.count) finestres a Warp, amb \(pestanyes) pestanyes, \(ambClaude) amb Claude.")
-            : t("S'han obert bé \(correctes) de \(finestres.count) finestres a Warp.")
+        let ambCodex = finestres.map(\.pla.xifres.ambCodex).reduce(0, +)
+        // Amb Codex, com el resultat d'una sola finestra (1.1.11).
+        var text = correctes != finestres.count ? t("S'han obert bé \(correctes) de \(finestres.count) finestres a Warp.")
+            : ambCodex == 0 ? t("S'han obert \(finestres.count) finestres a Warp, amb \(pestanyes) pestanyes, \(ambClaude) amb Claude.")
+            : t("S'han obert \(finestres.count) finestres a Warp, amb \(pestanyes) pestanyes, \(ambClaude) amb Claude i \(ambCodex) amb Codex.")
         if !linies.isEmpty { text += "\n" + linies.joined(separator: "\n") }
         if ambFitxer {
             if let fraseWarp { text += "\n" + fraseWarp }

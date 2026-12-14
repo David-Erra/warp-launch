@@ -1009,6 +1009,54 @@ private final class ComptaLectures: @unchecked Sendable {
         #expect(c.proposta?.pla.aObrir.first?.conversa == .repren(conversa))
     }
 
+    /// 1.1.11: el mateix amb Codex. T1 (de Codex) reprèn la conversa X; mentre no es vegi el seu Codex, U1 (de Codex, a «V»),
+    /// que també recorda X, compta com a oberta i no la reprèn. En quant es veu el Codex de T1, ja no. Abans, només hi
+    /// entraven les de Claude, i dues obertures seguides reprenien la mateixa X.
+    @Test func unaConversaDeCodexEnCursNoEsReprenDuesVegades() async throws {
+        let conversa = "0199a000-0000-7000-8000-000000000001"
+        var codex = ClaudePestanya.habituals
+        codex.activat = false
+        let config = Configuracio(plantilla: .habituals, finestres: [
+            Finestra(id: id(100), nom: "W", pestanyes: [
+                Pestanya(id: id(1), titol: "T1", carpeta: "/x/t1", claude: codex, codex: CodexPestanya()),
+                Pestanya(id: id(2), titol: "T2", carpeta: "/x/t2", claude: ClaudePestanya(activat: false)),
+            ]),
+            Finestra(id: id(300), nom: "V", pestanyes: [
+                Pestanya(id: id(3), titol: "U1", carpeta: "/x/t1", claude: codex, codex: CodexPestanya()),
+            ]),
+        ])
+        let estat = EstatApp(pestanyes: [id(1): VincleEstat(origen: .marca, vista: t0, sessioCodex: conversa),
+                                         id(3): VincleEstat(origen: .marca, vista: t0, sessioCodex: conversa)])
+        let b = try Banc(estat: try estat.json(), configuracio: config)
+        // La conversa, guardada (només la primera línia, inventada).
+        let dia = b.carpeta.appending(path: "codex-sessions/2026/11/04")
+        try FileManager.default.createDirectory(at: dia, withIntermediateDirectories: true)
+        let meta = #"{"type":"session_meta","payload":{"id":"\#(conversa)","timestamp":"2026-11-04T00:00:00Z","cwd":"/x/t1","originator":"codex-tui"}}"#
+        try Data((meta + "\n").utf8).write(to: dia.appending(path: "rollout-2026-11-04T00-00-00-\(conversa).jsonl"))
+
+        await b.obertura.demana(id(100))
+        #expect(b.proposta?.pla.aObrir.first?.conversa == .repren(conversa))
+        b.lectures = [abans, abans, despresSenseClaude]
+        await b.obertura.confirmaIObre()
+        #expect(b.obertura.resultat?.text.contains("Codex encara no ha arrencat a «T1»") == true, "\(b.obertura.resultat?.text ?? "")")
+        #expect(b.obertura.teConversesEnCurs)
+        b.obertura.descartaResultat()
+
+        await b.obertura.demana(id(300))
+        #expect(b.proposta?.pla.obertes.map(\.on) == [.conversaEnCurs])
+        #expect(b.proposta?.pla.obertes.first?.descripcio
+            == "una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)")
+        #expect(b.proposta?.pla.aObrir.isEmpty == true)
+        b.obertura.cancela()
+
+        // El Codex de T1 arrenca, amb la seva marca: U1 ja no està en curs.
+        var ambCodex = despresSenseClaude
+        ambCodex.sessionsCodex = [SessioCodex(pid: 88, sessionId: conversa, carpeta: "/x/t1", iniciada: b.ara, ordre: ["codex"],
+                                              paneUUID: pane("n"), dinsDeWarp: true, marca: id(1))]
+        b.obertura.enLlegir(ambCodex)
+        #expect(!b.obertura.teConversesEnCurs)
+    }
+
     /// Actualització automàtica (docs/disseny.md, secció 11, 3.2): les converses en curs bloquegen el reinici, però per data.
     @Test func teConversesEnCursEsPerData() async throws {
         let conversa = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"
@@ -1422,6 +1470,49 @@ private func obertesTotes(_ quines: [(UUID, String, Int32)]) -> LecturaWarp {
         #expect(b.obertura.resultat?.correcte == true)
         #expect(b.obertura.resultat?.text == "S'han obert 2 finestres a Warp, amb 2 pestanyes, 2 amb Claude.")
         #expect(b.obertura.estat == .cap)
+    }
+
+    /// 1.1.11: amb pestanyes de Codex, el resum diu també quantes, com el d'una sola finestra.
+    @Test func elResumDiuCodex() async throws {
+        var codex = ClaudePestanya.habituals
+        codex.activat = false
+        var config = duesFinestres
+        config.finestres[1].pestanyes[0].claude = codex
+        config.finestres[1].pestanyes[0].codex = CodexPestanya()
+        let b = try Banc(configuracio: config)
+        b.lectures = [senseBase([])]
+        await b.obertura.demanaTot()
+        let oberta = senseBase([TerminalViu(pid: 601, carpeta: "/x/t1", pane: pane("n"), marca: id(1), claude: true),
+                                TerminalViu(pid: 701, carpeta: "/x/u1", pane: pane("o"), marca: id(11), codex: true)],
+                               sessions: [SessioClaude(pid: 711, sessionId: "s-601", carpeta: "/x/t1", iniciada: t0 + 1,
+                                                       ordre: ["claude"], opcions: OpcionsClaude(), paneUUID: nil,
+                                                       dinsDeWarp: true, marca: id(1))])
+        b.lectures = [senseBase([]), senseBase([]), oberta]
+        await b.obertura.confirmaIObreTot()
+        #expect(b.obertura.resultat?.correcte == true)
+        #expect(b.obertura.resultat?.text == "S'han obert 2 finestres a Warp, amb 2 pestanyes, 1 amb Claude i 1 amb Codex.")
+    }
+
+    /// 1.1.11: mentre arrenquen els agents, el full diu el que toca: Claude, Codex o, amb tots dos, «l'agent».
+    @Test func laFaseDEsperaDiuLAgent() {
+        func obrir(_ agent: Pestanya.Agent?) -> PestanyaAObrir {
+            var p = Pestanya(id: UUID(), titol: "T", carpeta: "/x/t", claude: .habituals)
+            p.posaAgent(agent)
+            return PestanyaAObrir(pestanya: p, conversa: agent == nil ? .terminal : .nova(.senseConversa),
+                                  argv: agent.map { [$0.rawValue] }, yaml: PestanyaYAML(titol: "T", carpeta: "/x/t", exec: nil))
+        }
+        let claude = [obrir(.claude), obrir(nil)], codex = [obrir(.codex), obrir(nil)], tots = [obrir(.claude), obrir(.codex)]
+        #expect(Obertura.text(.esperantClaude, aObrir: claude) == "Esperant que arrenqui Claude a cada pestanya (fins a 30 s)…")
+        #expect(Obertura.text(.esperantClaude, aObrir: codex) == "Esperant que arrenqui Codex a cada pestanya (fins a 30 s)…")
+        #expect(Obertura.text(.esperantClaude, aObrir: tots) == "Esperant que arrenqui l'agent de cada pestanya (fins a 30 s)…")
+        #expect(Obertura.text(.esperant, aObrir: codex) == "Esperant la finestra nova (fins a 30 s)…")
+        #expect(Obertura.textTot(.esperant, finestres: 2, aObrir: claude)
+            == "Esperant les finestres noves i els seus Claude (fins a 30 s)…")
+        #expect(Obertura.textTot(.esperantClaude, finestres: 2, aObrir: codex)
+            == "Esperant les finestres noves i els seus Codex (fins a 30 s)…")
+        #expect(Obertura.textTot(.esperant, finestres: 2, aObrir: tots)
+            == "Esperant les finestres noves i els seus agents (fins a 30 s)…")
+        #expect(Obertura.textTot(.obrint, finestres: 2, aObrir: tots) == "Obrint 2 finestres a Warp…")
     }
 
     /// Decisió 6 d'en David (08/11/2026): amb una carpeta de prova (sense refresc) i un Warp Stable que encara no ha desat res

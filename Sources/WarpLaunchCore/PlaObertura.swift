@@ -166,6 +166,18 @@ public enum ConversaObertura: Sendable, Equatable {
 public struct PestanyaOberta: Sendable, Equatable {
     public var pestanya: Pestanya
     public var on: OnOberta
+
+    /// On és oberta, per al full i el CLI: `on.description`, amb l'agent de la pestanya (1.1.11). En una de Codex, «sense
+    /// Codex» en lloc de «sense Claude», i «el Codex encara no s'ha vist».
+    public var descripcio: String {
+        guard pestanya.agent == .codex else { return on.description }
+        switch on {
+        case let .pane(lloc, false): return t("oberta a Warp, sense Codex (\(lloc))")
+        case .paneViu(false), .shellViu(false): return t("oberta a Warp, sense Codex")
+        case .conversaEnCurs: return t("una altra pestanya acaba de reprendre la seva conversa (el Codex encara no s'ha vist)")
+        default: return on.description
+        }
+    }
 }
 
 public struct PestanyaExclosa: Sendable, Equatable {
@@ -198,12 +210,18 @@ public struct AvisObertura: Sendable, Equatable, CustomStringConvertible {
         /// saber el títol. No impedeix obrir: una pestanya de més es veu i es tanca; una que no s'obre perquè «ja és oberta»
         /// no es trobaria enlloc.
         case terminalALaCarpeta(ambClaude: Bool)
+        /// Com `terminalALaCarpeta`, amb un Codex que no és de cap pestanya de la configuració (1.1.11): abans deia «un terminal
+        /// a la seva carpeta, sense Claude».
+        case codexALaCarpeta
         /// Warp no desa les finestres, i les pestanyes vives poden ser d'una finestra acabada de tancar: Warp les manté
         /// 60 s per poder-la desfer, i els processos no ho distingeixen. `partiria`: se n'obririen les altres, i la finestra
         /// quedaria en dues.
         case potserTancadaFaPoc(partiria: Bool)
         /// La conversa és d'un altre projecte: Claude la reprendrà igualment, a la carpeta de la pestanya.
         case conversaDUnaAltraCarpeta(projecte: String)
+        /// La conversa de Codex recordada es va veure en una altra carpeta (`VincleEstat.carpetaSessioCodex`, 1.1.11): Codex la
+        /// reprendrà igualment.
+        case conversaCodexDUnaAltraCarpeta(carpeta: String)
         case conversaEnDiversosProjectes([String])
         case conversaRepetida
         /// Informació: reprèn la conversa més recent de la carpeta, que no és la darrera vista a la pestanya.
@@ -244,11 +262,15 @@ public struct AvisObertura: Sendable, Equatable, CustomStringConvertible {
         case let .terminalALaCarpeta(ambClaude):
             ambClaude ? t("potser ja és oberta a Warp: hi ha un Claude a la seva carpeta, que no és de cap pestanya de la configuració")
                 : t("potser ja és oberta a Warp: hi ha un terminal a la seva carpeta, sense Claude")
+        case .codexALaCarpeta:
+            t("potser ja és oberta a Warp: hi ha un Codex a la seva carpeta, que no és de cap pestanya de la configuració")
         case let .potserTancadaFaPoc(partiria):
             partiria ? t("si les acabes de tancar, espera 1 minut i torna-ho a provar: Warp les manté vives per poder-les desfer; si obres ara, la finestra quedarà partida")
                 : t("si les acabes de tancar, espera 1 minut i torna-ho a provar: Warp les manté vives per poder-les desfer")
         case let .conversaDUnaAltraCarpeta(projecte):
             t("la conversa és d'una altra carpeta (\(projecte)); Claude la reprendrà en aquesta")
+        case let .conversaCodexDUnaAltraCarpeta(carpeta):
+            t("la conversa és d'una altra carpeta (\(carpeta)); Codex la reprendrà igualment")
         case let .conversaEnDiversosProjectes(projectes):
             t("la conversa és en \(projectes.count) projectes de Claude i cap no és el d'aquesta carpeta: en començarà una de nova")
         case .conversaRepetida: t("una altra pestanya ja reprèn la mateixa conversa: aquesta en començarà una de nova")
@@ -551,6 +573,10 @@ public enum PlaObertura {
                 } else if let id = recordada, !carpetesDubtoses.contains(carpeta), !recordadaIncerta,
                           entrada.transcripcioCodex(id) {
                     conversa = .repren(id)
+                    // Vista en una altra carpeta (1.1.11): com Claude amb un sol projecte, es reprèn i se n'avisa.
+                    if let altra = entrada.estat.pestanyes[pestanya.id]?.carpetaSessioCodex, altra != carpeta {
+                        avisosPestanya.append(.conversaCodexDUnaAltraCarpeta(carpeta: altra))
+                    }
                 } else if let recent = mesRecentCodex(pestanya, represes: represes) {
                     conversa = .repren(recent.id)
                     avisosPestanya.append(.conversaMesRecent(fa: entrada.ara.timeIntervalSince(recent.darrerMissatge)))
@@ -566,7 +592,12 @@ public enum PlaObertura {
                 }
                 if let id = conversa.repren, represes.contains(id) {
                     conversa = .nova(.repetida)
-                    avisosPestanya.removeAll { if case .conversaMesRecent = $0 { true } else { false } }
+                    avisosPestanya.removeAll {
+                        switch $0 {
+                        case .conversaMesRecent, .conversaCodexDUnaAltraCarpeta: true
+                        default: false
+                        }
+                    }
                     avisosPestanya.append(.conversaRepetida)
                 }
             } else if claude.activat {
@@ -649,7 +680,7 @@ public enum PlaObertura {
                         || (terminal.marca == nil && !panesRecordats.contains(terminal.pane ?? "")))
                     && !(terminal.shell.map(shellsRecordats.contains) ?? false)
             }) {
-                avisosPestanya.append(.terminalALaCarpeta(ambClaude: viu.claude))
+                avisosPestanya.append(!viu.claude && viu.codex ? .codexALaCarpeta : .terminalALaCarpeta(ambClaude: viu.claude))
             }
             aObrir.append(PestanyaAObrir(pestanya: pestanya, conversa: conversa, argv: argv, yaml: yaml))
             avisos += avisosPestanya.map { AvisObertura(pestanya: pestanya, tipus: $0) }
